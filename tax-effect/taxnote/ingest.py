@@ -47,14 +47,20 @@ def apply_extraction(cy: dict, doc_id: int, ext: dict) -> list[str]:
     # 別表五（一）・五（二）の一時差異
     temps = list(ext.get("temp") or [])
     if ext.get("enterprise_tax"):
-        temps.append({"label": "未払事業税", "closing": ext["enterprise_tax"], "opening": None, "fixed_kind": "deductible"})
+        temps.append({"label": "未払事業税", "closing": ext["enterprise_tax"], "opening": ext.get("enterprise_tax_opening"),
+                      "fixed_kind": "deductible"})
     if temps:
         old = {_norm(r["label"]): r for r in cy.get("temp") or []}
         manual = [r for r in cy.get("temp") or [] if (src.get(f"temp.{r['id']}.closing") or {}).get("type") != "pdf"]
         rows = []
+        used_ids: set = set()
         for t in temps:
             close_v = t["closing"]["value"] if t.get("closing") else 0.0
             prev = old.get(_norm(t["label"]))
+            if prev and prev["id"] in used_ids:   # 同じ項目名の行が複数あるとき、2行目以降は別の行にする
+                prev = None
+            if prev:
+                used_ids.add(prev["id"])
             if prev and prev in manual:
                 manual.remove(prev)
             g = classify_row(t["label"], close_v)
@@ -119,7 +125,7 @@ def apply_extraction(cy: dict, doc_id: int, ext: dict) -> list[str]:
             seen.add(n["vintage_end"])
         # この申告書にない年度は0（取込み済みの年度だけ）
         for n in rows:
-            if n["vintage_end"] not in seen and n.get(field) not in (None, "") and (src.get(f"nol.{n['id']}.{field}") or {}).get("type") == "pdf":
+            if n["vintage_end"] not in seen and n.get(field) not in (None, "") and (src.get(f"nol.{n['id']}.{field}") or {}).get("type") in ("pdf", "carry"):
                 n[field] = 0
         cy["nol"] = sorted(rows, key=lambda n: n.get("vintage_end") or "")
         msgs.append(f"{label} {len(ext[key])}件")

@@ -482,3 +482,61 @@ def test_pp_has_no_deferred_warning(calc):
     _, c = calc
     for k in c["results"]:
         assert not any("法人税等調整額を0" in w for w in c["results"][k]["pp"]["warnings"])
+
+
+# ---- 最終レビューで見つかった不具合の再発防止 ------------------------------
+def test_ingest_duplicate_labels_get_separate_rows():
+    from taxnote.ingest import apply_extraction
+    cy = {"temp": [{"id": "x1", "label": "減価償却超過額", "closing": 1}], "src": {}}
+    v = lambda val: {"value": val, "src": {"type": "pdf", "page": 2}}  # noqa: E731
+    ext = {"temp": [{"label": "減価償却超過額", "closing": v(70), "opening": None},
+                    {"label": "減価償却超過額", "closing": v(30), "opening": None}]}
+    apply_extraction(cy, 1, ext)
+    ids = [r["id"] for r in cy["temp"]]
+    assert len(ids) == len(set(ids)) == 2
+    assert sorted(r["closing"] for r in cy["temp"]) == [30, 70]
+
+
+def test_rollover_then_local_import_zeroes_missing_vintage():
+    from taxnote.ingest import apply_extraction
+    prev = {"fy_start": "2026-04-01", "fy_end": "2027-03-31", "rates": {}, "temp": [], "src": {},
+            "nol": [{"id": "a", "vintage_end": "2023-03-31", "amount": 40, "amount_ent": 40},
+                    {"id": "b", "vintage_end": "2026-03-31", "amount": 22, "amount_ent": 22}],
+            "classification": {}, "recover": {}}
+    cy = next_cy(prev)
+    v = lambda val: {"value": val, "src": {"type": "pdf", "page": 1}}  # noqa: E731
+    apply_extraction(cy, 1, {"nol_ent": [{"vintage_start": None, "vintage_end": "2023-03-31", "kind": "青色欠損", "amount": v(35)}]})
+    ent = {n["vintage_end"]: n["amount_ent"] for n in cy["nol"]}
+    assert ent == {"2023-03-31": 35, "2026-03-31": 0}
+
+
+def test_group_nol_limit_after_loss_offset():
+    nols = [{"id": "n", "amount": 100e6, "years_left": 5, "owner": "A", "specific": False}]
+    a = recover.allocate(3, [], nols, {"A": [100e6], "B": [-50e6]}, large={"A": True, "B": True}, group=True)
+    assert a["rec_nol"]["n"] == pytest.approx(25e6)   # 50% ×（100 − 50）
+
+
+def test_defense_base_uses_small_corp_rate():
+    pf = {"mode": "auto", "gaikei": False, "small_corp": True, "reduced_ent": True, "jurisdictions": [{"code": "STD", "ratio": 1}]}
+    r, why = taxlaw.auto_rates(pf, "2026-04-01", "2027-03-31", 22_000_000)
+    # 800万円 × 15% ＋ 1,400万円 × 23.2% ＝ 4,448,000円 ≦ 500万円
+    assert r["defense"] == 0 and "4,448,000" in why["defense"]
+
+
+def test_shift_year_month_end():
+    assert taxlaw.shift_year("2027-02-28", 1) == "2028-02-29"
+    assert taxlaw.shift_year("2028-02-29", 1) == "2029-02-28"
+    assert taxlaw.shift_year("2026-04-01", 1) == "2027-04-01"
+
+
+def test_nol_expiry_without_start():
+    assert nol_expiry(None, "2018-09-30").isoformat() == "2027-09-30"   # 2017-10-01 開始とみなす → 9年
+    assert nol_expiry(None, "2019-03-31").isoformat() == "2029-03-31"
+
+
+def test_journal_side_shared_with_excel(calc):
+    from taxnote.consol import journal_side
+    assert journal_side({"note_item": "退職給付に係る資産", "acct_type": "繰延税金資産"})[0] == "dtl"
+    assert journal_side({"note_item": "評価性引当額", "acct_type": "繰延税金資産"})[0] == "va"
+    assert journal_side({"note_item": "", "acct_type": "繰延税金負債"})[0] == "dtl"
+    assert journal_side({"note_item": "未実現利益", "acct_type": "繰延税金資産"})[0] == "dta"

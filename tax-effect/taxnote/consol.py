@@ -39,12 +39,22 @@ def _group_ctx(y: str, companies: list[dict], state: dict, group: dict, tr: Trac
             pf = {**taxlaw.default_profile(), **(cy.get("profile") or {})}
             inc = taxlaw.expected_incomes(cy, pf)[name]
             st = taxlaw.fy_starts(cy.get("fy_start") or "2026-04-01")[name]
-            corp, _ = taxlaw.auto_rates({**pf, "jurisdictions": []}, st, cy.get("fy_end") or st, inc, None,
-                                        taxlaw.local_master(group), taxlaw.national_master(group))
+            nm = taxlaw.national_master(group)
+            cut = cy.get("fy_end") or st
+            full = (taxlaw.law_value("corp", st, cut, nm) or {}).get("value", 0.0)
+            sm = taxlaw.law_value("corp_small", st, cut, nm) if pf.get("small_corp") else None
+            if inc >= 0:
+                base = taxlaw.corp_tax_amount(inc, full, bool(sm), sm["value"] if sm else None)
+                txt = (f"見込所得 {inc:,.0f}円（800万円まで {sm['value'] * 100:g}%・超える部分 {full * 100:g}%）" if sm
+                       else f"見込所得 {inc:,.0f}円 × 法人税率 {full * 100:g}%")
+            else:
+                # 損益通算：欠損の見込みは他社の所得から差し引く（負の値のまま合計する）
+                base = inc * full
+                txt = f"欠損の見込み {inc:,.0f}円 × 法人税率 {full * 100:g}%（負の値で損益通算）"
             nid = f"G:{y}:defbase:{name}:{c['code']}"
-            # 損益通算：欠損の見込みは他社の所得から差し引く（負の値のまま合計する）
-            tr.add(nid, f"{c['code']} 基準法人税額の見込み（{name}）", inc * corp["corp"],
-                   f"見込所得 {inc:,.0f}円 × 法人税率 {corp['corp'] * 100:g}%（欠損の見込みは負の値で損益通算）", [])
+            inc_id = f"{c['code']}:{y}:income:{name}"
+            auto = pf.get("mode") == "auto" and not c.get("foreign")
+            tr.add(nid, f"{c['code']} 基準法人税額の見込み（{name}）", base, txt + ("　見込所得：{0}" if auto else ""), [inc_id] if auto else [])
             ids.append(nid)
         gid = f"G:{y}:defbase:{name}"
         tot = tr.sum(gid, f"通算グループの基準法人税額の見込み合計（{name}）", ids)
@@ -183,6 +193,16 @@ def _va_change(y: str, companies: list[dict], results: dict, journals: list[dict
     return {"total": tid, "rows": rows}
 
 
+def journal_side(ln: dict) -> tuple[str, str]:
+    """連結仕訳の繰延税金資産・負債の行を、注記のどこに入れるか（"va"／"dtl"／"dta", 注記項目）。Excel出力と共通"""
+    ni = ln.get("note_item") or "その他"
+    if ni == "評価性引当額":
+        return "va", ni
+    if (ni in DTL_NOTE_ITEMS and ni != "その他") or (ni == "その他" and ln["acct_type"] == "繰延税金負債"):
+        return "dtl", ni
+    return "dta", ni
+
+
 def _jid(year: str, ln: dict) -> str:
     return f"J:{year}:{ln['row']}"
 
@@ -258,11 +278,11 @@ def _notes_for_year(y, companies, results, journals, parent, group, tr: Trace) -
     for ln in jl:
         if ln["acct_type"] not in ("繰延税金資産", "繰延税金負債"):
             continue
-        ni = ln["note_item"] or "その他"
+        side, ni = journal_side(ln)
         ent = (_jid(y, ln), ln["company"] or "連結", f"連結仕訳 {ln['row']}行目 {ln['category']}")
-        if ni == "評価性引当額":
+        if side == "va":
             j_va.append(ent)
-        elif (ni in DTL_NOTE_ITEMS and ni != "その他") or (ni == "その他" and ln["acct_type"] == "繰延税金負債"):
+        elif side == "dtl":
             j_dtl.setdefault(ni, []).append(ent)
         else:
             j_dta.setdefault(ni, []).append(ent)
@@ -457,7 +477,8 @@ def _rate_reconciliation(y, P, res, jl, pres, group, tr: Trace, warnings) -> dic
     other_total = tr.add(f"{P}:rec:other", "その他", resid + (known_other["value"] if known_other else 0),
                          "{0} ＋ {1}" if known_other else "{0}", [f"{P}:rec:residual"] + ([known_other["id"]] if known_other else []))
     burden = actual["value"] / pbt if pbt else None
-    tr.add(f"{P}:rec:burden", "税効果会計適用後の法人税等の負担率", burden or 0, "{0} ÷ {1}", [f"{P}:tax_actual", f"{P}:pbt"], unit="rate")
+    tr.add(f"{P}:rec:burden", "税効果会計適用後の法人税等の負担率", burden or 0,
+           "{0} ÷ {1}" if pbt else "税金等調整前当期純利益が0のため計算できません", [f"{P}:tax_actual", f"{P}:pbt"], unit="rate")
     # 率（％）：各行を四捨五入し、その他で合計を合わせる
     pct = lambda v: round(v / pbt * 100, 2) if pbt else None  # noqa: E731
     rows = [{"id": x["id"], "label": x["label"], "amount": x["value"], "pct": pct(x["value"]), "by": x["by"]} for x in out_lines]

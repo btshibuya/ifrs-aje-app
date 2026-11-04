@@ -7,7 +7,7 @@ from __future__ import annotations
 
 import math
 import re
-from datetime import date
+from datetime import date, timedelta
 
 from . import classify, recover, taxlaw
 from .masters import PERM_CATEGORY_LABELS, classify_row
@@ -34,7 +34,9 @@ def nol_expiry(vintage_start: str | None, vintage_end: str) -> date | None:
     if not end:
         return None
     st = _d(vintage_start)
-    years = 10 if (st or end) >= date(2018, 4, 1) else 9
+    if not st:   # 開始日がないときは、終了日の1年前の翌日を開始日とみなす（12か月の事業年度）
+        st = _d(taxlaw.shift_year(end.isoformat(), -1)) + timedelta(days=1)
+    years = 10 if st >= date(2018, 4, 1) else 9
     try:
         return end.replace(year=end.year + years)
     except ValueError:  # 2/29
@@ -409,7 +411,22 @@ def compute_cy(code: str, year: str, company: dict, cy: dict, prev_cy: dict | No
                        allocs[ck]["why"].get(it["id"], ""), [it["amount_id"], f"{p}:class" if ck != "nat" else f"{p}:class_nat"])
                 rid_ = f"{base}:{ck}:rec"
                 ry1_id = f"{base}:{ck}:rec_y1"
-                tr.add(ry1_id, f"回収可能額のうち翌期解消分{sfx}", v["rec_y1"], "回収可能額と翌期解消額の小さいほう", [ra_id, y1_id])
+                # 翌期に回収できる解消額：翌期解消額 × スケジューリング表の1年目の充当率（充当率を使わない区分は翌期解消額のまま）
+                tbl = allocs[ck].get("table") or []
+                r1 = tbl[0]["ratio"] if tbl else 1.0
+                rid1 = f"{p}:alloc:{ck}:ratio1"
+                if rid1 not in tr.nodes:
+                    tr.add(rid1, f"スケジューリング表1年目の充当率{sfx}", r1,
+                           "課税所得の枠 ÷ 将来減算一時差異の解消額（枠が足りるときは1）" if tbl else "スケジューリング表を使わない区分のため1",
+                           [], unit="ratio")
+                if abs(v["rec_y1"] - v["y1"]) < 1e-6:
+                    tr.add(ry1_id, f"回収可能額のうち翌期解消分{sfx}", v["rec_y1"], "{0}（翌期解消額の全額）", [y1_id])
+                elif abs(v["rec_y1"] - v["y1"] * r1) < 1e-6:
+                    tr.add(ry1_id, f"回収可能額のうち翌期解消分{sfx}", v["rec_y1"], "{0} × {1}", [y1_id, rid1])
+                elif abs(v["rec_y1"]) < 1e-9:
+                    tr.add(ry1_id, f"回収可能額のうち翌期解消分{sfx}", 0.0, "翌期に回収できる解消額なし（回収可能額：{0}）→ 0", [ra_id])
+                else:
+                    tr.add(ry1_id, f"回収可能額のうち翌期解消分{sfx}", v["rec_y1"], "回収可能額 {0} と翌期解消額 {1} の小さいほう", [ra_id, y1_id])
                 tr.add(rid_, f"{it['label']}の回収可能な繰延税金資産{sfx}", v["rec"],
                        "{0} × {1} ＋（{2} − {0}）× {3}", [ry1_id, rn_id, ra_id, rf_id])
                 rec_ids.append(rid_)
@@ -496,8 +513,10 @@ def compute_cy(code: str, year: str, company: dict, cy: dict, prev_cy: dict | No
     T["net_pl"] = tr.add(f"{p}:net_pl", "うち損益（法人税等調整額）に対応する純額", T["net"] - oci_net, "{0} − {1}", [f"{p}:net", f"{p}:net_oci"])
     T["va"] = T["va_temp"] + T["va_nol"]
     va_oci = sum(i["va"] for i in oci_items if i["kind"] == "deductible")
-    T["va_pl"] = tr.add(f"{p}:va_pl", "評価性引当額（損益に対応する分）", T["va"] - va_oci, "{0} ＋ {1} − 純資産直入項目の評価性引当額",
-                        [f"{p}:va_temp", f"{p}:va_nol"])
+    oci_va_ids = [i["va_id"] for i in oci_items if i["kind"] == "deductible"]
+    T["va_pl"] = tr.add(f"{p}:va_pl", "評価性引当額（損益に対応する分）", T["va"] - va_oci,
+                        "{0} ＋ {1}" + "".join(" − {%d}" % (k + 2) for k in range(len(oci_va_ids))),
+                        [f"{p}:va_temp", f"{p}:va_nol"] + oci_va_ids)
 
     # ---- 7. 税率変更の影響 ----------------------------------------------------
     def net_under(rn: dict, rf: dict) -> tuple[float, float, float]:

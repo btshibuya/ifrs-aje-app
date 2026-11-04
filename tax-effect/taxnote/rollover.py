@@ -36,6 +36,9 @@ def next_cy(prev: dict) -> dict:
     for n in prev.get("nol") or []:
         nn = {**copy.deepcopy(n), "id": new_id()}
         src[f"nol.{nn['id']}.amount"] = {"type": "carry", "note": f"{prev['fy_end']} 末の翌期繰越額を繰越（当期の申告書の取込みで置き換わる）"}
+        for f in ("amount_inh", "amount_ent"):
+            if n.get(f) not in (None, ""):
+                src[f"nol.{nn['id']}.{f}"] = {"type": "carry", "note": f"{prev['fy_end']} 末の繰越額を繰越（当期の地方税の申告書の取込みで置き換わる）"}
         nols.append(nn)
     cy["nol"] = nols
     cy["perm"] = []

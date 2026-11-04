@@ -55,11 +55,22 @@ def _d(s: str | None) -> date | None:
 
 
 def shift_year(s: str, n: int) -> str:
+    """n年後の同じ日。月末日は月末日のまま（2027-02-28 → 2028-02-29）"""
+    import calendar
     d = _d(s)
-    try:
-        return d.replace(year=d.year + n).isoformat()
-    except ValueError:
-        return d.replace(year=d.year + n, day=28).isoformat()
+    last = calendar.monthrange(d.year, d.month)[1]
+    y = d.year + n
+    nl = calendar.monthrange(y, d.month)[1]
+    day = nl if d.day == last else min(d.day, nl)
+    return date(y, d.month, day).isoformat()
+
+
+def corp_tax_amount(income: float, corp_rate: float, small: bool, small_rate: float | None) -> float:
+    """法人税額の見込み（中小法人は年800万円以下の部分に軽減税率）"""
+    inc = max(float(income or 0), 0.0)
+    if small and small_rate is not None:
+        return min(inc, SMALL_CORP_LIMIT) * small_rate + max(inc - SMALL_CORP_LIMIT, 0.0) * corp_rate
+    return inc * corp_rate
 
 
 def law_value(key: str, fy_start: str, cutoff: str, law: list[dict] | None = None) -> dict | None:
@@ -112,6 +123,11 @@ def auto_rates(profile: dict, fy_start: str, cutoff: str, income: float, group_b
     # 法人税
     corp = law_value("corp", fy_start, cutoff, law)
     rs["corp"] = corp["value"] if corp else 0.0
+    full_rate = rs["corp"]
+    sm_row = law_value("corp_small", fy_start, cutoff, law) if pf["small_corp"] else None
+    corp_tax = corp_tax_amount(inc, full_rate, bool(pf["small_corp"]), sm_row["value"] if sm_row else None)
+    tax_txt = (f"見込所得 {inc:,.0f}円 のうち800万円まで {sm_row['value'] * 100:g}%・超える部分 {full_rate * 100:g}%"
+               if sm_row else f"見込所得 {inc:,.0f}円 × 法人税率 {full_rate * 100:g}%")
     why["corp"] = _law_txt(corp, fy_start)
     if pf["small_corp"]:
         sm = law_value("corp_small", fy_start, cutoff, law)
@@ -133,7 +149,7 @@ def auto_rates(profile: dict, fy_start: str, cutoff: str, income: float, group_b
         if group_base is not None:
             base, who = group_base, "通算グループの基準法人税額の見込み合計"
         else:
-            base, who = max(inc, 0) * rs["corp"], f"基準法人税額の見込み（見込所得 {inc:,.0f}円 × 法人税率 {rs['corp'] * 100:g}%）"
+            base, who = corp_tax, f"基準法人税額の見込み（{tax_txt}）"
         if base > ded:
             rs["defense"] = df["value"]
             why["defense"] = f"{who} {base:,.0f}円 ＞ 基礎控除 {ded:,.0f}円 → " + _law_txt(df, fy_start)
@@ -148,7 +164,7 @@ def auto_rates(profile: dict, fy_start: str, cutoff: str, income: float, group_b
     tier = 0 if inc <= ENT_TIERS[0] else (1 if inc <= ENT_TIERS[1] else 2)
     if not pf["reduced_ent"]:
         tier = 2
-    corp_tax_est = max(inc, 0) * rs["corp"]
+    corp_tax_est = corp_tax
     inh_parts, ent_parts, std_parts = [], [], []
     for j in js:
         r = locals_.get(j.get("code"))

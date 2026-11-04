@@ -9,6 +9,7 @@ from openpyxl.styles import Alignment, Border, Font, PatternFill, Side
 from openpyxl.utils import get_column_letter
 
 from .company import BUCKETS
+from .consol import journal_side
 from .models import YEARS
 from .rates import RATE_FIELDS
 
@@ -113,10 +114,10 @@ def export_xlsx(state: dict, calc: dict) -> bytes:
             continue
         yl = "当期" if ln["year"] == "cur" else "前期"
         e = ln["debit"] - ln["credit"]
-        ni = ln["note_item"] or "その他"
-        if ni == "評価性引当額":
+        side, ni = journal_side(ln)
+        if side == "va":
             sec, row, amt = "評価性引当額", "将来減算一時差異等", e
-        elif ln["acct_type"] == "繰延税金負債" or ni in ("子会社の留保利益", "固定資産圧縮積立金", "その他有価証券評価差額金"):
+        elif side == "dtl":
             sec, row, amt = "繰延税金負債", ni, -e
         else:
             sec, row, amt = "繰延税金資産", ni, e

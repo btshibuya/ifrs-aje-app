@@ -271,12 +271,13 @@ class _Parsers:
                 n_sub += 1
                 section = "ded" if n_sub == 1 else "after"
                 continue
-            if _is_total(s) or section == "after":
+            if _is_total(s):
                 continue
+            # 仮計の後（寄附金の損金不算入額・法人税額から控除される所得税額など）も、社外流出の行は永久差異（加算）とする
             if 3 in r["amounts"]:
                 v = _val(r, page, name, 3, "perm")
                 if v:
-                    v["kind"] = section
+                    v["kind"] = "add" if section == "after" else section
                     out["perm"].append(v)
 
     @staticmethod
@@ -297,13 +298,22 @@ class _Parsers:
 
     @staticmethod
     def beppyo5_2(rows, page, name, out, fy_end):
-        hits = []
+        hits, opens = [], []
         for r in rows:
             s = re.sub(r"\s", "", r["label_n"])
             if "事業税" in s and "当期分" in s:
                 v = _val(r, page, name, 6, "enterprise_tax")
                 if v and v["value"]:
                     hits.append(v)
+            if "事業税" in s and "前期分" in s:   # 期首現在未納税額① ＝ 前期末の未払事業税
+                v = _val(r, page, name, 1, "enterprise_tax_opening")
+                if v and v["value"]:
+                    opens.append(v)
+        if opens:
+            o0 = dict(opens[0])
+            o0["value"] = sum(o["value"] for o in opens)
+            o0["label"] = "未払事業税の期首（別表五（二）事業税の前期分 期首現在未納税額）"
+            out["enterprise_tax_opening"] = o0
         if hits:
             total = sum(h["value"] for h in hits)
             h0 = dict(hits[0])

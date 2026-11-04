@@ -118,7 +118,12 @@ def allocate(cls: int, items: list[dict], nols: list[dict], income, horizon: int
             rec_t[iid][t] = a * ratio
         left = max(C - D, 0.0)
         # 損金算入限度（会社ごと）
-        lim_own = {o: max(cap_own[o] - d_own[o] * ratio, 0.0) * (0.5 if lg[o] else 1.0) for o in owners}
+        # 損金算入限度：損益通算（欠損の会社の欠損を所得の会社に所得の比で配分）した後の所得 × 50%（大法人）
+        after = {o: cap_own[o] - d_own[o] * ratio for o in owners}
+        pos = sum(max(v, 0.0) for v in after.values())
+        neg = sum(max(-v, 0.0) for v in after.values())
+        keep = max(pos - neg, 0.0) / pos if pos > 0 else 0.0
+        lim_own = {o: max(after[o], 0.0) * keep * (0.5 if lg[o] else 1.0) for o in owners}
         group_lim = min(sum(lim_own.values()), left) if group else left * (0.5 if lg["_"] else 1.0)
         used_rows = []
         lim_left = group_lim
