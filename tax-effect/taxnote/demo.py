@@ -17,7 +17,7 @@ from .ingest import apply_extraction
 from .journal import DEFAULT_COLUMNS
 from .journal import parse as parse_journal
 from .models import new_company, new_cy, new_group, new_id
-from .rates import PRESETS
+from .taxlaw import auto_rates, default_profile, shift_year
 from .sample_pdf import make_return_pdf
 
 PRIOR = ("2025-04-01", "2026-03-31")
@@ -130,26 +130,29 @@ RETURNS = {
     },
 }
 
-# 手入力の項目
+# 手入力の項目（税率は自動計算。S02 は当期から外形標準課税・東京都にも事業所）
+TOKYO = {"mode": "auto", "gaikei": True, "small_corp": False, "jurisdictions": [{"code": "TOKYO23", "ratio": 1.0}]}
 MANUAL = {
-    ("P00", "prior"): {"preset": {"current": "tokyo_large", "near": "tokyo_large_defense", "far": "tokyo_large_defense", "old": "tokyo_large"},
+    ("P00", "prior"): {"profile": TOKYO,
                        "pbt": 1_000_000_000, "per_capita": 3_800_000, "tax_credits": 22_000_000,
                        "history": [640_000_000, 690_000_000, 700_000_000, None], "income": [900_000_000] * 5},
-    ("P00", "cur"): {"preset": {"current": "tokyo_large_defense", "near": "tokyo_large_defense", "far": "tokyo_large_defense"},
+    ("P00", "cur"): {"profile": TOKYO,
                      "pbt": 1_100_000_000, "per_capita": 3_800_000, "tax_credits": 25_000_000,
                      "history": [690_000_000, 700_000_000, 760_000_000, None], "income": [950_000_000] * 5},
-    ("S01", "prior"): {"preset": {"current": "tokyo_large", "near": "tokyo_large_defense", "far": "tokyo_large_defense", "old": "tokyo_large"},
+    ("S01", "prior"): {"profile": TOKYO,
                        "pbt": 75_000_000, "per_capita": 1_200_000,
                        "history": [60_000_000, 25_000_000, 64_000_000, None], "income": [30_000_000] * 5,
                        "income_nat": [50_000_000] * 5},
-    ("S01", "cur"): {"preset": {"current": "tokyo_large_defense", "near": "tokyo_large_defense", "far": "tokyo_large_defense"},
+    ("S01", "cur"): {"profile": TOKYO,
                      "pbt": 60_000_000, "per_capita": 1_200_000,
                      "history": [25_000_000, 64_000_000, 70_000_000, None], "income": [30_000_000, 30_000_000, 25_000_000, 25_000_000, 25_000_000],
                      "income_nat": [50_000_000] * 5, "sched": {"減損損失": [4_000_000] * 5}},
-    ("S02", "prior"): {"preset": {"current": "std_small", "near": "std_small", "far": "std_small"}, "large": False,
+    ("S02", "prior"): {"profile": {"mode": "auto", "gaikei": False, "small_corp": True, "reduced_ent": True,
+                                   "jurisdictions": [{"code": "STD", "ratio": 1.0}]}, "large": False,
                        "pbt": -20_000_000, "per_capita": 290_000,
                        "history": [-40_000_000, 5_000_000, 8_000_000, None], "income": [10_000_000, 0, 0, 0, 0]},
-    ("S02", "cur"): {"preset": {"current": "std_large_defense", "near": "std_large_defense", "far": "std_large_defense"}, "large": True,
+    ("S02", "cur"): {"profile": {"mode": "auto", "gaikei": True, "small_corp": False,
+                                 "jurisdictions": [{"code": "STD", "ratio": 0.7}, {"code": "TOKYO23", "ratio": 0.3}]}, "large": True,
                      "pbt": 12_000_000, "per_capita": 290_000,
                      "history": [5_000_000, 8_000_000, -22_200_000, None], "income": [12_000_000, 0, 0, 0, 0]},
 }
@@ -210,10 +213,7 @@ def journal_xlsx() -> bytes:
 
 
 def _apply_manual(cy: dict, m: dict, code: str, year: str) -> None:
-    for name, preset in m["preset"].items():
-        cy["rates"][name] = copy.deepcopy(PRESETS[preset]["rates"])
-    if "old" in m["preset"]:
-        cy["rates_old_auto"] = False
+    cy["profile"] = {**default_profile(), **copy.deepcopy(m["profile"])}
     if "large" in m:
         cy["large"] = m["large"]
     cy["pl"]["pbt"] = m["pbt"]
@@ -241,7 +241,7 @@ def load(store) -> list[str]:
     store.reset()
     group = new_group()
     group["name"] = "東都グループ（デモ）"
-    group["tsg_class"] = {"prior": 2, "cur": 2}
+    group["tsg_class"] = {"pp": 2, "prior": 2, "cur": 2}
     store.set_kv("group", group, "デモ")
     store.set_kv("companies", COMPANIES, "デモ")
     msgs = []
@@ -257,6 +257,7 @@ def load(store) -> list[str]:
             if (co["code"], year) in MANUAL:
                 _apply_manual(cy, MANUAL[(co["code"], year)], co["code"], year)
             if co["code"] == "S03":
+                cy["profile"]["mode"] = "manual"
                 f = {"flat": 0.2584}
                 cy["rates"] = {"current": dict(f), "near": dict(f), "far": dict(f), "old": {}}
                 cy["pl"].update({"pbt": 80_000_000 if year == "cur" else 70_000_000, "per_capita": 0})
@@ -278,7 +279,10 @@ def load(store) -> list[str]:
     for co in COMPANIES:
         for year in ("prior", "cur"):
             cy = store.get_cy(co["code"], year)
-            t = components(cy["rates"]["current"])["total"]
+            if (cy.get("profile") or {}).get("mode") == "auto" and co["code"] != "S03":
+                t = components(auto_rates(cy["profile"], cy["fy_start"], cy["fy_end"], float(cy.get("taxable_income") or 0))[0])["total"]
+            else:
+                t = components(cy["rates"]["current"])["total"]
             if co["code"] != "S03":
                 perm = sum(p["amount"] * (-1 if p["kind"] == "ded" else 1) for p in cy["perm"])
                 dtemp = sum(float(r["closing"] or 0) - float(r.get("opening") or 0) for r in cy["temp"]
@@ -287,16 +291,18 @@ def load(store) -> list[str]:
             base = max(float(cy.get("taxable_income") or 0), 0)
             cy["pl"]["current_tax"] = round(base * t + cy["pl"]["per_capita"] - cy["pl"]["tax_credits"])
             if year == "prior":
+                # 前々期（期首残高の計算用）：前期の別表五の期首①・欠損金の控除未済額から作る
                 syn = copy.deepcopy(cy)
-                syn["rates"]["near"] = syn["rates"]["far"] = syn["rates"]["old"] if any(syn["rates"]["old"].values()) else syn["rates"]["far"]
-                syn["temp"] = [{**r, "closing": r.get("opening") or 0} for r in syn["temp"]]
+                syn["fy_start"], syn["fy_end"] = shift_year(cy["fy_start"], -1), shift_year(cy["fy_end"], -1)
+                syn["temp"] = [{**r, "id": new_id(), "closing": r.get("opening") or 0, "opening": None} for r in syn["temp"]]
                 d = RETURNS.get((co["code"], year)) or {}
                 syn["nol"] = [{"id": new_id(), "vintage_start": st, "vintage_end": en, "amount": a}
                               for st, en, _k, a, _u in d.get("nol", [])]
-                syn["src"] = {}
-                r = compute_cy(co["code"], "pp", co, syn, None, None, store.group(), Trace())
-                cy["opening"] = {"net_dta_pl": round(r["totals"]["net_pl"]), "va": round(r["totals"]["va_pl"])}
-                cy["src"]["opening.net_dta_pl"] = {"type": "manual", "note": "前々期末の残高（前期の注記・決算資料から入力）"}
+                syn["src"] = {f"temp.{r['id']}.closing": {"type": "manual", "note": "デモ：前期の別表五（一）の期首①から作成"} for r in syn["temp"]}
+                syn["perm"], syn["taxable_income"], syn["nol_deduction"] = [], 0, 0
+                syn["pl"] = {"pbt": 0, "current_tax": 0, "booked_deferred": None, "per_capita": 0, "tax_credits": 0}
+                syn["status"] = {"pdf": False, "reviewed": True}
+                store.set_cy(co["code"], "pp", syn, "デモ", "create")
             store.set_cy(co["code"], year, cy, "デモ")
     jx = journal_xlsx()
     parsed = parse_journal(jx, "連結仕訳_デモ.xlsx")

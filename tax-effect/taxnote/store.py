@@ -119,6 +119,21 @@ class Store:
         actual = hashlib.sha256(p.read_bytes()).hexdigest() if p.exists() else None
         return {"stored": d["sha256"], "actual": actual, "ok": actual == d["sha256"]}
 
+    def remap_doc_years(self, mapping: dict, arch_keys: dict | None = None) -> None:
+        """年度の繰越で、取り込んだ資料の年度を付け替える（"arch" は会社ごとの arch:<期末日>）"""
+        with self.lock:
+            for r in list(self.db.execute("select id, code, year from docs")):
+                ny = mapping.get(r["year"])
+                if not ny:
+                    continue
+                if ny == "arch":
+                    ny = (arch_keys or {}).get(r["code"], "arch:old")
+                self.db.execute("update docs set year=? where id=?", (ny, r["id"]))
+            self.db.commit()
+
+    def cy_years(self, code: str) -> list[str]:
+        return sorted(r[0] for r in self.db.execute("select year from cy where code=?", (code,)))
+
     def docs(self, code: str | None = None) -> list[dict]:
         q = "select id, code, year, filename, sha256, size, kind, uploaded_at from docs"
         args: tuple = ()

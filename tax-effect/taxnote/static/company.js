@@ -19,7 +19,7 @@ const dirty = (y) => { CO.dirty[y] = true; updateSaveBar() }
 function updateSaveBar() {
   const el = document.getElementById('savebar-status')
   if (!el) return
-  const d = Object.entries(CO.dirty).filter(([, v]) => v).map(([y]) => (y === 'cur' ? '当期' : '前期'))
+  const d = Object.entries(CO.dirty).filter(([, v]) => v).map(([y]) => ({ cur: '当期', prior: '前期', pp: '前々期' }[y]))
   el.className = d.length ? 'dirty' : 'muted'
   el.textContent = d.length ? `未保存の変更があります（${d.join('・')}）。計算結果は保存後に更新されます` : '保存済み'
 }
@@ -57,7 +57,7 @@ function assignBtn(y, path, label) {
 
 async function reload() {
   await loadState()
-  for (const [y] of [['prior'], ['cur']]) {
+  for (const y of ['pp', 'prior', 'cur']) {
     try { CO.data[y] = await api.get(`/api/cy/${CO.code}/${y}`) } catch { CO.data[y] = null }
   }
   CO.dirty = {}
@@ -75,6 +75,8 @@ async function save() {
   toast('保存して再計算しました')
   rerender()
 }
+
+export function invalidateCompany() { CO.code = null; CO.dirty = {} }
 
 export async function companyPage(main, code, tab, year) {
   if (!code) {
@@ -108,7 +110,7 @@ function render(main) {
       h('div', { class: 'tools' },
         h('select', { onchange: (e) => { location.hash = `#/co/${e.target.value}/${CO.tab}` } },
           S.state.companies.map((c) => h('option', { value: c.code, selected: c.code === co.code }, `${c.code} ${c.name}`))),
-        yearTabs ? seg([['cur', '当期'], ['prior', '前期']], CO.year, (y) => { CO.year = y; render(main) }) : null)),
+        yearTabs ? seg([['cur', '当期'], ['prior', '前期'], ...(CO.data.pp ? [['pp', '前々期']] : [])], CO.year, (y) => { CO.year = y; render(main) }) : null)),
     h('div', { class: 'tabs' }, TABS.map(([k, l]) => h('a', { class: k === CO.tab ? 'on' : '', href: `#/co/${co.code}/${k}` }, l))),
     body,
     h('div', { class: 'save-bar' },
@@ -116,7 +118,7 @@ function render(main) {
       h('button', { class: 'btn', onclick: () => { if (confirm('保存していない変更を破棄しますか？')) reload() } }, '変更を破棄'),
       h('span', { id: 'savebar-status' }),
       h('span', { class: 'spacer' }),
-      CO.data[CO.year] ? chk(CO.data[CO.year].status ||= {}, 'reviewed', CO.year, `${CO.year === 'cur' ? '当期' : '前期'}の入力を確認済みにする`) : null))
+      CO.data[CO.year] ? chk(CO.data[CO.year].status ||= {}, 'reviewed', CO.year, `${{ cur: '当期', prior: '前期', pp: '前々期' }[CO.year]}の入力を確認済みにする`) : null))
   updateSaveBar()
   const y = CO.year
   if (yearTabs && !CO.data[y]) { body.append(h('div', { class: 'alert alert-warn' }, 'この年度のデータがありません')); return }
@@ -193,32 +195,74 @@ function extractionView(y, doc, ext) {
 function tabRates() {
   const meta = S.meta
   const sets = meta.rate_sets
+  const pctOf = (id, d) => pct(node(id)?.value, d)
+  const resultRows = (y, keys) => ['total', 'nat', 'inh', 'ent'].map((part) => h('tr', { class: part === 'total' ? 'total' : '' },
+    h('th', { style: 'text-align:left' }, { total: '法定実効税率', nat: '　うち国税部分', inh: '　うち住民税部分', ent: '　うち事業税部分' }[part]),
+    keys.map((k) => node(`${P(y)}:rate:${k}:${part}`) ? VC(`${P(y)}:rate:${k}:${part}`, pctOf(`${P(y)}:rate:${k}:${part}`, part === 'total' ? 2 : 4)) : h('td'))))
   const yearBox = (y) => {
     const cy = CO.data[y]
-    if (!cy) return h('div', { class: 'card' }, 'データなし')
+    if (!cy) return null
     const r = R(y)
-    const head = h('tr', null, h('th', null, '税率'), sets.map(([k, l]) => h('th', null, l)))
-    const presetRow = h('tr', { class: 'sec' }, h('th', null, 'ひな形から入れる'), sets.map(([k]) => h('td', null,
-      k === 'old' && cy.rates_old_auto ? h('span', { class: 'small muted' }, '前期の翌々期以降の税率（自動）') :
-        h('select', { onchange: (e) => { if (!e.target.value) return; cy.rates[k] = { ...meta.presets[e.target.value].rates }; dirty(y); rerender() } },
-          h('option', { value: '' }, '選ぶ…'), Object.entries(meta.presets).map(([pk, pv]) => h('option', { value: pk }, pv.label))))))
-    const rows = meta.rate_fields.map(([f, l]) => h('tr', null, h('th', { style: 'text-align:left;font-weight:400;white-space:nowrap;width:220px' }, l, f === 'special' ? h('div', { class: 'small muted' }, '例：260（%）') : null),
-      sets.map(([k]) => h('td', { class: 'edit-num' }, k === 'old' && cy.rates_old_auto ? h('span', { class: 'muted small' }, '—') : num(cy.rates[k] ||= {}, f, y, { pct: true })))))
-    const res = r ? ['total', 'nat', 'inh', 'ent'].map((part) => h('tr', { class: part === 'total' ? 'total' : '' },
-      h('th', { style: 'text-align:left' }, { total: '法定実効税率', nat: '　うち国税部分', inh: '　うち住民税部分', ent: '　うち事業税部分' }[part]),
-      sets.map(([k]) => VC(`${P(y)}:rate:${k}:${part}`, pct(node(`${P(y)}:rate:${k}:${part}`)?.value, part === 'total' ? 2 : 4))))) : []
+    const co = company()
+    const pf = cy.profile ||= { mode: 'manual' }
+    const auto = pf.mode === 'auto' && !co.foreign
+    const modeSel = co.foreign ? h('span', { class: 'badge' }, '在外子会社：手入力（単一税率）') : seg([['auto', '自動計算'], ['manual', '手入力']], pf.mode || 'manual', (m) => { pf.mode = m; dirty(y); rerender() })
+    let body
+    if (auto) {
+      const keys = ['current', 'near', 'far', 'old', 'old_law_near', 'old_law']
+      const labels = { current: '当期の課税所得', near: '翌期に解消', far: '翌々期以降に解消', old: '改正前（前期の翌々期以降）', old_law_near: '税法の改正前・翌期（前期末までに成立）', old_law: '税法の改正前・翌々期以降' }
+      const lm = S.state.group.local_law || meta.local_law
+      pf.jurisdictions ||= [{ code: 'STD', ratio: 1 }]
+      const jtbl = h('table', { class: 'tbl', style: 'max-width:620px' }, h('thead', null, h('tr', null, h('th', null, '事業所の所在地（地方税マスタ）'), h('th', null, '分割基準の割合'), h('th'))),
+        h('tbody', null, pf.jurisdictions.map((j, i) => h('tr', null,
+          h('td', null, sel(j, 'code', y, lm.map((x) => [x.code, x.name]))),
+          h('td', { class: 'edit-num' }, num(j, 'ratio', y, { pct: true })),
+          h('td', null, pf.jurisdictions.length > 1 ? h('button', { class: 'btn-link small red', onclick: () => { pf.jurisdictions.splice(i, 1); dirty(y); rerender() } }, '削除') : null)))))
+      const sum = pf.jurisdictions.reduce((s, j) => s + Number(j.ratio || 0), 0)
+      body = [
+        h('div', { class: 'grid2' },
+          h('div', null, h('h3', null, '税率の前提'),
+            h('div', { class: 'form-grid', style: 'grid-template-columns:200px 1fr' },
+              h('div', null, '外形標準課税'), chk(pf, 'gaikei', y, '適用あり（資本金1億円超など）', { re: true }),
+              h('div', null, '中小法人'), chk(pf, 'small_corp', y, '法人税の軽減税率・住民税の不均一課税の対象', { re: true }),
+              !pf.gaikei ? [h('div', null, '事業税の軽減税率'), chk(pf, 'reduced_ent', y, '段階税率を適用（軽減税率不適用法人でない）', { re: true })] : null,
+              h('div', null, '翌々期以降の見込所得'), h('div', null, num(pf, 'income_far', y, { nullable: true, ph: '空欄：見積額の平均' })),
+              h('div', null, '欠損金の控除限度'), sel(cy, 'large', y, [[null, '会社の設定どおり'], [true, '50%（大法人）'], [false, '100%（中小法人等）']]))),
+          h('div', null, h('h3', null, '事業所の所在地と分割基準'), jtbl,
+            h('div', { class: 'row', style: 'margin-top:6px' }, h('button', { class: 'btn btn-sm', onclick: () => { pf.jurisdictions.push({ code: 'STD', ratio: 0 }); dirty(y); rerender() } }, '＋ 所在地を追加'),
+              Math.abs(sum - 1) > 1e-6 ? h('span', { class: 'small red' }, `割合の合計 ${pct(sum, 2)}（合計で割って使います）`) : h('span', { class: 'small muted' }, '割合の合計 100%')))),
+        h('h3', null, '自動計算した税率（押すと根拠：法令マスタの行・成立日・見込所得）'),
+        r ? h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' },
+          h('thead', null, h('tr', null, h('th', null, '税率'), keys.map((k) => h('th', null, labels[k])))),
+          h('tbody', null,
+            h('tr', { class: 'sec' }, h('th', { style: 'text-align:left' }, '見込所得（段階税率・基礎控除の判定）'), keys.map((k) => { const id = `${P(y)}:income:${{ old: 'far', old_law: 'far', old_law_near: 'near' }[k] || k}`; return k === 'old' ? h('td', { class: 'small muted' }, '前期の計算') : node(id) ? VC(id) : h('td') })),
+            meta.rate_fields.filter(([f]) => f !== 'flat').map(([f, l]) => h('tr', null, h('th', { style: 'text-align:left;font-weight:400;white-space:nowrap' }, l),
+              keys.map((k) => node(`${P(y)}:rate:${k}:${f}`) ? VC(`${P(y)}:rate:${k}:${f}`, pct(node(`${P(y)}:rate:${k}:${f}`).value, f === 'special' ? 0 : 3)) : h('td')))),
+            resultRows(y, keys)))) : h('div', { class: 'muted' }, '保存すると計算します'),
+      ]
+    } else {
+      const head = h('tr', null, h('th', null, '税率'), sets.map(([k, l]) => h('th', null, l)))
+      const presetRow = h('tr', { class: 'sec' }, h('th', null, 'ひな形から入れる'), sets.map(([k]) => h('td', null,
+        k === 'old' && cy.rates_old_auto ? h('span', { class: 'small muted' }, '前期の翌々期以降の税率（自動）') :
+          h('select', { onchange: (e) => { if (!e.target.value) return; cy.rates[k] = { ...meta.presets[e.target.value].rates }; dirty(y); rerender() } },
+            h('option', { value: '' }, '選ぶ…'), Object.entries(meta.presets).map(([pk, pv]) => h('option', { value: pk }, pv.label))))))
+      const rows = meta.rate_fields.map(([f, l]) => h('tr', null, h('th', { style: 'text-align:left;font-weight:400;white-space:nowrap;width:220px' }, l, f === 'special' ? h('div', { class: 'small muted' }, '例：260（%）') : null),
+        sets.map(([k]) => h('td', { class: 'edit-num' }, k === 'old' && cy.rates_old_auto ? h('span', { class: 'muted small' }, '—') : num(cy.rates[k] ||= {}, f, y, { pct: true })))))
+      body = [
+        h('div', { class: 'row small', style: 'margin-bottom:6px' },
+          chk(cy, 'rates_old_auto', y, '改正前の税率は前期の「翌々期以降」の税率を使う', { re: true }),
+          h('label', null, '欠損金の控除限度 ', sel(cy, 'large', y, [[null, '会社の設定どおり'], [true, '50%（大法人）'], [false, '100%（中小法人等）']]))),
+        h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' }, h('thead', null, head), h('tbody', null, presetRow, rows, r ? resultRows(y, sets.map(([k]) => k)) : [])))]
+    }
     return h('div', { class: 'card' },
-      h('h2', null, yearLabel(y)),
-      h('div', { class: 'row small', style: 'margin-bottom:6px' },
-        chk(cy, 'rates_old_auto', y, '改正前の税率は前期の「翌々期以降」の税率を使う（税率変更の影響額の算定）', { re: true }),
-        h('label', null, '欠損金の控除限度 ', sel(cy, 'large', y, [[null, '会社の設定どおり'], [true, '50%（大法人）'], [false, '100%（中小法人等）']]))),
-      h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' }, h('thead', null, head), h('tbody', null, presetRow, rows, res))),
-      r ? h('div', { class: 'small sub', style: 'margin-top:6px' }, '税率変更の基準：', r.old_label) : null)
+      h('div', { class: 'row' }, h('h2', { style: 'margin:0' }, yearLabel(y)), h('span', { class: 'spacer' }), modeSel),
+      body,
+      r ? h('div', { class: 'small sub', style: 'margin-top:6px' }, '税率変更（税率差異）の基準：', r.old_label) : null)
   }
   return h('div', { class: 'stack' },
-    h('div', { class: 'alert alert-info' }, '法定実効税率 ＝ { 法人税率 ×（1 ＋ 地方法人税率 ＋ 防衛特別法人税率 ＋ 住民税率）＋ 事業税率 } ÷（1 ＋ 事業税率）。',
-      '事業税率 ＝ 事業税（所得割）率 ＋ 標準税率 × 特別法人事業税率。率を押すと計算過程を確認できます。翌期・翌々期以降で税率が変わる場合（税制改正・外形標準課税の適用など）は列ごとに入れてください。'),
-    yearBox('cur'), yearBox('prior'))
+    h('div', { class: 'alert alert-info' }, '法定実効税率 ＝ { 法人税率 ×（1 ＋ 地方法人税率 ＋ 防衛特別法人税率 ＋ 住民税率）＋ 事業税率 } ÷（1 ＋ 事業税率）。事業税率 ＝ 所得割の税率 ＋ 標準税率 × 特別法人事業税率。',
+      h('br'), '「自動計算」では、設定の法令マスタ（適用開始・成立日つき）と地方税マスタから、税率の前提と見込所得（段階税率・防衛特別法人税の基礎控除の判定）に応じて税率を決めます。率を押すと、使ったマスタの行と判定の理由が出ます。'),
+    yearBox('cur'), yearBox('prior'), CO.data.pp ? yearBox('pp') : null)
 }
 
 // ---- 3. 一時差異 ------------------------------------------------------------
@@ -359,7 +403,7 @@ function tabClass(y) {
     h('thead', null, h('tr', null, h('th', null, ''), labels.map((l) => h('th', null, l)))),
     h('tbody', null,
       h('tr', null, h('th', { style: 'text-align:left' }, '課税所得（欠損金控除前）'), labels.map((_, k) => h('td', { class: 'edit-num' },
-        k === 3 && c.auto_current_income !== false ? h('span', null, yen((cy.taxable_income || 0) + (cy.nol_deduction || 0)), srcBadge(srcOf(y, 'taxable_income')), h('div', { class: 'small muted' }, '別表四から自動')) : num(c.history[k] ||= {}, 'income', y)))),
+        r?.hist_auto?.[k] && c.auto_current_income !== false ? h('span', null, yen(r.hist_used[k]), h('div', { class: 'small muted' }, `自動：${r.hist_auto[k]}`)) : num(c.history[k] ||= {}, 'income', y)))),
       h('tr', null, h('th', { style: 'text-align:left' }, 'うち臨時的な原因によるもの'), labels.map((_, k) => h('td', { class: 'edit-num' }, num(c.history[k] ||= {}, 'temporary', y))))))
   const steps = r ? h('ol', { class: 'steps' }, r.classification.steps.map((s) => h('li', { class: s.result ? 'yes' : 'no' },
     h('div', null, h('span', { class: 'rule' }, s.rule), '　', h('span', { class: s.result ? 'badge ok' : 'badge' }, s.result ? 'あてはまる' : 'あてはまらない')),

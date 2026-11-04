@@ -109,18 +109,21 @@ function recTable() {
 function rateChange() {
   return ['cur', 'prior'].map((y) => {
     const rc = S.calc.notes[y].rate_change
-    const changed = rc.companies.filter((c) => Math.abs(c.old - c.far) > 1e-9 || Math.abs(c.old - c.near) > 1e-9)
+    const law = Math.abs(rc.law_total.value) >= 1
     const amt = (cell) => V(cell.id, unitVal(Math.abs(cell.value)))
     const dir = (v, inc, dec) => (v >= 0 ? inc : dec)
     return h('div', { class: 'card' }, h('h3', null, `${S.state.group.labels[y]}（${S.state.group.period_names[y]}）`),
-      changed.length ? h('p', { style: 'line-height:1.9' },
-        '（税制改正・適用税率の変更の内容を記載）に伴い、繰延税金資産及び繰延税金負債の計算に使用する法定実効税率を変更しております。',
-        'この税率変更により、繰延税金資産の金額（繰延税金負債の金額を控除した金額）は ', amt(rc.total), ` ${unitLabel()}${dir(rc.total.value, '増加', '減少')}し、`,
-        '法人税等調整額が ', amt(rc.pl), ` ${unitLabel()}${dir(rc.pl.value, '減少', '増加')}`,
-        Math.abs(rc.oci.value) >= 1 ? ['、その他有価証券評価差額金等が ', amt(rc.oci), ` ${unitLabel()}${dir(rc.oci.value, '増加', '減少')}`] : '',
-        'しております。') : h('div', { class: 'muted' }, '税率の変更はありません'),
-      h('table', { class: 'tbl', style: 'max-width:760px' }, h('thead', null, h('tr', null, ['会社', '改正前の税率', '翌期解消分', '翌々期以降', '基準'].map((x) => h('th', null, x)))),
-        h('tbody', null, rc.companies.map((c) => h('tr', { class: changed.includes(c) ? '' : 'excluded' }, h('td', null, `${c.code} ${c.name}`), h('td', { class: 'num' }, pct(c.old)), h('td', { class: 'num' }, pct(c.near)), h('td', { class: 'num' }, pct(c.far)), h('td', { class: 'small' }, c.old_label))))))
+      law ? h('p', { style: 'line-height:1.9' },
+        '（成立した税制改正の名称・内容を記載）に伴い、繰延税金資産及び繰延税金負債の計算に使用する法定実効税率を変更しております。',
+        'この税率変更により、繰延税金資産の金額（繰延税金負債の金額を控除した金額）は ', amt(rc.law_total), ` ${unitLabel()}${dir(rc.law_total.value, '増加', '減少')}し、`,
+        '法人税等調整額が ', amt(rc.law_pl), ` ${unitLabel()}${dir(rc.law_pl.value, '減少', '増加')}`,
+        Math.abs(rc.law_oci.value) >= 1 ? ['、その他有価証券評価差額金等が ', amt(rc.law_oci), ` ${unitLabel()}${dir(rc.law_oci.value, '増加', '減少')}`] : '',
+        'しております。') : h('div', { class: 'alert alert-ok' }, '税法の改正（前期末までに成立した税法との差）による繰延税金資産・負債の修正はありません。この注記は不要です。'),
+      h('table', { class: 'tbl', style: 'max-width:980px' }, h('thead', null, h('tr', null, ['会社', '改正前（前期の翌々期以降）', '税法の改正前', '翌期解消分', '翌々期以降', '純額の増減（すべて）', 'うち税法の改正'].map((x) => h('th', null, x)))),
+        h('tbody', null, rc.companies.map((c) => h('tr', { class: Math.abs(c.all) >= 1 ? '' : 'excluded' }, h('td', null, `${c.code} ${c.name}`),
+          h('td', { class: 'num' }, pct(c.old)), h('td', { class: 'num' }, pct(c.old_law)), h('td', { class: 'num' }, pct(c.near)), h('td', { class: 'num' }, pct(c.far)),
+          VC(`${c.p}:rc_total`, yen(c.all)), VC(`${c.p}:rcl_total`, yen(c.law)))))),
+      h('div', { class: 'small sub' }, '「すべて」は外形標準課税の適用開始・所在地の変更など会社の状況の変化を含み、税率差異の「税率変更による期末繰延税金資産の修正」に使います。注記の文章は「うち税法の改正」で作ります。'))
   })
 }
 

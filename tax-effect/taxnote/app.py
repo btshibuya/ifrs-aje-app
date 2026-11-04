@@ -15,7 +15,8 @@ from fastapi import Body, FastAPI, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
 
-from . import classify, demo, pdf_extract, recover
+from . import classify, demo, pdf_extract, recover, taxlaw
+from .rollover import roll_forward
 from .consol import compute_all
 from .excel_export import export_xlsx
 from .ingest import apply_extraction
@@ -47,7 +48,7 @@ def meta():
         "dta_items": DTA_NOTE_ITEMS, "dtl_items": DTL_NOTE_ITEMS, "reversals": recover.REVERSALS,
         "perm_categories": PERM_CATEGORY_LABELS, "class_periods": classify.PERIOD_LABELS,
         "journal_columns": DEFAULT_COLUMNS, "acct_types": ACCT_TYPES, "years": YEAR_LABELS,
-        "mapping": DEFAULT_MAPPING,
+        "mapping": DEFAULT_MAPPING, "national_law": taxlaw.NATIONAL_LAW, "local_law": taxlaw.LOCAL_LAW,
     }
 
 
@@ -276,6 +277,12 @@ def audit(target: str | None = None, limit: int = 200):
 def load_demo():
     msgs = demo.load(store)
     return {"messages": msgs}
+
+
+@app.post("/api/rollforward")
+def rollforward(body: dict = Body(default={})):
+    """年度を繰り越す（当期 → 前期 → 前々期 → 保管）"""
+    return {"messages": roll_forward(store, _who(body))}
 
 
 @app.post("/api/reset")

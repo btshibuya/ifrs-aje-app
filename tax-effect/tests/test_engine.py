@@ -214,7 +214,10 @@ def test_rate_change_s02(calc):
     _, c = calc
     r = c["results"]["S02"]["cur"]
     assert r["rates"]["old"]["total"] == pytest.approx(0.3358)
-    assert r["rates"]["far"]["total"] == pytest.approx(0.3064)
+    # 当期から外形標準課税（標準税率70%・東京都30%）。見込所得1,200万円は防衛特別法人税の基礎控除以下
+    assert r["rates"]["far"]["total"] == pytest.approx(0.3001)
+    assert r["raw_rates"]["far"]["defense"] == 0
+    assert r["totals"]["rcl_total"] == pytest.approx(0, abs=1e-6)  # 税法の改正はない（会社の状況の変化だけ）
     assert r["totals"]["rc_total"] < 0
 
 
@@ -262,9 +265,98 @@ def test_excel_export(calc):
     wb = load_workbook(io.BytesIO(data))
     assert {"注記_内訳", "注記_繰越期限別", "注記_税率差異", "実効税率", "明細", "計算過程"} <= set(wb.sheetnames)
     ws = wb["注記_内訳"]
-    assert str(ws["C4"].value).startswith("=ROUNDDOWN((SUMIFS(")
+    assert str(ws["C4"].value).startswith("=ROUNDDOWN(ROUND(SUMIFS(")
 
 
 def test_journal_parse():
     p = parse_journal(demo.journal_xlsx(), "x.xlsx")
     assert not p["errors"] and len(p["lines"]) == 44
+
+
+# ---- 第1回：税率の自動計算・年度の繰越 -----------------------------------
+from taxnote import taxlaw  # noqa: E402
+from taxnote.rollover import next_cy  # noqa: E402
+
+
+def test_auto_rates_defense_and_enactment():
+    pf = {"mode": "auto", "gaikei": True, "jurisdictions": [{"code": "TOKYO23", "ratio": 1}]}
+    r, why = taxlaw.auto_rates(pf, "2026-04-01", "2027-03-31", 1_000_000_000)
+    assert components(r)["total"] == pytest.approx(0.3152)
+    # 2026年4月以後開始でも、成立前（2025年3月30日時点）なら防衛特別法人税は入らない
+    r, _ = taxlaw.auto_rates(pf, "2026-04-01", "2025-03-30", 1_000_000_000)
+    assert r["defense"] == 0 and components(r)["total"] == pytest.approx(0.3062)
+    # 2026年3月以前開始の年度には入らない
+    r, _ = taxlaw.auto_rates(pf, "2025-04-01", "2027-03-31", 1_000_000_000)
+    assert r["defense"] == 0
+    # 基準法人税額が基礎控除以下なら0（見込所得 2,000万円 × 23.2% ＝ 464万円 ≦ 500万円）
+    r, why = taxlaw.auto_rates(pf, "2026-04-01", "2027-03-31", 20_000_000)
+    assert r["defense"] == 0 and "≦ 基礎控除" in why["defense"]
+    # グループ通算：通算グループ全体の基準法人税額が基礎控除を超えれば、所得の小さい会社にも税率があたる
+    r, why = taxlaw.auto_rates(pf, "2026-04-01", "2027-03-31", 20_000_000, 200_000_000)
+    assert r["defense"] == 0.04 and "通算グループ" in why["defense"]
+
+
+def test_auto_rates_small_corp_tiers():
+    pf = {"mode": "auto", "gaikei": False, "small_corp": True, "reduced_ent": True, "jurisdictions": [{"code": "STD", "ratio": 1}]}
+    r, _ = taxlaw.auto_rates(pf, "2026-04-01", "2027-03-31", 3_000_000)
+    assert r["corp"] == 0.15 and r["enterprise"] == 0.035 and r["special"] == 0.37
+    r, _ = taxlaw.auto_rates(pf, "2025-04-01", "2026-03-31", 50_000_000)
+    assert r["corp"] == 0.232 and r["enterprise"] == 0.07
+    assert components(r)["total"] == pytest.approx(0.3358)
+    r, _ = taxlaw.auto_rates(pf, "2026-04-01", "2027-03-31", 50_000_000)
+    assert r["defense"] == 0.04 and components(r)["total"] == pytest.approx(0.3443)
+    r, _ = taxlaw.auto_rates({**pf, "reduced_ent": False}, "2026-04-01", "2027-03-31", 3_000_000)
+    assert r["enterprise"] == 0.07
+    # 軽減税率の期限後（2027年4月以後開始）は本則19%
+    r, _ = taxlaw.auto_rates(pf, "2027-04-01", "2028-03-31", 3_000_000)
+    assert r["corp"] == 0.19
+
+
+def test_auto_rates_jurisdiction_weighting():
+    pf = {"mode": "auto", "gaikei": True, "jurisdictions": [{"code": "STD", "ratio": 0.7}, {"code": "TOKYO23", "ratio": 0.3}]}
+    r, _ = taxlaw.auto_rates(pf, "2025-04-01", "2026-03-31", 1_000_000_000)
+    assert r["inhabitant"] == pytest.approx(0.7 * 0.07 + 0.3 * 0.104)
+    assert r["enterprise"] == pytest.approx(0.7 * 0.01 + 0.3 * 0.0118)
+
+
+def test_prior_opening_from_pp(calc):
+    _, c = calc
+    T = c["trace"]
+    for code in ("P00", "S01", "S02"):
+        n = T[f"{code}:prior:open_net_pl"]
+        assert n["refs"] == [f"{code}:pp:net_pl"]
+
+
+def test_next_cy_carries_forward():
+    prev = {"fy_start": "2026-04-01", "fy_end": "2027-03-31", "rates": {"near": {"corp": 0.1}, "far": {"corp": 0.2}},
+            "temp": [{"id": "a", "label": "賞与引当金", "opening": 1, "closing": 5, "sched": [1, 2, 3, 4, 5]}],
+            "nol": [{"id": "n", "vintage_end": "2020-03-31", "amount": 9}], "taxable_income": 100, "nol_deduction": 20,
+            "classification": {"history": [{"income": 1}, {"income": 2}, {"income": 3}, {"income": 4}]},
+            "recover": {"income": [10, 20, 30, 40, 50]}, "src": {}, "status": {"pdf": True}}
+    cy = next_cy(prev)
+    assert cy["fy_end"] == "2028-03-31" and cy["temp"][0]["opening"] == 5 and cy["temp"][0]["closing"] is None
+    assert cy["temp"][0]["sched"] == [2, 3, 4, 5, 0]
+    assert [h["income"] for h in cy["classification"]["history"]][:3] == [2, 3, 120]
+    assert cy["recover"]["income"] == [20, 30, 40, 50, 50]
+    assert cy["rates"]["current"] == {"corp": 0.1} and cy["status"]["pdf"] is False
+
+
+def test_rollforward_store(tmp_path):
+    from taxnote.rollover import roll_forward
+    st = Store(tmp_path)
+    demo.load(st)
+    before = compute_all(st.state())["results"]
+    roll_forward(st)
+    assert st.get_cy("P00", "prior")["fy_end"] == "2027-03-31"
+    assert st.get_cy("P00", "pp")["fy_end"] == "2026-03-31"
+    assert st.get_cy("P00", "cur")["fy_end"] == "2028-03-31"
+    assert st.get_cy("P00", "arch:2025-03-31") is not None
+    c = compute_all(st.state())
+    # 新しい前期の数字は、繰越前の当期の数字と同じ（期首も旧前期の計算から自動）
+    for code in ("P00", "S01", "S02", "S03"):
+        for k in ("net", "va", "deferred", "rc_total"):
+            assert c["results"][code]["prior"]["totals"][k] == pytest.approx(before[code]["cur"]["totals"][k]), (code, k)
+    # 新しい当期は期末が未入力（申告書の取込み待ち）
+    assert any("期末④が未入力" in w for w in c["results"]["P00"]["cur"]["warnings"])
+    years = {d["year"] for d in st.docs()}
+    assert years <= {"prior", "pp", "", "arch:2025-03-31"}

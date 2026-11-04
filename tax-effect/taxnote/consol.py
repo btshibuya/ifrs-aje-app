@@ -10,6 +10,7 @@
 """
 from __future__ import annotations
 
+from . import taxlaw
 from .company import BUCKETS, compute_cy
 from .masters import DTA_NOTE_ITEMS, DTL_NOTE_ITEMS
 from .models import YEARS
@@ -22,6 +23,38 @@ STD_REC_ORDER = [
 ]
 
 
+CHAIN = ("pp", "prior", "cur")  # 前々期（期首残高の計算用）→ 前期 → 当期
+
+
+def _group_ctx(y: str, companies: list[dict], state: dict, group: dict, tr: Trace) -> dict:
+    """グループ単位で決める値：通算グループの基準法人税額の見込み合計（防衛特別法人税の判定用）"""
+    out: dict = {}
+    tsg = [c for c in companies if c.get("tsg") and not c.get("foreign") and state["cy"].get(c["code"], {}).get(y)]
+    if not tsg:
+        return out
+    for name in ("current", "near", "far"):
+        ids = []
+        for c in tsg:
+            cy = state["cy"][c["code"]][y]
+            pf = {**taxlaw.default_profile(), **(cy.get("profile") or {})}
+            inc = taxlaw.expected_incomes(cy, pf)[name]
+            st = taxlaw.fy_starts(cy.get("fy_start") or "2026-04-01")[name]
+            corp, _ = taxlaw.auto_rates({**pf, "jurisdictions": []}, st, cy.get("fy_end") or st, inc, None,
+                                        taxlaw.local_master(group), taxlaw.national_master(group))
+            nid = f"G:{y}:defbase:{name}:{c['code']}"
+            # 損益通算：欠損の見込みは他社の所得から差し引く（負の値のまま合計する）
+            tr.add(nid, f"{c['code']} 基準法人税額の見込み（{name}）", inc * corp["corp"],
+                   f"見込所得 {inc:,.0f}円 × 法人税率 {corp['corp'] * 100:g}%（欠損の見込みは負の値で損益通算）", [])
+            ids.append(nid)
+        gid = f"G:{y}:defbase:{name}"
+        tot = tr.sum(gid, f"通算グループの基準法人税額の見込み合計（{name}）", ids)
+        for c in tsg:
+            d = out.setdefault(c["code"], {"group_base": {}, "group_base_ids": {}})
+            d["group_base"][name] = max(tot, 0)
+            d["group_base_ids"][name] = gid
+    return out
+
+
 def _jid(year: str, ln: dict) -> str:
     return f"J:{year}:{ln['row']}"
 
@@ -31,17 +64,21 @@ def compute_all(state: dict) -> dict:
     companies = sorted(state["companies"], key=lambda c: (not c.get("is_parent"), c.get("order", 0), c["code"]))
     tr = Trace()
     results: dict[str, dict[str, dict]] = {}
+    ctx = {y: _group_ctx(y, companies, state, group, tr) for y in CHAIN}
     for c in companies:
         code = c["code"]
         cys = state["cy"].get(code, {})
         results[code] = {}
+        archives = [cys[k] for k in sorted((k for k in cys if k.startswith("arch:")), reverse=True)]
         prev_cy, prev_res = None, None
-        for y in YEARS:
+        for y in CHAIN:
             cy = cys.get(y)
             if not cy:
                 prev_cy, prev_res = None, None
                 continue
-            res = compute_cy(code, y, c, cy, prev_cy, prev_res, group, tr)
+            idx = CHAIN.index(y)
+            older = [cys.get(CHAIN[i]) for i in range(idx - 1, -1, -1)] + archives
+            res = compute_cy(code, y, c, cy, prev_cy, prev_res, group, tr, ctx[y].get(code), older)
             results[code][y] = res
             prev_cy, prev_res = cy, res
 
@@ -180,8 +217,16 @@ def _notes_for_year(y, companies, results, journals, parent, group, tr: Trace) -
                        [(f"{r['p']}:rc_total", c["code"], c["name"]) for c, r in res]),
         "pl": _cell(tr, f"{P}:rc_pl", "法人税等調整額への影響（増加は△）", [(f"{r['p']}:rc_pl", c["code"], c["name"]) for c, r in res]),
         "oci": _cell(tr, f"{P}:rc_oci", "その他の包括利益（評価差額金等）への影響", [(f"{r['p']}:rc_oci", c["code"], c["name"]) for c, r in res]),
+        "law_total": _cell(tr, f"{P}:rcl_total", "うち税法の改正による繰延税金資産（純額）の増減",
+                           [(f"{r['p']}:rcl_total", c["code"], c["name"]) for c, r in res]),
+        "law_pl": _cell(tr, f"{P}:rcl_pl", "うち税法の改正による法人税等調整額への影響（増加は△）",
+                        [(f"{r['p']}:rcl_pl", c["code"], c["name"]) for c, r in res]),
+        "law_oci": _cell(tr, f"{P}:rcl_oci", "うち税法の改正によるその他の包括利益への影響",
+                         [(f"{r['p']}:rcl_oci", c["code"], c["name"]) for c, r in res]),
         "companies": [{"code": c["code"], "name": c["name"], "old_label": r["old_label"],
-                       "old": r["rates"]["old"]["total"], "near": r["rates"]["near"]["total"], "far": r["rates"]["far"]["total"]}
+                       "old": r["rates"]["old"]["total"], "old_law": r["rates"]["old_law"]["total"],
+                       "near": r["rates"]["near"]["total"], "far": r["rates"]["far"]["total"],
+                       "law": r["totals"]["rcl_total"], "all": r["totals"]["rc_total"], "p": r["p"]}
                       for c, r in res],
     }
 

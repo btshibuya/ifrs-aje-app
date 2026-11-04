@@ -73,6 +73,8 @@ def export_xlsx(state: dict, calc: dict) -> bytes:
 
     for code, years in calc["results"].items():
         for y, res in years.items():
+            if y not in ("prior", "cur"):   # 前々期は期首残高の計算用で、注記には出さない
+                continue
             yl = "当期" if y == "cur" else "前期"
             comps = res["comps"]
             for it in res["items"]:
@@ -123,7 +125,7 @@ def export_xlsx(state: dict, calc: dict) -> bytes:
 
     def disp(expr: str) -> str:
         fn = "ROUNDDOWN" if group.get("rounding", "floor") == "floor" else "ROUND"
-        return f"={fn}(({expr})/{unit},0)"
+        return f"={fn}(ROUND({expr},6)/{unit},0)"
 
     # ---- 注記：内訳 -------------------------------------------------------------
     ws = wb.create_sheet("注記_内訳", 0)
@@ -258,18 +260,20 @@ def export_xlsx(state: dict, calc: dict) -> bytes:
 
     # ---- 実効税率 --------------------------------------------------------------
     wt = wb.create_sheet("実効税率", 3)
-    hdr = ["会社コード", "会社名", "年度", "適用"] + [l for _, l in RATE_FIELDS] + ["事業税率 e", "法定実効税率（数式）", "アプリの計算"]
+    hdr = ["会社コード", "会社名", "年度", "適用"] + [l for _, l in RATE_FIELDS] + ["事業税率 e", "法定実効税率（数式）", "アプリの計算", "照合"]
     _head(wt, 1, hdr)
     rr = 2
-    sets = {"current": "当期", "near": "翌期解消", "far": "翌々期以降", "old": "改正前"}
+    sets = {"current": "当期", "near": "翌期解消", "far": "翌々期以降", "old": "改正前（前期の翌々期以降）",
+            "old_law_near": "税法の改正前・翌期", "old_law": "税法の改正前・翌々期以降"}
     for code, years in calc["results"].items():
         for y, res in years.items():
-            cy = state["cy"][code][y]
+            if y not in ("prior", "cur"):
+                continue
             for sk, sl in sets.items():
-                rs = (cy.get("rates") or {}).get(sk) or {}
-                if sk == "old" and res["old_label"].endswith("（自動）"):
-                    rs = ((state["cy"][code].get("prior") or {}).get("rates") or {}).get("far") or rs
-                vals = [code, names.get(code), "当期" if y == "cur" else "前期", sl] + [float(rs.get(k) or 0) for k, _ in RATE_FIELDS]
+                rs = (res.get("raw_rates") or {}).get(sk)
+                if rs is None:
+                    continue
+                vals = [code, names.get(code), "当期" if y == "cur" else "前期", sl + ("（自動計算）" if res.get("profile_mode") == "auto" else "")] + [float(rs.get(k) or 0) for k, _ in RATE_FIELDS]
                 for k, v in enumerate(vals, start=1):
                     c = wt.cell(row=rr, column=k, value=v)
                     if k > 4:
@@ -278,8 +282,9 @@ def export_xlsx(state: dict, calc: dict) -> bytes:
                 wt.cell(row=rr, column=13, value=f"=I{rr}+J{rr}*K{rr}").number_format = "0.0000%"
                 wt.cell(row=rr, column=14, value=f"=IF(L{rr}>0,L{rr},ROUND((E{rr}*(1+F{rr}+G{rr}+H{rr})+M{rr})/(1+M{rr}),4))").number_format = PCT
                 wt.cell(row=rr, column=15, value=res["rates"][sk]["total"]).number_format = PCT
+                wt.cell(row=rr, column=16, value=f'=IF(ROUND(N{rr}-O{rr},6)=0,"一致","不一致")')
                 rr += 1
-    for k in range(1, 16):
+    for k in range(1, 17):
         wt.column_dimensions[get_column_letter(k)].width = 12 if k > 2 else 18
 
     # ---- 計算過程 --------------------------------------------------------------

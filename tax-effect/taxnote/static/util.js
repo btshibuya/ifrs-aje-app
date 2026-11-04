@@ -59,7 +59,8 @@ export function pct(v, d = 2) {
 export function unitVal(v) {
   const g = S.state?.group || {}
   const u = g.unit === 'million' ? 1e6 : 1e3
-  const x = Number(v) / u
+  // 浮動小数点の誤差（126,079,999.9999… など）で切り捨てがずれないよう、円未満6桁で丸めてから単位に直す
+  const x = Math.round(Number(v) * 1e6) / 1e6 / u
   const r = g.rounding === 'round' ? Math.round(x) : (x < 0 ? -Math.floor(-x) : Math.floor(x))
   return yen(r)
 }
@@ -69,6 +70,7 @@ export function fmtNode(n) {
   if (n.unit === 'rate') return pct(n.value, Math.abs(n.value) < 0.1 ? 4 : 2)
   if (n.unit === 'class') return '分類' + n.value
   if (n.unit === 'ratio') return Number(n.value).toFixed(6)
+  if (n.unit === 'multiple') return pct(n.value, 1)
   return yen(n.value) + '円'
 }
 export function parseNum(s) {
@@ -107,6 +109,7 @@ export function srcBadge(src, onOpen) {
   if (!src) return null
   if (src.type === 'pdf') return h('span', { class: 'src', title: `${src.form || ''} ${src.row_label || ''} ${src.column || ''}`, onclick: (e) => { e.stopPropagation(); onOpen ? onOpen() : window.openPdf(src) } }, `PDF p.${src.page}`)
   if (src.type === 'journal') return h('span', { class: 'src journal' }, `仕訳 ${src.row}行`)
+  if (src.type === 'carry') return h('span', { class: 'src carry', title: src.note || '前期から繰越' }, '繰越')
   return h('span', { class: 'src manual', title: src.note || '手入力' }, '手入力')
 }
 
@@ -126,7 +129,7 @@ export function modal(title, body, onClose) {
 
 export const companyName = (code) => S.state?.companies?.find((c) => c.code === code)?.name || code
 export const YEARS = [['cur', '当期'], ['prior', '前期']]
-export const yearLabel = (y) => (y === 'cur' ? '当期' : '前期') + (S.state?.group?.period_names?.[y] ? `（${S.state.group.period_names[y]}）` : '')
+export const yearLabel = (y) => ({ cur: '当期', prior: '前期', pp: '前々期' }[y] || y) + (S.state?.group?.period_names?.[y] ? `（${S.state.group.period_names[y]}）` : '')
 
 // replaceChildren / append に null・false が混ざっても文字にしない
 for (const name of ['replaceChildren', 'append']) {

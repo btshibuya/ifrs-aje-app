@@ -79,14 +79,25 @@ def components(rs: dict, round_etr: bool = True) -> dict:
     return {"e": e, "nat": nat * k, "inh": inh * k, "ent": ent * k, "total": total, "raw_total": raw, "flat": False}
 
 
-def trace_rates(tr: Trace, prefix: str, name: str, rs: dict, src_prefix: str, round_etr: bool = True) -> dict:
-    """税率の計算過程をノードにする。戻り値は components() と同じ"""
+def trace_rates(tr: Trace, prefix: str, name: str, rs: dict, src_prefix: str, round_etr: bool = True,
+                explain: dict | None = None, income_ref: str | None = None) -> dict:
+    """税率の計算過程をノードにする。戻り値は components() と同じ
+
+    explain を渡すと（自動計算）、各税率を「法令マスタ・地方税マスタの行と前提」の説明つきの計算ノードにする
+    """
     c = components(rs, round_etr)
     base = f"{prefix}:rate:{name}"
     ids = {}
     for key, label in RATE_FIELDS:
         ids[key] = f"{base}:{key}"
-        tr.input(ids[key], label, float(rs.get(key) or 0), {"type": "manual", "path": f"{src_prefix}.{key}"}, unit="rate")
+        if explain is not None:
+            ex = explain.get(key, "") or "—"
+            text, refs = ex if isinstance(ex, tuple) else (ex, [income_ref] if income_ref and key in ("corp", "defense", "inhabitant", "enterprise", "enterprise_std") else [])
+            tr.add(ids[key], label, float(rs.get(key) or 0), text, refs,
+                   unit="multiple" if key == "special" else "rate", note="自動計算（設定の法令マスタ・地方税マスタ）")
+        else:
+            tr.input(ids[key], label, float(rs.get(key) or 0), {"type": "manual", "path": f"{src_prefix}.{key}"},
+                     unit="multiple" if key == "special" else "rate")
     if c["flat"]:
         tr.add(f"{base}:total", "法定実効税率", c["total"], "{0}（単一税率）", [ids["flat"]], unit="rate")
         for k, lbl in (("nat", "国税部分"), ("inh", "住民税部分"), ("ent", "事業税部分")):

@@ -1,7 +1,7 @@
 // 画面の切替え（#/...）と、ホーム・連結仕訳・設定・変更履歴の画面
 import { S, h, api, yen, unitVal, loadState, loadCalc, toast, V, VC, node, yearLabel } from './util.js'
 import './panel.js'
-import { companyPage } from './company.js'
+import { companyPage, invalidateCompany } from './company.js'
 import { notesPage } from './notes.js'
 
 const main = document.getElementById('main')
@@ -46,8 +46,12 @@ function homePage() {
   main.replaceChildren(
     h('div', { class: 'page-head' }, h('div', null, h('div', { class: 'crumb' }, '連結税効果注記ツール'), h('h1', null, st.group.name)),
       h('div', { class: 'tools' },
-        h('button', { class: 'btn', onclick: async () => { if (!confirm('デモデータ（架空の4社）を入れます。今のデータはすべて消えます。よろしいですか？')) return; await api.post('/api/demo'); await loadState(); await loadCalc(); toast('デモデータを入れました'); homePage() } }, 'デモデータを入れる'),
-        h('button', { class: 'btn btn-danger', onclick: async () => { if (!confirm('すべてのデータを消します。よろしいですか？')) return; await api.post('/api/reset'); await loadState(); await loadCalc(); homePage() } }, 'すべて消す'))),
+        h('button', { class: 'btn', onclick: async () => { if (!confirm('デモデータ（架空の4社）を入れます。今のデータはすべて消えます。よろしいですか？')) return; await api.post('/api/demo'); invalidateCompany(); await loadState(); await loadCalc(); toast('デモデータを入れました'); homePage() } }, 'デモデータを入れる'),
+        h('button', { class: 'btn', title: '当期 → 前期、前期 → 前々期に移し、新しい当期を作ります', onclick: async () => {
+          const pn = st.group.period_names || {}
+          if (!confirm(`年度を繰り越します。\n・当期（${pn.cur || ''}）→ 前期、前期 → 前々期（期首残高の計算用）、前々期 → 保管\n・新しい当期を作り、一時差異の期首（＝前期の期末）・繰越欠損金・税率の前提・会社区分の課税所得の履歴・課税所得の見積額を引き継ぎます\n・損益の金額・別表四・会社区分の上書き・確認済みの印は引き継ぎません\nよろしいですか？`)) return
+          const r = await api.post('/api/rollforward'); invalidateCompany(); await loadState(); await loadCalc(); toast(r.messages.length + '社の年度を繰り越しました', 3500); homePage() } }, '年度を繰り越す'),
+        h('button', { class: 'btn btn-danger', onclick: async () => { if (!confirm('すべてのデータを消します。よろしいですか？')) return; await api.post('/api/reset'); invalidateCompany(); await loadState(); await loadCalc(); homePage() } }, 'すべて消す'))),
     h('div', { class: 'kpi' },
       h('div', { class: 'k' }, h('span', null, '会社'), h('b', null, `${cos.length}社`)),
       h('div', { class: 'k' }, h('span', null, '取り込んだ申告書'), h('b', null, `${st.docs.filter((d) => d.kind === 'return').length}件`)),
@@ -136,11 +140,13 @@ function settingsPage() {
           f('端数処理', h('select', { onchange: (e) => { g.rounding = e.target.value } }, [['floor', '切捨て'], ['round', '四捨五入']].map(([v, l]) => h('option', { value: v, selected: g.rounding === v }, l)))),
           f('法定実効税率の端数', h('label', null, h('input', { type: 'checkbox', checked: g.round_etr, onchange: (e) => { g.round_etr = e.target.checked } }), ' 0.01%単位に四捨五入する')),
           f('通算グループの会社区分（国税・当期）', h('select', { onchange: (e) => { g.tsg_class = { ...g.tsg_class, cur: e.target.value ? Number(e.target.value) : null } } }, h('option', { value: '' }, '未設定'), [1, 2, 3, 4, 5].map((k) => h('option', { value: k, selected: g.tsg_class?.cur === k }, `分類${k}`)))),
+          f('通算グループの会社区分（国税・前々期）', h('select', { onchange: (e) => { g.tsg_class = { ...g.tsg_class, pp: e.target.value ? Number(e.target.value) : null } } }, h('option', { value: '' }, '未設定'), [1, 2, 3, 4, 5].map((k) => h('option', { value: k, selected: g.tsg_class?.pp === k }, `分類${k}`)))),
           f('通算グループの会社区分（国税・前期）', h('select', { onchange: (e) => { g.tsg_class = { ...g.tsg_class, prior: e.target.value ? Number(e.target.value) : null } } }, h('option', { value: '' }, '未設定'), [1, 2, 3, 4, 5].map((k) => h('option', { value: k, selected: g.tsg_class?.prior === k }, `分類${k}`))))),
         h('div', { style: 'margin-top:10px' }, h('button', { class: 'btn btn-primary', onclick: async () => { await api.put('/api/group', g); await loadState(); await loadCalc(); toast('保存しました') } }, '保存'))),
       h('div', { class: 'card' }, h('h2', null, '連結仕訳の列名（レイアウトが決まったら変更）'),
         h('div', { class: 'form-grid' }, Object.entries(meta.journal_columns).map(([k, v]) => f(v, h('input', { type: 'text', value: (g.journal_columns || {})[k] || v, onchange: (e) => { g.journal_columns = { ...(g.journal_columns || {}), [k]: e.target.value } } })))),
         h('div', { style: 'margin-top:10px' }, h('button', { class: 'btn btn-primary', onclick: async () => { await api.put('/api/group', g); await loadState(); toast('保存しました（次の取込みから使います）') } }, '保存')))),
+    mastersCard(g),
     h('h2', null, '会社'),
     h('table', { class: 'tbl' }, h('thead', null, h('tr', null, ['コード', '会社名', '親会社', 'グループ通算', '欠損金の控除限度50%（大法人）', '在外子会社', ''].map((t) => h('th', null, t)))),
       h('tbody', null, cos.map((c) => h('tr', null, h('td', null, c.code), h('td', null, inp(c, 'name')),
@@ -154,6 +160,43 @@ function settingsPage() {
         '税率のひな形', h('select', { onchange: (e) => { newCo.preset = e.target.value } }, Object.entries(meta.presets).map(([k, p]) => h('option', { value: k }, p.label))),
         h('button', { class: 'btn btn-primary', onclick: async () => { try { await api.post('/api/companies', newCo); await loadState(); await loadCalc(); settingsPage(); toast('追加しました') } catch (e) { alert(e.message) } } }, '追加'))),
   )
+}
+
+// 法令マスタ・地方税マスタ（税率の自動計算の根拠）
+function mastersCard(g) {
+  const meta = S.meta
+  const nat = structuredClone(g.national_law || meta.national_law)
+  const loc = structuredClone(g.local_law || meta.local_law)
+  const cell = (obj, key, opts = {}) => h('input', { type: 'text', value: opts.pct ? (obj[key] * 100).toString() : (Array.isArray(obj[key]) ? obj[key].map((v) => v * 100).join(' / ') : obj[key] ?? ''), style: `width:${opts.w || '100%'}`,
+    onchange: (e) => {
+      const v = e.target.value.trim()
+      if (opts.list) obj[key] = v.split('/').map((x) => Number(x.trim()) / 100)
+      else if (opts.pct) obj[key] = Number(v) / 100
+      else if (opts.num) obj[key] = Number(v.replace(/,/g, ''))
+      else obj[key] = v || null
+    } })
+  const natRows = nat.map((r, i) => h('tr', null, h('td', null, cell(r, 'label')), h('td', { class: 'small mono' }, r.key),
+    h('td', null, cell(r, 'value', r.value >= 1000 ? { num: true, w: '110px' } : { pct: true, w: '80px' })), h('td', null, cell(r, 'from', { w: '100px' })), h('td', null, cell(r, 'until', { w: '100px' })), h('td', null, cell(r, 'enacted', { w: '100px' })),
+    h('td', null, h('button', { class: 'btn-link small red', onclick: (e) => { nat.splice(nat.indexOf(r), 1); e.target.closest('tr').remove() } }, '削除'))))
+  const tb1 = h('tbody', null, natRows)
+  const locRows = loc.map((r) => h('tr', null, h('td', null, cell(r, 'code', { w: '90px' })), h('td', null, cell(r, 'name')),
+    h('td', null, cell(r, 'inhabitant', { pct: true, w: '70px' })), h('td', null, cell(r, 'inhabitant_small', { pct: true, w: '70px' })),
+    h('td', null, cell(r, 'ent_large', { pct: true, w: '70px' })), h('td', null, cell(r, 'ent_large_std', { pct: true, w: '70px' })),
+    h('td', null, cell(r, 'ent_small', { list: true, w: '150px' })), h('td', null, cell(r, 'ent_small_std', { list: true, w: '150px' })), h('td', null, cell(r, 'note'))))
+  const tb2 = h('tbody', null, locRows)
+  return h('div', { class: 'card', style: 'margin-top:14px' },
+    h('h2', null, '税率の自動計算の根拠（法令マスタ・地方税マスタ）'),
+    h('div', { class: 'alert alert-warn' }, '初期値は代表的な税率です。各社の申告書の税率と照合し、所在地の超過税率などを追加・修正してください。変更は変更履歴に残ります。'),
+    h('h3', null, '法令マスタ（国税・特別法人事業税）'),
+    h('div', { class: 'small sub' }, '「適用開始」以後に開始する事業年度に、「成立日」が基準日（当期末、税率変更の判定では前期末）以前の行を使います。「適用終了」がある行はその日より前に開始する年度だけです。'),
+    h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' }, h('thead', null, h('tr', null, ['名前', 'キー', '値（%・円）', '適用開始', '適用終了', '成立日', ''].map((t) => h('th', null, t)))), tb1)),
+    h('h3', null, '地方税マスタ（所在地ごと）'),
+    h('div', { class: 'small sub' }, '住民税は法人税割の税率、事業税は所得割の税率。中小法人の段階税率は「年400万円以下 / 800万円以下 / 800万円超」を / で区切って入れます。'),
+    h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' }, h('thead', null, h('tr', null, ['コード', '名前', '住民税', '住民税（不均一課税）', '事業税（外形）', '同・標準税率', '事業税（中小・段階）', '同・標準税率', '備考'].map((t) => h('th', null, t)))), tb2)),
+    h('div', { class: 'row', style: 'margin-top:8px' },
+      h('button', { class: 'btn', onclick: async () => { loc.push({ code: 'NEW' + (loc.length + 1), name: '新しい所在地（税率を確認して入力）', inhabitant: 0.07, inhabitant_small: 0.07, ent_large: 0.01, ent_large_std: 0.01, ent_small: [0.035, 0.053, 0.07], ent_small_std: [0.035, 0.053, 0.07], note: '' }); await api.put('/api/group', { ...S.state.group, national_law: nat, local_law: loc }); await loadState(); settingsPage() } }, '＋ 所在地を追加（標準税率で作成）'),
+      h('button', { class: 'btn btn-primary', onclick: async () => { await api.put('/api/group', { ...S.state.group, national_law: nat, local_law: loc }); invalidateCompany(); await loadState(); await loadCalc(); toast('保存して再計算しました'); settingsPage() } }, 'マスタを保存して再計算'),
+      h('button', { class: 'btn', onclick: async () => { if (!confirm('マスタを初期値に戻しますか？')) return; await api.put('/api/group', { ...S.state.group, national_law: null, local_law: null }); await loadState(); await loadCalc(); settingsPage() } }, '初期値に戻す')))
 }
 
 // ---- 変更履歴 ----------------------------------------------------------------

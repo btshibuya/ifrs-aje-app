@@ -9,9 +9,9 @@ import math
 import re
 from datetime import date
 
-from . import classify, recover
+from . import classify, recover, taxlaw
 from .masters import PERM_CATEGORY_LABELS, classify_row
-from .rates import components, trace_rates
+from .rates import RATE_FIELDS, components, trace_rates
 from .trace import Trace
 
 PARTS = {"nat": "国税部分", "inh": "住民税部分", "ent": "事業税部分"}
@@ -64,7 +64,7 @@ def _norm(s: str) -> str:
 
 
 def compute_cy(code: str, year: str, company: dict, cy: dict, prev_cy: dict | None, prev_res: dict | None,
-               group: dict, tr: Trace) -> dict:
+               group: dict, tr: Trace, ctx: dict | None = None, older: list[dict] | None = None) -> dict:
     p = f"{code}:{year}"
     warnings: list[str] = []
     tsg = bool(company.get("tsg"))
@@ -72,19 +72,88 @@ def compute_cy(code: str, year: str, company: dict, cy: dict, prev_cy: dict | No
 
     # ---- 1. 税率 --------------------------------------------------------------
     rates = cy.get("rates") or {}
-    rs = {}
-    for name in ("current", "near", "far"):
-        rs[name] = trace_rates(tr, p, name, rates.get(name) or {}, f"rates.{name}", round_etr)
-    if cy.get("rates_old_auto", True) and prev_cy:
-        old_src = (prev_cy.get("rates") or {}).get("far") or {}
-        rs["old"] = trace_rates(tr, p, "old", old_src, "前期の rates.far（自動）", round_etr)
+    profile = {**taxlaw.default_profile(), **(cy.get("profile") or {})}
+    rs: dict = {}
+    raw: dict = {}
+    ctx = ctx or {}
+    if profile["mode"] == "auto" and not company.get("foreign"):
+        # 自動計算：法令マスタ・地方税マスタ × 税率の前提 × 見込所得
+        rec_inc = [float(v or 0) for v in ((cy.get("recover") or {}).get("income") or [])]
+        ti = float(cy.get("taxable_income") or 0)
+        tr.input(f"{p}:income:taxable", "所得金額（別表四・欠損金控除後）", ti, _src(cy, "taxable_income"))
+        tr.add(f"{p}:income:current", "当期の見込所得（税率の判定用）", ti, "{0}", [f"{p}:income:taxable"])
+        if rec_inc and rec_inc[0] > 0:
+            tr.input(f"{p}:income:y1", "課税所得の見積額（1年目）", rec_inc[0], _src(cy, "recover.income"))
+            tr.add(f"{p}:income:near", "翌期の見込所得（税率の判定用）", rec_inc[0], "{0}", [f"{p}:income:y1"])
+        else:
+            tr.add(f"{p}:income:near", "翌期の見込所得（税率の判定用）", ti, "{0}（見積額がないため当期の所得金額）", [f"{p}:income:taxable"])
+        later = [(k, v) for k, v in enumerate(rec_inc[1:], start=2) if v > 0]
+        for k, v in later:
+            tr.input(f"{p}:income:y{k}", f"課税所得の見積額（{k}年目）", v, _src(cy, "recover.income"))
+        if profile.get("income_far") not in (None, ""):
+            tr.input(f"{p}:income:far", "翌々期以降の見込所得（税率の判定用）", float(profile["income_far"]), _src(cy, "profile.income_far"))
+        elif later:
+            tr.add(f"{p}:income:far", "翌々期以降の見込所得（税率の判定用）", sum(v for _, v in later) / len(later),
+                   "（" + " ＋ ".join("{%d}" % i for i in range(len(later))) + f"）÷ {len(later)}",
+                   [f"{p}:income:y{k}" for k, _ in later])
+        else:
+            tr.add(f"{p}:income:far", "翌々期以降の見込所得（税率の判定用）", tr.get(f"{p}:income:near"), "{0}", [f"{p}:income:near"])
+        starts = taxlaw.fy_starts(cy.get("fy_start") or "2026-04-01")
+        cutoff = cy.get("fy_end") or "2027-03-31"
+        lm, nm = taxlaw.local_master(group), taxlaw.national_master(group)
+        gb = ctx.get("group_base", {})
+        for name in ("current", "near", "far"):
+            inc = tr.get(f"{p}:income:{name}")
+            r_, why = taxlaw.auto_rates(profile, starts[name], cutoff, inc, gb.get(name), lm, nm)
+            if why.get("_errors"):
+                warnings.append(why["_errors"])
+            raw[name] = r_
+            sid = ctx.get("group_base_ids", {}).get(name)
+            if sid and "defense" in why:
+                why["defense"] = (why["defense"].replace("{", "｛"), [f"{p}:income:{name}", sid])
+            rs[name] = trace_rates(tr, p, name, r_, "", round_etr, why, f"{p}:income:{name}")
+        # 税法の改正だけの影響を見るため、同じ前提で「前期末までに成立した税法」で計算した税率
+        prior_cut = taxlaw.shift_year(cutoff, -1)
+        r_, why = taxlaw.auto_rates(profile, starts["near"], prior_cut, tr.get(f"{p}:income:near"), gb.get("near"), lm, nm)
+        raw["old_law_near"] = r_
+        rs["old_law_near"] = trace_rates(tr, p, "old_law_near", r_, "", round_etr,
+                                         {k: f"［前期末 {prior_cut} までに成立した税法・翌期］" + v for k, v in why.items()},
+                                         f"{p}:income:near")
+        r_, why = taxlaw.auto_rates(profile, starts["far"], prior_cut, tr.get(f"{p}:income:far"), gb.get("far"), lm, nm)
+        raw["old_law"] = r_
+        rs["old_law"] = trace_rates(tr, p, "old_law", r_, "", round_etr,
+                                    {k: f"［前期末 {taxlaw.shift_year(cutoff, -1)} までに成立した税法］" + v for k, v in why.items()},
+                                    f"{p}:income:far")
+    else:
+        for name in ("current", "near", "far"):
+            raw[name] = rates.get(name) or {}
+            rs[name] = trace_rates(tr, p, name, raw[name], f"rates.{name}", round_etr)
+    # 改正前の税率（税率差異の「税率変更」に使う。会社の状況の変化も含む）
+    prev_far = (prev_res or {}).get("raw_rates", {}).get("far") or ((prev_cy or {}).get("rates") or {}).get("far")
+    if cy.get("rates_old_auto", True) and prev_cy and prev_far:
+        raw["old"] = prev_far
+        pp_ = (prev_res or {}).get("p")
+        rs["old"] = trace_rates(tr, p, "old", prev_far, "", round_etr,
+                                {k: ("前期の「翌々期以降」の税率 {0}", [f"{pp_}:rate:far:{k}"]) if pp_ else "前期の「翌々期以降」の税率" for k, _ in RATE_FIELDS})
         old_label = "前期末の翌々期以降の税率（自動）"
-    elif (rates.get("old") or {}) and any(float(v or 0) for v in rates["old"].values()):
+    elif profile["mode"] != "auto" and (rates.get("old") or {}) and any(float(v or 0) for v in rates["old"].values()):
+        raw["old"] = rates["old"]
         rs["old"] = trace_rates(tr, p, "old", rates["old"], "rates.old", round_etr)
         old_label = "改正前の税率（入力）"
+    elif "old_law" in raw:
+        raw["old"] = raw["old_law"]
+        rs["old"] = trace_rates(tr, p, "old", raw["old_law"], "", round_etr,
+                                {k: "前期のデータがないため、前期末までに成立した税法で計算した税率" for k, _ in RATE_FIELDS})
+        old_label = "前期末までに成立した税法で計算（自動）"
     else:
-        rs["old"] = trace_rates(tr, p, "old", rates.get("far") or {}, "rates.far（変更なし）", round_etr)
+        raw["old"] = raw["far"]
+        rs["old"] = trace_rates(tr, p, "old", raw["far"], "rates.far（変更なし）", round_etr)
         old_label = "改正前の税率なし（翌々期以降の税率と同じ）"
+    if "old_law" not in rs:
+        rs["old_law"] = rs["old"]
+        raw["old_law"] = raw["old"]
+        for k in ("total", "nat", "inh", "ent"):
+            tr.add(f"{p}:rate:old_law:{k}", "改正前の税率（税法の改正のみ）", rs["old"][k], "{0}（手入力の税率では区別しない）", [f"{p}:rate:old:{k}"], unit="rate")
     rid = lambda name, part: f"{p}:rate:{name}:{part}"  # noqa: E731
 
     # ---- 2. 一時差異 ----------------------------------------------------------
@@ -110,6 +179,9 @@ def compute_cy(code: str, year: str, company: dict, cy: dict, prev_cy: dict | No
             "side": row.get("side") or guess["side"], "reversal": row.get("reversal") or guess["reversal"],
             "sched": row.get("sched") or [], "opening": row.get("opening"), "amount_id": amt_id,
         })
+    pending = [r.get("label") for r in cy.get("temp") or [] if r.get("closing") is None]
+    if pending:
+        warnings.append(f"期末④が未入力の行が {len(pending)}件あります（{'、'.join(pending[:4])}{'…' if len(pending) > 4 else ''}）。当期の申告書を取り込んでください")
     deductible = [i for i in items if i["kind"] == "deductible"]
     taxable = [i for i in items if i["kind"] == "taxable"]
     ded_total = tr.sum(f"{p}:temp:deductible_total", "将来減算一時差異の合計", [i["amount_id"] for i in deductible])
@@ -159,9 +231,17 @@ def compute_cy(code: str, year: str, company: dict, cy: dict, prev_cy: dict | No
     cls_in = dict(cy.get("classification") or {})
     hist = [dict(h) for h in (cls_in.get("history") or [{}, {}, {}, {}])]
     hist = (hist + [{}] * 4)[:4]
+    hist_auto = [None, None, None, None]
     if cls_in.get("auto_current_income", True):
         # 当期の課税所得は別表四の所得金額に欠損金の当期控除額を足し戻した額（欠損金控除前）
         hist[3]["income"] = float(cy.get("taxable_income") or 0) + float(cy.get("nol_deduction") or 0)
+        hist_auto[3] = "当期の別表四"
+        # 過年度も、保存されている年度の申告書があれば自動（前期・前々期・3期前）
+        for k, oc in enumerate(older or []):
+            if k > 2 or not oc or not (oc.get("status") or {}).get("pdf"):
+                continue
+            hist[2 - k] = {**hist[2 - k], "income": float(oc.get("taxable_income") or 0) + float(oc.get("nol_deduction") or 0)}
+            hist_auto[2 - k] = f"{oc.get('fy_end')} 終了年度の別表四"
     cls_in["history"] = hist
     cls = classify.decide(cls_in, ded_total, nol_next)
     tr.add(f"{p}:class", "会社区分（個社）", cls["final"], "判定の記録を参照", [f"{p}:temp:deductible_total"], unit="class")
@@ -288,19 +368,29 @@ def compute_cy(code: str, year: str, company: dict, cy: dict, prev_cy: dict | No
             sfx = "" if one else f"（{c['label']}）"
             part_ids = [n["part_ids"][x] for x in c["parts"]]
             rf_ids = [rid("far", x) for x in c["parts"]]
+            rn_ids = [rid("near", x) for x in c["parts"]]
             share_id = f"{base}:{ck}:share"
             tr.add(share_id, f"回収可能な割合{sfx}", t[ck]["rec_share"],
                    "スケジューリングで控除できる欠損金 ÷ 欠損金（" + allocs[ck]["summary"] + "）",
-                   [f"{p}:class" if ck != "nat" else f"{p}:class_nat"], unit="rate")
+                   [f"{p}:class" if ck != "nat" else f"{p}:class_nat"], unit="ratio")
+            y1_id = f"{base}:{ck}:y1share"
+            tr.add(y1_id, f"うち翌期に控除する割合{sfx}", t[ck]["y1_share"], "翌期に控除する欠損金 ÷ 欠損金（スケジューリング表の1年目）",
+                   [share_id], unit="ratio")
             gid = f"{base}:{ck}:gross"
-            refs, f = [], []
+            # 繰延税金資産 ＝ Σ 欠損金 ×（翌期控除割合 × 翌期の税率 ＋（1 − 翌期控除割合）× 翌々期以降の税率）
+            refs, f = [y1_id], []
             for k, x in enumerate(c["parts"]):
-                refs += [part_ids[k], rf_ids[k]]
-                f.append("{%d} × {%d}" % (2 * k, 2 * k + 1))
-            note = "翌期に控除する分は翌期解消分の税率" if t[ck]["y1_share"] else None
-            tr.add(gid, f"繰越欠損金（{n['vintage_end']}発生）の繰延税金資産{sfx}", t[ck]["gross"], " ＋ ".join(f), refs, note=note)
+                i0 = len(refs)
+                refs += [part_ids[k], rn_ids[k], rf_ids[k]]
+                f.append("{%d} ×（{0} × {%d} ＋（1 − {0}）× {%d}）" % (i0, i0 + 1, i0 + 2))
+            tr.add(gid, f"繰越欠損金（{n['vintage_end']}発生）の繰延税金資産{sfx}", t[ck]["gross"], " ＋ ".join(f), refs)
             rid_ = f"{base}:{ck}:rec"
-            tr.add(rid_, f"うち回収可能額{sfx}", t[ck]["rec"], "{0} × {1}", [gid, share_id], note=note)
+            refs2, f2 = [y1_id, share_id], []
+            for k, x in enumerate(c["parts"]):
+                i0 = len(refs2)
+                refs2 += [part_ids[k], rn_ids[k], rf_ids[k]]
+                f2.append("{%d} ×（{0} × {%d} ＋（{1} − {0}）× {%d}）" % (i0, i0 + 1, i0 + 2))
+            tr.add(rid_, f"うち回収可能額{sfx}", t[ck]["rec"], " ＋ ".join(f2), refs2)
             gross_ids.append(gid)
             rec_ids.append(rid_)
         n["gross"] = tr.sum(f"{base}:gross", f"繰越欠損金（{n['vintage_end']}発生）の繰延税金資産", gross_ids)
@@ -330,27 +420,31 @@ def compute_cy(code: str, year: str, company: dict, cy: dict, prev_cy: dict | No
                         [f"{p}:va_temp", f"{p}:va_nol"])
 
     # ---- 7. 税率変更の影響 ----------------------------------------------------
-    old = rs["old"]
-    net_old = net_old_oci = va_old_pl = 0.0
-    for it in items:
-        t = item_tax(it, old, old, False)
-        g = sum(v["gross"] for v in t.values())
-        if it["kind"] == "deductible":
-            r = sum(v["rec"] for v in t.values())
-            net_old += r
-            if it["side"] == "OCI":
-                net_old_oci += r
+    def net_under(rn: dict, rf: dict) -> tuple[float, float, float]:
+        """同じ一時差異・回収可能額に別の税率をあてはめた（純額, うち純資産直入, 評価性引当額（損益分））"""
+        net = net_oci = va_pl = 0.0
+        for it in items:
+            t = item_tax(it, rn, rf, False)
+            g = sum(v["gross"] for v in t.values())
+            if it["kind"] == "deductible":
+                r = sum(v["rec"] for v in t.values())
+                net += r
+                if it["side"] == "OCI":
+                    net_oci += r
+                else:
+                    va_pl += g - r
             else:
-                va_old_pl += g - r
-        else:
-            net_old -= g
-            if it["side"] == "OCI":
-                net_old_oci -= g
-    for n in nols:
-        t = nol_tax(n, old, old)
-        g, r = sum(v["gross"] for v in t.values()), sum(v["rec"] for v in t.values())
-        net_old += r
-        va_old_pl += g - r
+                net -= g
+                if it["side"] == "OCI":
+                    net_oci -= g
+        for n in nols:
+            t = nol_tax(n, rn, rf)
+            g, r = sum(v["gross"] for v in t.values()), sum(v["rec"] for v in t.values())
+            net += r
+            va_pl += g - r
+        return net, net_oci, va_pl
+
+    net_old, net_old_oci, va_old_pl = net_under(rs["old"], rs["old"])
     tr.add(f"{p}:net_old", f"繰延税金資産の純額（{old_label}で計算）", net_old,
            "同じ一時差異・回収可能額に改正前の税率をあてはめて再計算", [f"{p}:rate:old:total"])
     T["rc_total"] = tr.add(f"{p}:rc_total", "税率変更による繰延税金資産（純額）の増減", T["net"] - net_old, "{0} − {1}", [f"{p}:net", f"{p}:net_old"])
@@ -358,6 +452,20 @@ def compute_cy(code: str, year: str, company: dict, cy: dict, prev_cy: dict | No
     T["rc_oci"] = tr.add(f"{p}:rc_oci", "うちその他の包括利益（評価差額金等）への影響", oci_net - net_old_oci, "{0} − {1}", [f"{p}:net_oci", f"{p}:net_old_oci"])
     T["rc_pl"] = tr.add(f"{p}:rc_pl", "うち法人税等調整額への影響（増加は△）", T["rc_total"] - T["rc_oci"], "{0} − {1}", [f"{p}:rc_total", f"{p}:rc_oci"])
     T["va_old_pl"] = tr.add(f"{p}:va_old_pl", "評価性引当額（損益分・改正前の税率で計算）", va_old_pl, "改正前の税率で再計算", [f"{p}:rate:old:total"])
+    # うち税法の改正によるもの（注記4）：同じ前提で、前期末までに成立した税法の税率との差
+    if "old_law_near" in rs:
+        nl, nlo, _ = net_under(rs["old_law_near"], rs["old_law"])
+        law_refs = [f"{p}:rate:old_law_near:total", f"{p}:rate:old_law:total"]
+        law_note = "同じ一時差異・回収可能額・税率の前提に、前期末までに成立した税法の税率（翌期・翌々期以降）をあてはめて再計算"
+    else:
+        nl, nlo = net_old, net_old_oci
+        law_refs = [f"{p}:rate:old:total"]
+        law_note = "手入力の税率のため、改正前の税率との差をすべて税法の改正によるものとする"
+    tr.add(f"{p}:net_old_law", "繰延税金資産の純額（税法の改正前の税率で計算）", nl, law_note, law_refs)
+    tr.add(f"{p}:net_old_law_oci", "（税法の改正前）うち純資産直入の項目", nlo, law_note, law_refs)
+    T["rcl_total"] = tr.add(f"{p}:rcl_total", "うち税法の改正による繰延税金資産（純額）の増減", T["net"] - nl, "{0} − {1}", [f"{p}:net", f"{p}:net_old_law"])
+    T["rcl_oci"] = tr.add(f"{p}:rcl_oci", "うち税法の改正によるその他の包括利益への影響", oci_net - nlo, "{0} − {1}", [f"{p}:net_oci", f"{p}:net_old_law_oci"])
+    T["rcl_pl"] = tr.add(f"{p}:rcl_pl", "うち税法の改正による法人税等調整額への影響（増加は△）", T["rcl_total"] - T["rcl_oci"], "{0} − {1}", [f"{p}:rcl_total", f"{p}:rcl_oci"])
 
     # ---- 8. 期首残高と法人税等調整額 -----------------------------------------
     opening = cy.get("opening") or {}
@@ -425,10 +533,10 @@ def compute_cy(code: str, year: str, company: dict, cy: dict, prev_cy: dict | No
                             " ＋ ".join("{%d}" % k for k in range(len(tax_total_refs))), tax_total_refs)
 
     return {
-        "p": p, "code": code, "year": year, "rates": rs, "old_label": old_label,
+        "p": p, "code": code, "year": year, "rates": rs, "raw_rates": raw, "old_label": old_label, "profile_mode": profile["mode"],
         "items": items, "nols": nols, "totals": T, "classification": cls,
         "comps": [{k: c[k] for k in ("key", "label", "cls")} for c in comps],
         "alloc": {k: {"table": a["table"], "summary": a["summary"]} for k, a in allocs.items()},
-        "perm_lines": list(perm_ids.keys()), "has_open_va": op_va is not None,
+        "perm_lines": list(perm_ids.keys()), "hist_auto": hist_auto, "hist_used": [h.get("income") for h in hist], "has_open_va": op_va is not None,
         "warnings": warnings, "tsg": tsg, "deferred_id": deferred_id, "t_cur": t_cur,
     }

@@ -6,9 +6,11 @@ import uuid
 
 from .classify import DEFAULT_INPUT as CLASS_DEFAULT
 from .rates import PRESETS
+from .taxlaw import default_profile
 
-YEARS = ("prior", "cur")
-YEAR_LABELS = {"prior": "前期", "cur": "当期"}
+YEARS = ("prior", "cur")          # 注記に出す年度
+ALL_YEARS = ("pp", "prior", "cur")  # 入力できる年度（前々期は期首残高・会社区分の履歴の計算用）
+YEAR_LABELS = {"pp": "前々期", "prior": "前期", "cur": "当期"}
 
 
 def new_id() -> str:
@@ -33,6 +35,9 @@ def new_cy(fy_start: str, fy_end: str, preset: str = "tokyo_large") -> dict:
         "fy_start": fy_start, "fy_end": fy_end,
         "rates": {"current": copy.deepcopy(r), "near": copy.deepcopy(r), "far": copy.deepcopy(r), "old": {}},
         "rates_old_auto": True,
+        "profile": {**default_profile(), "mode": "auto",
+                    "jurisdictions": [{"code": "TOKYO23" if preset.startswith("tokyo") else "STD", "ratio": 1.0}],
+                    "small_corp": preset == "std_small", "gaikei": preset != "std_small"},
         "pl": {"pbt": 0, "current_tax": 0, "booked_deferred": None, "per_capita": 0, "tax_credits": 0},
         "taxable_income": 0,
         "perm": [],
@@ -54,7 +59,7 @@ def new_group() -> dict:
         "round_etr": True,             # 実効税率を0.01%単位に四捨五入
         "labels": {"prior": "前連結会計年度", "cur": "当連結会計年度"},
         "period_names": {"prior": "2026年3月期", "cur": "2027年3月期"},
-        "tsg_class": {"prior": None, "cur": None},  # 通算グループの会社区分（国税）
+        "tsg_class": {"pp": None, "prior": None, "cur": None},  # 通算グループの会社区分（国税）
         "journal_columns": None,       # 連結仕訳の列名（None は既定）
         "omit_threshold": 0.05,        # 税率差異の注記を省略できる差（法定実効税率の5%）
     }

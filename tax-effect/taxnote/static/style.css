@@ -178,3 +178,4 @@ td.vcell:hover { background: var(--soft-2); }
 .tbl td.edit-num input.num { min-width: 118px; }
 .tbl td .row input.num { min-width: 118px; }
 .tbl td input[type=text] { min-width: 150px; }
+.src.carry { border-color: #8a5a00; color: #8a5a00; }
