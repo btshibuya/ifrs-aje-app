@@ -360,3 +360,71 @@ def test_rollforward_store(tmp_path):
     assert any("期末④が未入力" in w for w in c["results"]["P00"]["cur"]["warnings"])
     years = {d["year"] for d in st.docs()}
     assert years <= {"prior", "pp", "", "arch:2025-03-31"}
+
+
+# ---- 第2回：地方税・グループ通算・スケジューリングの拡張 -----------------
+def test_taxable_reversal_adds_capacity():
+    items = [{"id": "a", "amount": 100, "reversal": "short"}]
+    a = recover.allocate(4, items, [], [60], extra=[40])
+    assert a["rec_items"]["a"] == pytest.approx(100)
+    assert a["table"][0]["capacity"] == 100
+
+
+def test_horizon_10():
+    items = [{"id": "a", "amount": 100, "reversal": "scheduled", "sched": [10] * 10}]
+    a5 = recover.allocate(3, items, [], [100] * 10, horizon=5)
+    a10 = recover.allocate(3, items, [], [100] * 10, horizon=10)
+    assert a5["rec_items"]["a"] == pytest.approx(50) and a10["rec_items"]["a"] == pytest.approx(100)
+
+
+def test_group_allocation_specific_and_loss_offset():
+    # A社は欠損見込み（−50）、B社は所得（+150）。損益通算でグループの枠は100
+    items = [{"id": "a1", "amount": 80, "reversal": "short", "owner": "A"}, {"id": "b1", "amount": 40, "reversal": "short", "owner": "B"}]
+    nols = [{"id": "na", "amount": 100, "years_left": 5, "owner": "A", "specific": True},
+            {"id": "nb", "amount": 100, "years_left": 5, "owner": "B", "specific": False}]
+    a = recover.allocate(4, items, nols, {"A": [-50], "B": [150]}, large={"A": False, "B": False}, group=True)
+    # 解消額120 ＞ 枠100 → 按分 100/120
+    assert a["rec_items"]["a1"] == pytest.approx(80 * 100 / 120)
+    # 残りの所得は0 → 欠損金は控除できない
+    assert a["rec_nol"]["na"] == 0 and a["rec_nol"]["nb"] == 0
+    a = recover.allocate(4, items, nols, {"A": [-50], "B": [250]}, large={"A": False, "B": False}, group=True)
+    # 枠200 − 解消120 ＝ 80。A社の特定欠損金はA社の所得の範囲（A社は −50 − 80 < 0 → 0）、非特定は80
+    assert a["rec_nol"]["na"] == 0 and a["rec_nol"]["nb"] == pytest.approx(80)
+
+
+def test_inhabitant_tax_basis(calc):
+    _, c = calc
+    T = c["trace"]
+    r = c["results"]["S01"]["cur"]
+    n = r["nols"][0]
+    assert n["inh_tax"] and n["parts"]["inh"] == 4_176_000
+    gid = f"S01:cur:nolc:{n['id']}:loc:gross"
+    # 住民税部分 ＝ 控除対象額 × 住民税（法人税割）率（÷（1＋事業税率）をしない）
+    inh = 4_176_000 * T["S01:cur:rate:far:inhabitant"]["value"]
+    ent = 18_000_000 * T["S01:cur:rate:far:ent"]["value"]
+    assert T[gid]["value"] == pytest.approx(inh + ent)
+
+
+def test_local_pdf_extraction():
+    co = {"name": "テスト"}
+    d = {**demo.RETURNS[("S01", "cur")], "start": "2026-04-01", "end": "2027-03-31"}
+    pdf, _ = make_return_pdf(co, d)
+    ext = pdf_extract.extract(pdf, "2027-03-31")
+    assert ext["per_capita"]["value"] == 1_200_000
+    assert ext["tax_credits"]["value"] == 0
+    assert [(v["vintage_end"], v["amount"]["value"]) for v in ext["nol_ent"]] == [("2021-03-31", 18_000_000)]
+    assert [(v["vintage_end"], v["amount"]["value"]) for v in ext["nol_inh"]] == [("2021-03-31", 4_176_000)]
+    d = {**demo.RETURNS[("S02", "cur")], "start": "2026-04-01", "end": "2027-03-31"}
+    ext = pdf_extract.extract(make_return_pdf(co, d)[0], "2027-03-31")
+    assert ext["per_capita"]["value"] == 290_000 and len(ext["nol_ent"]) == 3
+
+
+def test_group_netting(calc):
+    _, c = calc
+    T = c["trace"]
+    for y in ("prior", "cur"):
+        g = T[f"C:{y}:bsnet:通算グループ"]
+        assert set(g["refs"]) == {f"P00:{y}:net:nat", f"S01:{y}:net:nat"}
+        for code in ("P00", "S01"):
+            r = c["results"][code][y]["totals"]
+            assert r["net_nat"] + r["net_loc"] == pytest.approx(r["net"])

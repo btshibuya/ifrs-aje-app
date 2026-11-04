@@ -67,7 +67,7 @@ def components(rs: dict, round_etr: bool = True) -> dict:
     g = lambda k: float(rs.get(k) or 0)  # noqa: E731
     if g("flat"):
         t = g("flat")
-        return {"e": 0.0, "nat": t, "inh": 0.0, "ent": 0.0, "total": t, "raw_total": t, "flat": True}
+        return {"e": 0.0, "nat": t, "inh": 0.0, "ent": 0.0, "total": t, "raw_total": t, "flat": True, "inh_tax": 0.0}
     e = g("enterprise") + g("enterprise_std") * g("special")
     d = 1 + e
     nat = g("corp") * (1 + g("local_corp") + g("defense")) / d
@@ -76,7 +76,9 @@ def components(rs: dict, round_etr: bool = True) -> dict:
     raw = nat + inh + ent
     total = round(raw, 4) if round_etr else raw
     k = total / raw if raw else 0
-    return {"e": e, "nat": nat * k, "inh": inh * k, "ent": ent * k, "total": total, "raw_total": raw, "flat": False}
+    # inh_tax：法人税額を基準とする控除（住民税の控除対象額）にかける住民税（法人税割）の税率
+    return {"e": e, "nat": nat * k, "inh": inh * k, "ent": ent * k, "total": total, "raw_total": raw, "flat": False,
+            "inh_tax": g("inhabitant")}
 
 
 def trace_rates(tr: Trace, prefix: str, name: str, rs: dict, src_prefix: str, round_etr: bool = True,

@@ -23,7 +23,12 @@ FORMS = [
     ("beppyo5_1", "別表五（一）", ["利益積立金額及び資本金等の額の計算に関する明細書", "利益積立金額の計算に関する明細書"]),
     ("beppyo5_2", "別表五（二）", ["租税公課の納付状況等に関する明細書"]),
     ("beppyo7_1", "別表七（一）", ["欠損金の損金算入等に関する明細書", "欠損金又は災害損失金の損金算入等に関する明細書"]),
+    ("beppyo1", "別表一", ["法人税額の特別控除額"]),
+    ("local6_9", "第六号様式別表九（事業税の欠損金）", ["欠損金額等及び災害損失金の控除明細書"]),
+    ("local_inh", "住民税の控除対象額", ["控除対象通算適用前欠損調整額", "控除対象還付法人税額", "控除対象個別帰属調整額"]),
+    ("local_kintou", "地方税の申告書（均等割）", ["均等割額"]),
 ]
+REQUIRED_FORMS = ("beppyo4", "beppyo5_1", "beppyo5_2")  # 見つからないときに知らせる別表
 CIRCLED = "①②③④⑤⑥⑦⑧"
 NUM_RE = re.compile(r"^[△▲\-－]?(\d{1,3}(,\d{3})+|\d+)$")
 TOTAL_WORDS = ("小計", "仮計", "合計", "差引計", "総計", "差引合計額", "計")
@@ -91,6 +96,10 @@ def _columns(lines: list[list[dict]]) -> list[dict]:
     """見出しの丸数字（①②…）の位置から列を決める。最初に現れた並びを使う"""
     for ln in lines:
         marks = [w for w in ln if w["text"].strip() in CIRCLED]
+        if len(marks) == 1 and marks[0]["text"].strip() == "①":
+            m = marks[0]
+            x = (m["x0"] + m["x1"]) / 2
+            return [{"no": 1, "x": x, "top": m["top"], "left": x - 70, "right": x + 70}]
         if len(marks) >= 2:
             cols = [{"no": CIRCLED.index(w["text"].strip()) + 1, "x": (w["x0"] + w["x1"]) / 2, "top": w["top"]} for w in marks]
             for k, c in enumerate(cols):
@@ -149,7 +158,8 @@ def extract(pdf_bytes: bytes, fy_end: str | None = None) -> dict:
     """PDF全体を読み、別表ごとの取込み候補を返す"""
     found: list[dict] = []
     out = {"pages": 0, "forms": [], "taxable_income": None, "perm": [], "temp": [], "enterprise_tax": None,
-           "nol": [], "pretax_profit": None, "nol_deduction": None, "messages": []}
+           "nol": [], "pretax_profit": None, "nol_deduction": None,
+           "tax_credits": None, "nol_ent": [], "nol_inh": [], "kintou": [], "per_capita": None, "messages": []}
     with pdfplumber.open(io.BytesIO(pdf_bytes)) as pdf:
         out["pages"] = len(pdf.pages)
         for pno, pg in enumerate(pdf.pages, start=1):
@@ -172,12 +182,68 @@ def extract(pdf_bytes: bytes, fy_end: str | None = None) -> dict:
             getattr(_Parsers, key)(rows, pno, name, out, fy_end)
             found.append(key)
     for key, name, _ in FORMS:
-        if key not in found:
+        if key in REQUIRED_FORMS and key not in found and not any(k.startswith("local") for k in found):
             out["messages"].append(f"{name} が見つかりませんでした")
+    if out["kintou"]:
+        hits = out["kintou"]
+        h0 = dict(hits[0])
+        h0["value"] = sum(x["value"] for x in hits)
+        h0["label"] = "住民税均等割（" + "、".join(f"{x['label']} {x['value']:,.0f}円" for x in hits) + "）"
+        out["per_capita"] = h0
     return out
 
 
+def _vintage_rows(rows, page, name, out, fy_end, key):
+    """事業年度別の明細（最後の列＝翌期繰越額）を読む（別表七（一）・第六号様式別表九・住民税の控除対象額）"""
+    res = []
+    for r in rows:
+        s = re.sub(r"\s", "", r["label_n"])
+        if not s or _is_total(s) or not r["amounts"]:
+            continue
+        col = max(r["amounts"])
+        v = _val(r, page, name, col, key)
+        if not v or v["value"] <= 0:
+            continue
+        if "当期分" in s:
+            start, end = None, fy_end
+        else:
+            parts = re.split(r"[〜～~]", _nfkc(r["label"]))
+            start = parse_era_date(parts[0]) if parts else None
+            end = parse_era_date(parts[1]) if len(parts) > 1 else None
+        if not end:
+            out["messages"].append(f"{name}：「{r['label']}」の事業年度が読み取れません")
+            continue
+        kind = "災害損失" if "災害" in s else "青色欠損"
+        res.append({"vintage_start": start, "vintage_end": end, "kind": kind, "amount": v})
+    return res
+
+
 class _Parsers:
+    @staticmethod
+    def beppyo1(rows, page, name, out, fy_end):
+        for r in rows:
+            if "法人税額の特別控除額" in re.sub(r"\s", "", r["label_n"]):
+                v = _val(r, page, name, 1, "tax_credits", "法人税額の特別控除額")
+                if v:
+                    out["tax_credits"] = v
+
+    @staticmethod
+    def local6_9(rows, page, name, out, fy_end):
+        out["nol_ent"] += _vintage_rows(rows, page, name, out, fy_end, "nol.amount_ent")
+
+    @staticmethod
+    def local_inh(rows, page, name, out, fy_end):
+        out["nol_inh"] += _vintage_rows(rows, page, name, out, fy_end, "nol.amount_inh")
+
+    @staticmethod
+    def local_kintou(rows, page, name, out, fy_end):
+        for r in rows:
+            s = re.sub(r"\s", "", r["label_n"])
+            if "均等割額" in s:
+                v = _val(r, page, name, 1, "per_capita")
+                if v and v["value"] > 0:
+                    out["kintou"].append(v)
+
     @staticmethod
     def beppyo4(rows, page, name, out, fy_end):
         section = "add"
@@ -248,22 +314,4 @@ class _Parsers:
 
     @staticmethod
     def beppyo7_1(rows, page, name, out, fy_end):
-        for r in rows:
-            s = re.sub(r"\s", "", r["label_n"])
-            if not s or _is_total(s) or not r["amounts"]:
-                continue
-            col = max(r["amounts"])  # 最後の列（翌期繰越額）
-            v = _val(r, page, name, col, "nol.amount")
-            if not v or v["value"] <= 0:
-                continue
-            if "当期分" in s:
-                start, end = None, fy_end
-            else:
-                parts = re.split(r"[〜～~]", _nfkc(r["label"]))
-                start = parse_era_date(parts[0]) if parts else None
-                end = parse_era_date(parts[1]) if len(parts) > 1 else None
-            if not end:
-                out["messages"].append(f"{name}：「{r['label']}」の事業年度が読み取れません")
-                continue
-            kind = "災害損失" if "災害" in s else "青色欠損"
-            out["nol"].append({"vintage_start": start, "vintage_end": end, "kind": kind, "amount": v})
+        out["nol"] += _vintage_rows(rows, page, name, out, fy_end, "nol.amount")

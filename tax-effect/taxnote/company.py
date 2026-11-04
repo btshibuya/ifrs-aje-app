@@ -63,6 +63,84 @@ def _norm(s: str) -> str:
     return re.sub(r"[\s　（）()・]", "", s or "")
 
 
+def parse_temp(cy: dict) -> list[dict]:
+    """一時差異の行を、計算に使う形にする（対象外・期末0・未入力は除く）"""
+    out = []
+    for row in cy.get("temp") or []:
+        if row.get("closing") is None:
+            continue
+        closing = float(row.get("closing") or 0)
+        guess = classify_row(row.get("label", ""), closing)
+        kind = row.get("kind") or "auto"
+        if kind == "auto":
+            kind = guess["kind"]
+        if kind == "exclude" or closing == 0:
+            continue
+        out.append({
+            "id": row["id"], "label": row.get("label", ""), "closing": closing, "amount": abs(closing), "kind": kind,
+            "note_item": row.get("note_item") or guess["note_item"] or "その他",
+            "side": row.get("side") or guess["side"], "reversal": row.get("reversal") or guess["reversal"],
+            "sched": row.get("sched") or [], "opening": row.get("opening"),
+        })
+    return out
+
+
+def parse_nols(cy: dict) -> tuple[list[dict], list[str]]:
+    """繰越欠損金の行（法人税・住民税・事業税のどれかが正で、期限内のもの）"""
+    out, warnings = [], []
+    for n in cy.get("nol") or []:
+        amt = float(n.get("amount") or 0)
+        inh = float(n["amount_inh"]) if n.get("amount_inh") not in (None, "") else amt
+        ent = float(n["amount_ent"]) if n.get("amount_ent") not in (None, "") else amt
+        inh_tax = n.get("inh_basis") == "tax"
+        if inh_tax and n.get("amount_inh") in (None, ""):
+            inh = 0.0
+        if max(amt, inh, ent) <= 0:
+            continue
+        exp = nol_expiry(n.get("vintage_start"), n.get("vintage_end"))
+        yl = years_left(cy.get("fy_end"), exp)
+        if yl <= 0:
+            warnings.append(f"繰越欠損金（{n.get('vintage_end')}発生）は当期末で繰越期限が切れています")
+            continue
+        out.append({"id": n["id"], "vintage_start": n.get("vintage_start"), "vintage_end": n.get("vintage_end"),
+                    "expiry": exp.isoformat() if exp else None, "years_left": yl, "bucket": bucket_of(yl), "amount": amt,
+                    "parts": {"nat": amt, "inh": inh, "ent": ent}, "inh_tax": inh_tax, "specific": bool(n.get("specific")),
+                    "raw": n})
+    return out, warnings
+
+
+def nol_basis(n: dict, comp_key: str) -> float:
+    """回収可能性のスケジューリングに使う欠損金の額（所得基準）"""
+    p = n["parts"]
+    order = {"nat": ["nat"], "loc": ["ent", "inh"], "all": ["nat", "ent", "inh"]}[comp_key]
+    for k in order:
+        if k == "inh" and n["inh_tax"]:
+            continue
+        if p[k] > 0:
+            return p[k]
+    return 0.0
+
+
+def nat_income(rec_in: dict) -> list:
+    """国税部分の見積額：任意の上書き（1つでも入力があるとき）、なければ会社の見積額"""
+    ov = rec_in.get("income_nat")
+    if ov and any(v not in (None, "") for v in ov):
+        return ov
+    return rec_in.get("income")
+
+
+def taxable_extra(items: list[dict]) -> list[float]:
+    """将来加算一時差異の解消見込額（年度別）。解消年度を入れた行と翌期に全額解消の行だけ"""
+    ext = [0.0] * recover.YEARS
+    for it in items:
+        if it["kind"] != "taxable" or it["reversal"] not in ("short", "scheduled"):
+            continue
+        s, _, _ = recover.item_schedule(it)
+        for t in range(recover.YEARS):
+            ext[t] += s[t]
+    return ext
+
+
 def compute_cy(code: str, year: str, company: dict, cy: dict, prev_cy: dict | None, prev_res: dict | None,
                group: dict, tr: Trace, ctx: dict | None = None, older: list[dict] | None = None) -> dict:
     p = f"{code}:{year}"
@@ -158,27 +236,13 @@ def compute_cy(code: str, year: str, company: dict, cy: dict, prev_cy: dict | No
 
     # ---- 2. 一時差異 ----------------------------------------------------------
     items: list[dict] = []
-    for row in cy.get("temp") or []:
-        rid_ = row["id"]
-        closing = float(row.get("closing") or 0)
-        guess = classify_row(row.get("label", ""), closing)
-        kind = row.get("kind") or "auto"
-        if kind == "auto":
-            kind = guess["kind"]
-        if kind == "exclude" or closing == 0:
-            continue
-        amount = abs(closing)
+    for it in parse_temp(cy):
+        rid_ = it["id"]
         in_id = f"{p}:temp:{rid_}:closing"
-        tr.input(in_id, f"{row.get('label')}（期末）", closing, _src(cy, f"temp.{rid_}.closing"))
+        tr.input(in_id, f"{it['label']}（期末）", it["closing"], _src(cy, f"temp.{rid_}.closing"))
         amt_id = f"{p}:temp:{rid_}:amount"
-        tr.add(amt_id, f"{row.get('label')}（一時差異）", amount,
-               "{0} の絶対値" if closing < 0 else "{0}", [in_id])
-        items.append({
-            "id": rid_, "label": row.get("label", ""), "amount": amount, "kind": kind,
-            "note_item": row.get("note_item") or guess["note_item"] or "その他",
-            "side": row.get("side") or guess["side"], "reversal": row.get("reversal") or guess["reversal"],
-            "sched": row.get("sched") or [], "opening": row.get("opening"), "amount_id": amt_id,
-        })
+        tr.add(amt_id, f"{it['label']}（一時差異）", it["amount"], "{0} の絶対値" if it["closing"] < 0 else "{0}", [in_id])
+        items.append({**it, "amount_id": amt_id})
     pending = [r.get("label") for r in cy.get("temp") or [] if r.get("closing") is None]
     if pending:
         warnings.append(f"期末④が未入力の行が {len(pending)}件あります（{'、'.join(pending[:4])}{'…' if len(pending) > 4 else ''}）。当期の申告書を取り込んでください")
@@ -198,33 +262,23 @@ def compute_cy(code: str, year: str, company: dict, cy: dict, prev_cy: dict | No
                 warnings.append(f"期首残高の不一致：{row.get('label')} 当期の期首 {float(op):,.0f}円 ≠ 前期の期末 {prev_close[k]:,.0f}円")
 
     # ---- 3. 繰越欠損金 --------------------------------------------------------
-    nols: list[dict] = []
-    for n in cy.get("nol") or []:
-        amt = float(n.get("amount") or 0)
-        if amt <= 0:
-            continue
-        exp = nol_expiry(n.get("vintage_start"), n.get("vintage_end"))
-        yl = years_left(cy.get("fy_end"), exp)
-        if yl <= 0:
-            warnings.append(f"繰越欠損金（{n.get('vintage_end')}発生）は当期末で繰越期限が切れています")
-            continue
-        nid = n["id"]
+    nols, w = parse_nols(cy)
+    warnings += w
+    for n in nols:
+        nid, ve = n["id"], n["vintage_end"]
         in_id = f"{p}:nol:{nid}:amount"
-        tr.input(in_id, f"繰越欠損金（{n.get('vintage_end')} 終了年度発生・法人税）", amt, _src(cy, f"nol.{nid}.amount"))
-        part_amt = {"nat": amt,
-                    "inh": float(n["amount_inh"]) if n.get("amount_inh") not in (None, "") else amt,
-                    "ent": float(n["amount_ent"]) if n.get("amount_ent") not in (None, "") else amt}
+        tr.input(in_id, f"繰越欠損金（{ve} 終了年度発生・法人税）", n["amount"], _src(cy, f"nol.{nid}.amount"))
         part_ids = {"nat": in_id}
         for k, lbl, key in (("inh", "住民税", "amount_inh"), ("ent", "事業税", "amount_ent")):
             pid = f"{p}:nol:{nid}:{k}"
-            if n.get(key) not in (None, ""):
-                tr.input(pid, f"繰越欠損金（{n.get('vintage_end')}発生・{lbl}）", part_amt[k], _src(cy, f"nol.{nid}.{key}"))
+            if k == "inh" and n["inh_tax"]:
+                lbl = "住民税の控除対象額（法人税額基準）"
+            if n["raw"].get(key) not in (None, ""):
+                tr.input(pid, f"繰越欠損金（{ve}発生・{lbl}）", n["parts"][k], _src(cy, f"nol.{nid}.{key}"))
             else:
-                tr.add(pid, f"繰越欠損金（{n.get('vintage_end')}発生・{lbl}）", part_amt[k], "{0}（法人税と同額）", [in_id])
+                tr.add(pid, f"繰越欠損金（{ve}発生・{lbl}）", n["parts"][k], "{0}（法人税と同額）", [in_id])
             part_ids[k] = pid
-        nols.append({"id": nid, "vintage_end": n.get("vintage_end"), "expiry": exp.isoformat() if exp else None,
-                     "years_left": yl, "bucket": bucket_of(yl), "amount": amt, "parts": part_amt,
-                     "part_ids": part_ids, "specific": bool(n.get("specific"))})
+        n["part_ids"] = part_ids
     nol_next = sum(n["amount"] for n in nols if n["years_left"] == 1)
 
     # ---- 4. 会社区分 ----------------------------------------------------------
@@ -248,17 +302,18 @@ def compute_cy(code: str, year: str, company: dict, cy: dict, prev_cy: dict | No
     comps: list[dict]
     rec_in = cy.get("recover") or {}
     if tsg:
-        gcls = int((group.get("tsg_class") or {}).get(year) or cls["final"])
-        tr.add(f"{p}:class_nat", "会社区分（通算グループ・国税）", gcls, "グループの設定（通算グループ全体で判定）", [], unit="class")
+        gcls = int(ctx.get("nat_cls") or (group.get("tsg_class") or {}).get(year) or cls["final"])
+        tr.add(f"{p}:class_nat", "会社区分（通算グループ・国税）", gcls,
+               ctx.get("nat_cls_why") or "グループの設定（通算グループ全体で判定）", [], unit="class")
         comps = [
             {"key": "nat", "label": "国税（通算グループで判定）", "parts": ["nat"], "cls": gcls,
-             "income": rec_in.get("income_nat") or rec_in.get("income"), "basis": "nat"},
+             "income": nat_income(rec_in)},
             {"key": "loc", "label": "地方税（個社で判定）", "parts": ["inh", "ent"], "cls": cls["final"],
-             "income": rec_in.get("income"), "basis": "ent"},
+             "income": rec_in.get("income")},
         ]
     else:
         comps = [{"key": "all", "label": "全税目", "parts": ["nat", "inh", "ent"], "cls": cls["final"],
-                  "income": rec_in.get("income"), "basis": "nat"}]
+                  "income": rec_in.get("income")}]
     horizon = int(rec_in.get("horizon") or 5)
     large = bool(cy["large"]) if cy.get("large") is not None else bool(company.get("large", True))
 
@@ -268,15 +323,19 @@ def compute_cy(code: str, year: str, company: dict, cy: dict, prev_cy: dict | No
         return sum(r[x] for x in parts)
 
     allocs = {}
+    extra = taxable_extra(items)
     for c in comps:
-        a = recover.allocate(
-            c["cls"], [{"id": i["id"], "amount": i["amount"], "reversal": i["reversal"], "sched": i["sched"],
-                        "label": i["label"]} for i in deductible],
-            [{"id": n["id"], "amount": n["parts"][c["basis"]], "years_left": n["years_left"],
-              "vintage_end": n["vintage_end"]} for n in nols],
-            c["income"], horizon, large)
+        if c["key"] == "nat" and ctx.get("nat_alloc"):
+            a = ctx["nat_alloc"]   # 通算グループ全体でスケジューリングした結果（consol._group_ctx）
+        else:
+            a = recover.allocate(
+                c["cls"], [{"id": i["id"], "amount": i["amount"], "reversal": i["reversal"], "sched": i["sched"],
+                            "label": i["label"]} for i in deductible],
+                [{"id": n["id"], "amount": nol_basis(n, c["key"]), "years_left": n["years_left"],
+                  "vintage_end": n["vintage_end"]} for n in nols],
+                c["income"], horizon, large, extra)
         allocs[c["key"]] = a
-        warnings += a["warnings"]
+        warnings += [w for w in a["warnings"] if w not in warnings]
 
     def item_tax(it: dict, rset_near: dict, rset_far: dict, rec_only: bool) -> dict:
         s, later, uns = recover.item_schedule(it) if it["kind"] == "deductible" else (None, 0, 0)
@@ -296,18 +355,23 @@ def compute_cy(code: str, year: str, company: dict, cy: dict, prev_cy: dict | No
             out[c["key"]] = {"gross": gross, "rec": recv, "rec_amount": r, "rec_y1": ry1, "y1": y1, "rn": rn, "rf": rf}
         return out
 
+    def part_rate(n: dict, part: str, rset: dict) -> float:
+        # 住民税の控除対象額（法人税額基準）は、住民税（法人税割）の税率をそのままかける
+        return rset["inh_tax"] if (part == "inh" and n["inh_tax"]) else rset[part]
+
     def nol_tax(n: dict, rset_near: dict, rset_far: dict) -> dict:
         out = {}
         for c in comps:
-            basis = n["parts"][c["basis"]] or 1
+            basis = nol_basis(n, c["key"]) or 1
             used = allocs[c["key"]]["rec_nol"].get(n["id"], 0.0)
             used_y1 = allocs[c["key"]]["nol_y1"].get(n["id"], 0.0)
             rec_share, y1_share = used / basis, used_y1 / basis
             gross = rec = 0.0
             for part in c["parts"]:
                 a = n["parts"][part]
-                gross += a * (y1_share * rset_near[part] + (1 - y1_share) * rset_far[part])
-                rec += a * (y1_share * rset_near[part] + (rec_share - y1_share) * rset_far[part])
+                rn_, rf_ = part_rate(n, part, rset_near), part_rate(n, part, rset_far)
+                gross += a * (y1_share * rn_ + (1 - y1_share) * rf_)
+                rec += a * (y1_share * rn_ + (rec_share - y1_share) * rf_)
             out[c["key"]] = {"gross": gross, "rec": rec, "rec_share": rec_share, "y1_share": y1_share}
         return out
 
@@ -367,8 +431,8 @@ def compute_cy(code: str, year: str, company: dict, cy: dict, prev_cy: dict | No
             ck = c["key"]
             sfx = "" if one else f"（{c['label']}）"
             part_ids = [n["part_ids"][x] for x in c["parts"]]
-            rf_ids = [rid("far", x) for x in c["parts"]]
-            rn_ids = [rid("near", x) for x in c["parts"]]
+            rf_ids = [f"{p}:rate:far:inhabitant" if (x == "inh" and n["inh_tax"]) else rid("far", x) for x in c["parts"]]
+            rn_ids = [f"{p}:rate:near:inhabitant" if (x == "inh" and n["inh_tax"]) else rid("near", x) for x in c["parts"]]
             share_id = f"{base}:{ck}:share"
             tr.add(share_id, f"回収可能な割合{sfx}", t[ck]["rec_share"],
                    "スケジューリングで控除できる欠損金 ÷ 欠損金（" + allocs[ck]["summary"] + "）",
@@ -408,6 +472,22 @@ def compute_cy(code: str, year: str, company: dict, cy: dict, prev_cy: dict | No
     T["dtl"] = tr.sum(f"{p}:dtl", "繰延税金負債", [i["gross_id"] for i in taxable])
     T["net"] = tr.add(f"{p}:net", "繰延税金資産の純額（負債控除後）", T["dta_temp"] + T["dta_nol"] - T["va_temp"] - T["va_nol"] - T["dtl"],
                       "{0} ＋ {1} − {2} − {3} − {4}", [f"{p}:dta_temp", f"{p}:dta_nol", f"{p}:va_temp", f"{p}:va_nol", f"{p}:dtl"])
+    # 税目の部分ごとの純額（グループ通算では国税部分を通算グループ内で相殺して表示する）
+    for c in comps:
+        ck = c["key"]
+        refs, f = [], []
+        for it in items:
+            if it["kind"] == "deductible":
+                refs.append(f"{p}:item:{it['id']}:{ck}:rec")
+                f.append(("＋ " if f else "") + "{%d}" % (len(refs) - 1))
+            else:
+                refs.append(f"{p}:item:{it['id']}:{ck}:gross")
+                f.append("− {%d}" % (len(refs) - 1))
+        for n in nols:
+            refs.append(f"{p}:nolc:{n['id']}:{ck}:rec")
+            f.append(("＋ " if f else "") + "{%d}" % (len(refs) - 1))
+        val = sum((tr.get(r) if "rec" in r.rsplit(":", 1)[-1] else -tr.get(r)) for r in refs)
+        T[f"net_{ck}"] = tr.add(f"{p}:net:{ck}", f"繰延税金資産の純額（{c['label']}）", val, " ".join(f) or "0（該当なし）", refs)
     oci_items = [i for i in items if i["side"] == "OCI"]
     oci_net = sum((i["rec"] if i["kind"] == "deductible" else -i["gross"]) for i in oci_items)
     T["net_oci"] = tr.add(f"{p}:net_oci", "うち純資産直入（その他の包括利益）の項目", oci_net,

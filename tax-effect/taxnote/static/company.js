@@ -12,6 +12,8 @@ const CLASS_LABELS = { 1: '分類1', 2: '分類2', 3: '分類3', 4: '分類4', 5
 
 let rerender = () => {}
 const R = (y) => S.calc?.results?.[CO.code]?.[y]
+const nYears = (y) => Math.max(5, Number(CO.data[y]?.recover?.horizon || 5))
+const yrs = (y) => [...Array(nYears(y)).keys()]
 const P = (y) => `${CO.code}:${y}`
 const company = () => S.state.companies.find((c) => c.code === CO.code)
 const dirty = (y) => { CO.dirty[y] = true; updateSaveBar() }
@@ -292,7 +294,7 @@ function tabTemp(y) {
       h('td', null, excluded ? '' : sel(row, 'note_item', y, [['', `自動（${g.note_item || 'その他'}）`], ...noteOpts(kind)])),
       h('td', null, excluded ? '' : sel(row, 'side', y, [['PL', '損益'], ['OCI', '純資産直入']])),
       h('td', null, excluded ? '' : sel(row, 'reversal', y, Object.entries(meta.reversals))),
-      h('td', { class: 'nowrap' }, showSched ? [0, 1, 2, 3, 4].map((k) => h('span', null, num(row.sched ||= [0, 0, 0, 0, 0], k, y, { w: '78px' }))) : h('span', { class: 'muted small' }, excluded ? '' : '—')),
+      h('td', { class: 'nowrap' }, showSched ? yrs(y).map((k) => h('span', null, num(row.sched ||= [0, 0, 0, 0, 0], k, y, { w: '78px' }))) : h('span', { class: 'muted small' }, excluded ? '' : '—')),
       it ? VC(it.gross_id) : h('td'),
       it && it.kind === 'deductible' ? VC(it.va_id) : h('td', { class: 'muted small' }, it ? '負債' : ''),
       h('td', null, (srcOf(y, `temp.${row.id}.closing`)?.type !== 'pdf') ? h('button', { class: 'btn-link small red', onclick: () => { cy.temp.splice(idx, 1); dirty(y); rerender() } }, '削除') : null))
@@ -304,7 +306,7 @@ function tabTemp(y) {
     h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' },
       h('thead', null, h('tr', null, h('th', null, '項目（別表五（一））'), h('th', null, '期首①'), h('th', null, '期末④'),
         y === 'cur' ? h('th', null, '前期の期末④') : null, h('th', null, '種類'), h('th', null, '注記項目'), h('th', null, '計上先'), h('th', null, '解消区分'),
-        h('th', null, '解消スケジュール（1〜5年目）'), h('th', null, '繰延税金資産・負債'), h('th', null, '評価性引当額'), h('th', null, ''))),
+        h('th', null, `解消スケジュール（1〜${nYears(y)}年目）`), h('th', null, '繰延税金資産・負債'), h('th', null, '評価性引当額'), h('th', null, ''))),
       h('tbody', null, rows))),
     h('div', null, h('button', { class: 'btn', onclick: add }, '＋ 行を追加（手入力）')))
 }
@@ -322,8 +324,9 @@ function tabNol(y) {
       h('td', null, h('input', { type: 'date', value: n.vintage_end || '', onchange: (e) => { n.vintage_end = e.target.value; dirty(y) } })),
       h('td', null, sel(n, 'kind', y, [['青色欠損', '青色欠損'], ['災害損失', '災害損失']])),
       h('td', { class: 'edit-num', 'data-node': `${P(y)}:nol:${n.id}:amount` }, h('div', { class: 'row', style: 'gap:2px;flex-wrap:nowrap' }, num(n, 'amount', y), srcBadge(srcOf(y, `nol.${n.id}.amount`)), assignBtn(y, `nol.${n.id}.amount`, `繰越欠損金 ${n.vintage_end}（翌期繰越額）`))),
-      h('td', { class: 'edit-num' }, num(n, 'amount_inh', y, { nullable: true, ph: '法人税と同じ' })),
-      h('td', { class: 'edit-num' }, num(n, 'amount_ent', y, { nullable: true, ph: '法人税と同じ' })),
+      h('td', { class: 'edit-num' }, h('div', { class: 'row', style: 'gap:2px;flex-wrap:nowrap' }, num(n, 'amount_inh', y, { nullable: true, ph: n.inh_basis === 'tax' ? '控除対象額' : '法人税と同じ' }), srcBadge(srcOf(y, `nol.${n.id}.amount_inh`))),
+        sel(n, 'inh_basis', y, [[null, '欠損金額（所得基準）'], ['tax', '控除対象額（法人税額基準）']])),
+      h('td', { class: 'edit-num' }, h('div', { class: 'row', style: 'gap:2px;flex-wrap:nowrap' }, num(n, 'amount_ent', y, { nullable: true, ph: '法人税と同じ' }), srcBadge(srcOf(y, `nol.${n.id}.amount_ent`)))),
       co.tsg ? h('td', null, chk(n, 'specific', y, '特定')) : null,
       h('td', { class: 'nowrap' }, x?.expiry || ''), h('td', { class: 'nowrap' }, x ? `${x.years_left}期` : ''),
       h('td', { class: 'nowrap' }, x ? ['1年以内', '1年超2年以内', '2年超3年以内', '3年超4年以内', '4年超5年以内', '5年超'][x.bucket] : ''),
@@ -331,8 +334,8 @@ function tabNol(y) {
       h('td', null, h('button', { class: 'btn-link small red', onclick: () => { cy.nol.splice(idx, 1); dirty(y); rerender() } }, '削除')))
   })
   return h('div', { class: 'stack' },
-    h('div', { class: 'alert alert-info' }, '別表七（一）の事業年度別の翌期繰越額です。繰越期限は、2018年4月1日以後に開始した事業年度の欠損金は10年、それより前は9年で計算します。',
-      '住民税（控除対象通算適用前欠損調整額など）・事業税の欠損金が法人税と違うときは、それぞれの欄に入れてください（空欄は法人税と同額）。'),
+    h('div', { class: 'alert alert-info' }, '法人税は別表七（一）、事業税は第六号様式別表九、住民税は控除対象額（控除対象通算適用前欠損調整額・控除対象還付法人税額など）の明細から取り込みます（申告書の取込みでPDFをアップロード）。',
+      '繰越期限は、2018年4月1日以後に開始した事業年度の欠損金は10年、それより前は9年。住民税の控除対象額（法人税額基準）は「控除対象額 × 住民税（法人税割）率」で繰延税金資産を計算します。空欄は法人税と同額です。'),
     h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' },
       h('thead', null, h('tr', null, ['発生年度の開始日', '発生年度の終了日', '区分', '法人税', '住民税', '事業税', co.tsg ? '特定欠損金' : null, '繰越期限', '残り', '期限区分', '繰延税金資産', '回収可能額', '評価性引当額', ''].filter((x) => x !== null).map((t) => h('th', null, t)))),
       h('tbody', null, rows))),
@@ -455,19 +458,29 @@ function tabRecover(y) {
     const showSched = ['scheduled', 'long'].includes(row.reversal || it.reversal)
     return h('tr', null, h('td', null, it.label), VC(it.amount_id),
       h('td', null, sel(row, 'reversal', y, Object.entries(S.meta.reversals))),
-      h('td', { class: 'nowrap' }, showSched ? [0, 1, 2, 3, 4].map((k) => num(row.sched ||= [0, 0, 0, 0, 0], k, y, { w: '84px' })) : h('span', { class: 'muted small' }, row.reversal === 'short' ? '1年目に全額' : '—')),
+      h('td', { class: 'nowrap' }, showSched ? yrs(y).map((k) => num(row.sched ||= [0, 0, 0, 0, 0], k, y, { w: '84px' })) : h('span', { class: 'muted small' }, row.reversal === 'short' ? '1年目に全額' : '—')),
       r.comps.map((c) => VC(`${P(y)}:item:${it.id}:${c.key}:rec_amount`)),
       VC(it.va_id), h('td', { class: 'small' }, it.why))
   })
+  const allocTable = (t, group) => t.length ? h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' },
+    h('thead', null, h('tr', null, ['年度', '課税所得の見積額', '＋将来加算一時差異の解消', '＝課税所得の枠', '将来減算一時差異の解消額', '充当率', '残りの課税所得', '欠損金の控除限度', '欠損金の控除額'].map((x) => h('th', null, x)))),
+    h('tbody', null, t.map((row) => [h('tr', null, h('td', null, `${row.year}年目`), h('td', { class: 'num' }, yen(row.income)), h('td', { class: 'num' }, yen(row.extra)), h('td', { class: 'num' }, yen(row.capacity)),
+      h('td', { class: 'num' }, yen(row.reversal)), h('td', { class: 'num' }, pct(row.ratio, 1)), h('td', { class: 'num' }, yen(row.left)), h('td', { class: 'num' }, yen(row.nol_limit)), h('td', { class: 'num' }, yen(row.nol_used))),
+      group ? row.by_owner.map((o) => h('tr', { class: 'excluded' }, h('td', { class: 'indent small' }, `　${o.owner}`), h('td', { class: 'num small' }, yen(o.income)), h('td', { class: 'num small' }, yen(o.extra)), h('td', { class: 'num small' }, yen(o.income + o.extra)),
+        h('td', { class: 'num small' }, yen(o.reversal)), h('td'), h('td'), h('td', { class: 'num small', title: 'この会社の損金算入限度（特定欠損金の上限）' }, yen(o.limit)),
+        h('td', { class: 'num small' }, yen(row.nol_rows.filter((x) => x.owner === o.owner).reduce((a, x) => a + x.used, 0))))) : null])))) : h('div', { class: 'muted small' }, 'この区分ではスケジューリング表は使いません')
+  const grp = S.calc?.tsg_groups?.[y]
   const alloc = r.comps.map((c) => {
+    if (c.key === 'nat' && grp) {
+      return h('div', { class: 'card' }, h('h3', null, `スケジューリング表：国税（通算グループ全体・分類${grp.cls}）`),
+        h('div', { class: 'small sub' }, `通算法人：${grp.members.join('、')}／区分の根拠：${grp.why}／${grp.summary}`),
+        h('div', { class: 'small sub' }, '灰色の行は会社ごとの内訳。特定欠損金はその会社の損金算入限度まで、非特定欠損金は通算グループの残りの範囲で控除します。'),
+        allocTable(grp.table, true))
+    }
     const t = r.alloc[c.key]?.table || []
-    return h('div', { class: 'card' }, h('h3', null, `スケジューリング表：${c.label}（分類${c.cls}）`), h('div', { class: 'small sub' }, r.alloc[c.key]?.summary),
-      t.length ? h('table', { class: 'tbl' }, h('thead', null, h('tr', null, ['年度', '課税所得の見積額', '将来減算一時差異の解消額', '充当率', '残りの課税所得', '欠損金の控除限度', '欠損金の控除額'].map((x) => h('th', null, x)))),
-        h('tbody', null, t.map((row) => h('tr', null, h('td', null, `${row.year}年目`), h('td', { class: 'num' }, yen(row.income)), h('td', { class: 'num' }, yen(row.reversal)),
-          h('td', { class: 'num' }, pct(row.ratio, 1)), h('td', { class: 'num' }, yen(row.left)), h('td', { class: 'num' }, yen(row.nol_limit)), h('td', { class: 'num' }, yen(row.nol_used))))))
-        : h('div', { class: 'muted small' }, 'この区分ではスケジューリング表は使いません'))
+    return h('div', { class: 'card' }, h('h3', null, `スケジューリング表：${c.label}（分類${c.cls}）`), h('div', { class: 'small sub' }, r.alloc[c.key]?.summary), allocTable(t, false))
   })
-  const incomeRow = (key, label) => h('tr', null, h('th', { style: 'text-align:left' }, label), [0, 1, 2, 3, 4].map((k) => h('td', { class: 'edit-num' }, num(rec[key] ||= [0, 0, 0, 0, 0], k, y))))
+  const incomeRow = (key, label) => h('tr', null, h('th', { style: 'text-align:left' }, label), yrs(y).map((k) => h('td', { class: 'edit-num' }, num(rec[key] ||= (key === 'income_nat' ? [null, null, null, null, null] : [0, 0, 0, 0, 0]), k, y, { nullable: key === 'income_nat', ph: key === 'income_nat' ? '空欄' : '' })))) 
   return h('div', { class: 'stack' },
     h('div', { class: 'kpi' }, r.comps.map((c) => h('div', { class: 'k' }, h('span', null, c.label), h('b', null, `分類${c.cls}`)))),
     h('div', { class: 'alert alert-info' }, {
@@ -478,14 +491,16 @@ function tabRecover(y) {
       5: '分類5：原則として繰延税金資産は回収不能です。',
     }[Math.max(...clsList)]),
     needIncome ? h('div', { class: 'card' }, h('h2', null, '一時差異等加減算前課税所得の見積額'),
-      h('table', { class: 'tbl', style: 'max-width:900px' }, h('thead', null, h('tr', null, h('th', null, ''), [1, 2, 3, 4, 5].map((k) => h('th', null, `${k}年目`)))),
-        h('tbody', null, incomeRow('income', co.tsg ? '会社の見積額（地方税）' : '見積額'), co.tsg ? incomeRow('income_nat', '通算グループで配分した見積額（国税）') : null)),
-      clsList.includes(3) ? h('div', { class: 'row', style: 'margin-top:6px' }, '見積可能期間', sel(rec, 'horizon', y, [1, 2, 3, 4, 5].map((k) => [k, `${k}年`]), { int: true })) : null,
-      h('div', { class: 'small muted' }, '事業計画にもとづく見積額を入れてください（この値は申告書からは取り込めません）。')) : null,
+      h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' }, h('thead', null, h('tr', null, h('th', null, ''), yrs(y).map((k) => h('th', null, `${k + 1}年目`)))),
+        h('tbody', null, incomeRow('income', '会社の見積額'), co.tsg ? incomeRow('income_nat', '（任意）国税部分だけ別の見積額を使う') : null))),
+      h('div', { class: 'row', style: 'margin-top:6px' }, '見積可能期間（分類3）', sel(rec, 'horizon', y, [1, 2, 3, 4, 5, 6, 7, 8, 9, 10].map((k) => [k, `${k}年${k > 5 ? '（第24項・合理的な根拠が必要）' : ''}`]), { int: true })),
+      h('div', { class: 'small muted' }, '事業計画にもとづく見積額を入れてください（申告書からは取り込めません）。',
+        co.tsg ? 'グループ通算制度の国税部分は、通算グループの全社の見積額を合計（欠損見込みは負のまま＝損益通算）してスケジューリングします。' : '',
+        '将来加算一時差異のうち解消年度を入れた行の解消額は、その年度の課税所得の枠に加えます。')) : null,
     h('div', { class: 'card' }, h('h2', null, '将来減算一時差異の解消見込み'),
       h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' }, h('thead', null, h('tr', null, h('th', null, '項目'), h('th', null, '一時差異'), h('th', null, '解消区分'), h('th', null, '解消スケジュール（1〜5年目）'),
         r.comps.map((c) => h('th', null, `回収可能な一時差異${r.comps.length > 1 ? `（${c.label}）` : ''}`)), h('th', null, '評価性引当額'), h('th', null, '判定'))), h('tbody', null, rows)))),
-    h('div', { class: 'grid2' }, alloc))
+    h('div', { class: 'stack' }, alloc))
 }
 
 // ---- 8. 計算結果（前期と並べる） -----------------------------------------

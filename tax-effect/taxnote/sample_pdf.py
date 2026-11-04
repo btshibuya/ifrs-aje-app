@@ -172,6 +172,28 @@ def beppyo7_1(c, co, d):
           [["控除未済", "欠損金額", "①"], ["当期控除額", "②"], ["翌期繰越額", "③"]], rows, label_w=240)
 
 
+def beppyo1(c, co, d):
+    rows = [("所得金額又は欠損金額", 1, [d.get("_income"), None]),
+            ("法人税額", 2, [round(max(d.get("_income") or 0, 0) * 0.232), None]),
+            ("法人税額の特別控除額", 3, [d.get("beppyo1_credit"), None])]
+    _page(c, "各事業年度の所得に係る申告書（簡易様式・法人税額の計算）", "別表一（簡易様式）", co["name"], d["start"], d["end"],
+          [["金　額", "①"], ["備　考", "②"]], rows, label_w=260)
+
+
+def local_vintage(c, co, d, key, title, form, header3):
+    rows = []
+    for k, (st, en, a, used) in enumerate(d.get(key, []), start=1):
+        rows.append((f"{wareki(st)}〜{wareki(en)}", k, [a, used or None, a - used]))
+    _page(c, title, form, co["name"], d["start"], d["end"],
+          [["控除未済額", "①"], ["当期控除額", "②"], [header3, "③"]], rows, label_w=240)
+
+
+def local_kintou(c, co, d):
+    rows = [(f"{lbl}　均等割額", k, [amt, None]) for k, (lbl, amt) in enumerate(d.get("kintou", []), start=1)]
+    _page(c, "道府県民税・市町村民税の申告書（簡易様式・均等割）", "第六号様式・第二十号様式（簡易様式）", co["name"], d["start"], d["end"],
+          [["金　額", "①"], ["備　考", "②"]], rows, label_w=260)
+
+
 def make_return_pdf(co: dict, d: dict) -> tuple[bytes, float]:
     buf = io.BytesIO()
     c = canvas.Canvas(buf, pagesize=A4)
@@ -184,6 +206,18 @@ def make_return_pdf(co: dict, d: dict) -> tuple[bytes, float]:
     c.showPage()
     if d.get("nol") or d.get("nol_current"):
         beppyo7_1(c, co, d)
+        c.showPage()
+    if d.get("beppyo1_credit") is not None:
+        beppyo1(c, co, {**d, "_income": income})
+        c.showPage()
+    if d.get("local_ent_nol"):
+        local_vintage(c, co, d, "local_ent_nol", "欠損金額等及び災害損失金の控除明細書（簡易様式）", "第六号様式別表九（簡易様式）", "翌期繰越額")
+        c.showPage()
+    if d.get("local_inh"):
+        local_vintage(c, co, d, "local_inh", "控除対象通算適用前欠損調整額の明細（簡易様式）", "住民税（簡易様式）", "翌期繰越額")
+        c.showPage()
+    if d.get("kintou"):
+        local_kintou(c, co, d)
         c.showPage()
     c.save()
     return buf.getvalue(), income

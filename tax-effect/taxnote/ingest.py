@@ -78,17 +78,50 @@ def apply_extraction(cy: dict, doc_id: int, ext: dict) -> list[str]:
 
     # 別表七（一）の繰越欠損金
     if ext.get("nol"):
-        keep = [n for n in cy.get("nol") or [] if (src.get(f"nol.{n['id']}.amount") or {}).get("type") != "pdf"]
+        # 申告書・前期からの繰越の行は、取り込んだ別表七（一）で置き換える（手で追加した行と地方税だけの行は残す）
+        keep = [n for n in cy.get("nol") or [] if (src.get(f"nol.{n['id']}.amount") or {}).get("type") not in ("pdf", "carry")]
         old = {n.get("vintage_end"): n for n in cy.get("nol") or []}
         rows = []
         for v in ext["nol"]:
             prev = old.get(v["vintage_end"]) or {}
             rid = prev.get("id") or new_id()
             rows.append({"id": rid, "vintage_start": v["vintage_start"], "vintage_end": v["vintage_end"], "kind": v["kind"],
-                         "amount": v["amount"]["value"], "amount_inh": prev.get("amount_inh"),
+                         "amount": v["amount"]["value"], "amount_inh": prev.get("amount_inh"), "inh_basis": prev.get("inh_basis"),
                          "amount_ent": prev.get("amount_ent"), "specific": prev.get("specific", False)})
             src[f"nol.{rid}.amount"] = _src(v["amount"], doc_id)
         cy["nol"] = sorted(rows, key=lambda n: n["vintage_end"]) + [k for k in keep if k["vintage_end"] not in {r["vintage_end"] for r in rows}]
         msgs.append(f"繰越欠損金 {len(rows)}件")
+    # 別表一の税額控除、地方税の申告書の均等割
+    for key, path, label in (("tax_credits", "pl.tax_credits", "税額控除"), ("per_capita", "pl.per_capita", "住民税均等割")):
+        if ext.get(key):
+            cy.setdefault("pl", {})[key] = ext[key]["value"]
+            src[path] = {**_src(ext[key], doc_id), "note": ext[key]["label"]} if key == "per_capita" else _src(ext[key], doc_id)
+            msgs.append(f"{label} {ext[key]['value']:,.0f}円")
+
+    # 地方税の欠損金（事業税：第六号様式別表九、住民税：控除対象額（法人税額基準））
+    for key, field, label in (("nol_ent", "amount_ent", "事業税の欠損金"), ("nol_inh", "amount_inh", "住民税の控除対象額")):
+        if not ext.get(key):
+            continue
+        rows = cy.setdefault("nol", [])
+        by_end = {n.get("vintage_end"): n for n in rows}
+        seen = set()
+        for v in ext[key]:
+            n = by_end.get(v["vintage_end"])
+            if not n:   # 法人税の欠損金は使い切ったが、地方税の欠損金が残っている年度
+                n = {"id": new_id(), "vintage_start": v["vintage_start"], "vintage_end": v["vintage_end"], "kind": v["kind"],
+                     "amount": 0, "amount_inh": None, "amount_ent": None, "specific": False}
+                rows.append(n)
+                by_end[n["vintage_end"]] = n
+            n[field] = v["amount"]["value"]
+            if key == "nol_inh":
+                n["inh_basis"] = "tax"
+            src[f"nol.{n['id']}.{field}"] = _src(v["amount"], doc_id)
+            seen.add(n["vintage_end"])
+        # この申告書にない年度は0（取込み済みの年度だけ）
+        for n in rows:
+            if n["vintage_end"] not in seen and n.get(field) not in (None, "") and (src.get(f"nol.{n['id']}.{field}") or {}).get("type") == "pdf":
+                n[field] = 0
+        cy["nol"] = sorted(rows, key=lambda n: n.get("vintage_end") or "")
+        msgs.append(f"{label} {len(ext[key])}件")
     cy.setdefault("status", {})["pdf"] = True
     return msgs

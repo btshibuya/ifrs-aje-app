@@ -10,8 +10,8 @@
 """
 from __future__ import annotations
 
-from . import taxlaw
-from .company import BUCKETS, compute_cy
+from . import classify, recover, taxlaw
+from .company import BUCKETS, compute_cy, nat_income, parse_nols, parse_temp, taxable_extra
 from .masters import DTA_NOTE_ITEMS, DTL_NOTE_ITEMS
 from .models import YEARS
 from .trace import Trace
@@ -52,6 +52,36 @@ def _group_ctx(y: str, companies: list[dict], state: dict, group: dict, tr: Trac
             d = out.setdefault(c["code"], {"group_base": {}, "group_base_ids": {}})
             d["group_base"][name] = max(tot, 0)
             d["group_base_ids"][name] = gid
+
+    # 国税部分の回収可能性：通算グループ全体でスケジューリング
+    items, nols, income, extra, large, own_cls = [], [], {}, {}, {}, {}
+    for c in tsg:
+        cy = state["cy"][c["code"]][y]
+        temps = parse_temp(cy)
+        ns, _ = parse_nols(cy)
+        items += [{**it, "owner": c["code"]} for it in temps if it["kind"] == "deductible"]
+        nols += [{"id": n["id"], "amount": n["parts"]["nat"], "years_left": n["years_left"], "vintage_end": n["vintage_end"],
+                  "owner": c["code"], "specific": n["specific"]} for n in ns if n["parts"]["nat"] > 0]
+        rec_in = cy.get("recover") or {}
+        income[c["code"]] = nat_income(rec_in)
+        extra[c["code"]] = taxable_extra(temps)
+        large[c["code"]] = bool(cy["large"]) if cy.get("large") is not None else bool(c.get("large", True))
+        cl = cy.get("classification") or {}
+        own_cls[c["code"]] = int(cl.get("override") or classify.decide(
+            {**cl, "history": (cl.get("history") or [{}] * 4)[:3] + [{"income": float(cy.get("taxable_income") or 0) + float(cy.get("nol_deduction") or 0)}]},
+            sum(it["amount"] for it in temps if it["kind"] == "deductible"), sum(n["amount"] for n in ns if n["years_left"] == 1))["final"])
+    set_cls = (group.get("tsg_class") or {}).get(y)
+    if set_cls:
+        ncls, why = int(set_cls), "設定画面の「通算グループの会社区分（国税）」"
+    else:
+        ncls = max(own_cls.values())
+        why = ("設定が未入力のため、通算法人の会社区分のうち最も保守的な区分（"
+               + "、".join(f"{k} 分類{v}" for k, v in own_cls.items()) + "）")
+    alloc = recover.allocate(ncls, items, nols, income, int(group.get("tsg_horizon") or 5), large, extra, group=True)
+    for c in tsg:
+        out[c["code"]].update({"nat_alloc": alloc, "nat_cls": ncls, "nat_cls_why": why})
+    out["_group"] = {"members": [c["code"] for c in tsg], "cls": ncls, "why": why, "table": alloc["table"],
+                     "summary": alloc["summary"], "warnings": alloc["warnings"]}
     return out
 
 
@@ -90,7 +120,8 @@ def compute_all(state: dict) -> dict:
                  {"type": "journal", "file": ln.get("file"), "row": ln["row"], "sheet": ln.get("sheet"),
                   "text": f"借方 {ln['debit']:,.0f}／貸方 {ln['credit']:,.0f}　{ln.get('memo') or ''}"})
     notes = {y: _notes_for_year(y, companies, results, journals, parent, group, tr) for y in YEARS}
-    return {"trace": tr.nodes, "results": results, "notes": notes,
+    groups = {y: ctx[y].get("_group") for y in CHAIN if ctx[y].get("_group")}
+    return {"trace": tr.nodes, "results": results, "notes": notes, "tsg_groups": groups,
             "companies": [{k: c.get(k) for k in ("code", "name", "is_parent", "tsg", "foreign")} for c in companies]}
 
 
@@ -170,19 +201,29 @@ def _notes_for_year(y, companies, results, journals, parent, group, tr: Trace) -
     tr.add(f"{P}:net", "繰延税金資産（負債）の純額", tr.get(f"{P}:dta_total") - tr.get(f"{P}:dtl_total"), "{0} − {1}",
            [f"{P}:dta_total", f"{P}:dtl_total"])
 
-    # 連結貸借対照表の表示（会社ごとに相殺）
+    # 連結貸借対照表の表示：納税主体ごとに相殺する
+    #   グループ通算制度の会社：国税部分は通算グループ内で相殺、地方税部分は会社ごと（実務対応報告第42号）
+    #   それ以外の会社：会社ごと。連結仕訳の繰延税金資産・負債は会社コードの会社に含める
     bs_asset, bs_liab = [], []
     jnet: dict[str, list] = {}
     for ln in jl:
         if ln["acct_type"] in ("繰延税金資産", "繰延税金負債"):
             jnet.setdefault(ln["company"] or "連結", []).append(_jid(y, ln))
+    tsg_res = [(c, r) for c, r in res if r["tsg"]]
+    if tsg_res:
+        refs = [f"{r['p']}:net:nat" for _, r in tsg_res]
+        nid = f"{P}:bsnet:通算グループ"
+        tr.add(nid, "通算グループの繰延税金資産（負債）純額（国税部分）", sum(tr.get(x) for x in refs),
+               " ＋ ".join("{%d}" % k for k in range(len(refs))), refs)
+        (bs_asset if tr.get(nid) >= 0 else bs_liab).append((nid, "通算G", "通算グループ（国税）"))
     codes = [c["code"] for c, _ in res] + [k for k in jnet if k not in [c["code"] for c, _ in res]]
     for code in codes:
         r = next((rr for cc, rr in res if cc["code"] == code), None)
-        refs = ([f"{r['p']}:net"] if r else []) + jnet.get(code, [])
+        own = ([f"{r['p']}:net:loc"] if r["tsg"] else [f"{r['p']}:net"]) if r else []
+        refs = own + jnet.get(code, [])
         nid = f"{P}:bsnet:{code}"
-        tr.add(nid, f"{code} の繰延税金資産（負債）純額（連結仕訳を含む）", sum(tr.nodes[x]["value"] for x in refs),
-               " ＋ ".join("{%d}" % k for k in range(len(refs))), refs)
+        tr.add(nid, f"{code} の繰延税金資産（負債）純額" + ("（地方税部分）" if r and r["tsg"] else "") + "（連結仕訳を含む）",
+               sum(tr.nodes[x]["value"] for x in refs), " ＋ ".join("{%d}" % k for k in range(len(refs))), refs)
         (bs_asset if tr.get(nid) >= 0 else bs_liab).append((nid, code, code))
     _cell(tr, f"{P}:bs_dta", "連結貸借対照表の繰延税金資産", bs_asset)
     _cell(tr, f"{P}:bs_dtl", "連結貸借対照表の繰延税金負債", bs_liab, sign=-1)
