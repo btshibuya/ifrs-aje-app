@@ -1,0 +1,28 @@
+<!doctype html>
+<html lang="ja">
+<head>
+  <meta charset="utf-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1">
+  <title>連結税効果注記ツール</title>
+  <link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+  <header class="app-header">
+    <div class="brand"><span class="brand-mark">BT</span>連結税効果注記ツール<small>Business Trust</small></div>
+    <nav id="nav">
+      <a href="#/">ホーム</a>
+      <a href="#/co">会社別の入力</a>
+      <a href="#/journals">連結仕訳</a>
+      <a href="#/notes">連結注記</a>
+      <a href="#/audit">変更履歴</a>
+      <a href="#/settings">設定</a>
+    </nav>
+    <div class="who">入力者 <input id="who" placeholder="名前"></div>
+  </header>
+  <div class="layout">
+    <main id="main"></main>
+    <aside class="panel" id="panel"></aside>
+  </div>
+  <script type="module" src="/static/app.js"></script>
+</body>
+</html>
