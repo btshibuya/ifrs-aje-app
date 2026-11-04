@@ -582,7 +582,8 @@ def compute_cy(code: str, year: str, company: dict, cy: dict, prev_cy: dict | No
     else:
         T["deferred"] = 0.0
         deferred_id = None
-        warnings.append("期首の繰延税金資産・法人税等調整額の計上額がないため、法人税等調整額を0としています")
+        if year != "pp":   # 前々期は期首残高の計算用のため、法人税等調整額は使わない
+            warnings.append("期首の繰延税金資産・法人税等調整額の計上額がないため、法人税等調整額を0としています")
 
     # ---- 9. 税率差異の材料 ----------------------------------------------------
     t_cur_id = f"{p}:rate:current:total"

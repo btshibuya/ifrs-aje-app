@@ -428,3 +428,57 @@ def test_group_netting(calc):
         for code in ("P00", "S01"):
             r = c["results"][code][y]["totals"]
             assert r["net_nat"] + r["net_loc"] == pytest.approx(r["net"])
+
+
+# ---- 第3回：注記の仕上げ -----------------------------------------------------
+def _calc_with(tmp_path, **settings):
+    st = Store(tmp_path)
+    demo.load(st)
+    st.set_kv("group", {**st.group(), **settings})
+    return compute_all(st.state())
+
+
+def test_materiality_merge_keeps_totals(tmp_path):
+    base = _calc_with(tmp_path / "a")
+    c = _calc_with(tmp_path / "b", note_materiality=0.05)
+    for y in ("prior", "cur"):
+        b0, b1 = base["notes"][y]["breakdown"], c["notes"][y]["breakdown"]
+        assert len(b1["dta_rows"]) < len(b0["dta_rows"])
+        assert sum(x["value"] for x in b1["dta_rows"]) == pytest.approx(sum(x["value"] for x in b0["dta_rows"]))
+        assert sum(x["value"] for x in b1["dtl_rows"]) == pytest.approx(sum(x["value"] for x in b0["dtl_rows"]))
+        # 両年度で同じ行になる
+    assert [x["label"] for x in c["notes"]["prior"]["breakdown"]["dta_rows"]] == [x["label"] for x in c["notes"]["cur"]["breakdown"]["dta_rows"]]
+
+
+def test_rounding_adjust_foots(tmp_path):
+    c = _calc_with(tmp_path, rounding_adjust=True)
+    for y in ("prior", "cur"):
+        b, d = c["notes"][y]["breakdown"], c["notes"][y]["display"]
+        assert sum(d[x["id"]]["shown"] for x in b["dta_rows"] + [b["nol"]]) == d[b["dta_sub"]]["shown"]
+        assert d[b["va_nol"]["id"]]["shown"] + d[b["va_temp"]["id"]]["shown"] == d[b["va_sub"]]["shown"]
+        assert sum(d[x["id"]]["shown"] for x in b["dtl_rows"]) == d[b["dtl_total"]]["shown"]
+        assert d[b["dta_sub"]]["shown"] + d[b["va_sub"]]["shown"] == d[b["dta_total"]]["shown"]
+        assert d[b["dta_total"]]["shown"] - d[b["dtl_total"]]["shown"] == d[b["net"]]["shown"]
+
+
+def test_display_floor_float_noise(calc):
+    _, c = calc
+    d = c["notes"]["cur"]["display"]
+    b = c["notes"]["cur"]["breakdown"]
+    cell = next(x for x in b["dta_rows"] if x["label"] == "退職給付に係る負債")
+    assert d[cell["id"]]["shown"] == 133_960   # 425,000,000 × 31.52% ＝ 133,960,000（浮動小数点の誤差で 133,959 にしない）
+
+
+def test_va_change(calc):
+    _, c = calc
+    T = c["trace"]
+    for y, prev in (("cur", "prior"), ("prior", "pp")):
+        vc = c["notes"][y]["va_change"]
+        total = sum(c["results"][k][y]["totals"]["va"] - c["results"][k][prev]["totals"]["va"] for k in c["results"])
+        assert T[vc["total"]]["value"] == pytest.approx(total)
+
+
+def test_pp_has_no_deferred_warning(calc):
+    _, c = calc
+    for k in c["results"]:
+        assert not any("法人税等調整額を0" in w for w in c["results"][k]["pp"]["warnings"])

@@ -62,4 +62,6 @@ def new_group() -> dict:
         "tsg_class": {"pp": None, "prior": None, "cur": None},  # 通算グループの会社区分（国税）
         "journal_columns": None,       # 連結仕訳の列名（None は既定）
         "omit_threshold": 0.05,        # 税率差異の注記を省略できる差（法定実効税率の5%）
+        "note_materiality": 0.0,       # この割合（繰延税金資産小計・負債合計に対する）未満の行を「その他」にまとめる。0はまとめない
+        "rounding_adjust": False,      # True：各行を小計に合わせて端数調整（最も大きい行で調整）
     }

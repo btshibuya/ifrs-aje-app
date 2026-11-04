@@ -55,11 +55,22 @@ def export_xlsx(state: dict, calc: dict) -> bytes:
     wd = wb.active
     wd.title = "明細"
     _head(wd, 1, ["年度", "注記", "行", "会社コード", "会社名", "項目", "税目", "一時差異等（円）", "うち翌期解消額",
-                  "税率（翌期）", "税率（翌々期以降）", "金額（円）", "出典", "計算ノードID"])
+                  "税率（翌期）", "税率（翌々期以降）", "金額（円）", "出典", "計算ノードID", "元の注記項目"])
+    merged = {}
+    for y in YEARS:
+        for key in ("dta_rows", "dtl_rows"):
+            for x in calc["notes"][y]["breakdown"][key]:
+                for m in x.get("merged", []):
+                    merged[("繰延税金資産" if key == "dta_rows" else "繰延税金負債", m)] = "その他"
     r = 2
 
     def put(vals, formula=None):
         nonlocal r
+        vals = list(vals)
+        if (vals[1], vals[2]) in merged:
+            orig = vals[2]
+            vals[2] = merged[(vals[1], orig)]
+            vals += [None] * (14 - len(vals)) + [f"{orig}（重要性によりその他）"]
         for k, v in enumerate(vals, start=1):
             c = wd.cell(row=r, column=k, value=v)
             c.font = FONT
@@ -155,33 +166,67 @@ def export_xlsx(state: dict, calc: dict) -> bytes:
         row += 1
         return row - 1
 
-    dta_items = []
-    for y in YEARS:
-        for x in calc["notes"][y]["breakdown"]["dta_rows"]:
-            if x["label"] not in dta_items:
-                dta_items.append(x["label"])
+    YK = {3: "prior", 4: "cur"}
+    adjust = bool(group.get("rounding_adjust"))
+    disp_map = {y: calc["notes"][y]["display"] for y in YEARS}
+
+    def cell_of(y, key, label):
+        return next((x for x in calc["notes"][y]["breakdown"][key] if x["label"] == label), None)
+
+    def row_formula(key, label, sec):
+        def f(k):
+            y, ycell = YK[k], ("$Z$1" if k == 3 else "$Z$2")
+            x = cell_of(y, key, label)
+            adj = disp_map[y][x["id"]]["adj"] if x else 0
+            base = disp(sumifs(ycell, sec, f"$Z${row}"))
+            return base + (f"{adj:+d}" if adj else "")
+        return f
+
+    def sec_formula(secs, sign_dtl=False):
+        def f(k):
+            ycell = "$Z$1" if k == 3 else "$Z$2"
+            parts = [f'SUMIFS({rng("L")},{rng("A")},{ycell},{rng("B")},"{sc}")' for sc in secs]
+            expr = "+".join(parts) if not sign_dtl else f"{parts[0]}+{parts[1]}-{parts[2]}"
+            return disp(expr)
+        return f
+
+    def rows_of(key):
+        out = []
+        for y in YEARS:
+            for x in calc["notes"][y]["breakdown"][key]:
+                if x["label"] not in out:
+                    out.append(x["label"])
+        return out
+
     first = row
-    for it in dta_items:
-        line("繰延税金資産", it, "繰延税金資産", it)
-    nol_r = line("繰延税金資産", "税務上の繰越欠損金（注）", "繰延税金資産", "税務上の繰越欠損金")
-    sub_r = line("", "繰延税金資産小計", None, None, True, lambda k: f"=SUM({get_column_letter(k)}{first}:{get_column_letter(k)}{nol_r})")
-    va1 = line("", "税務上の繰越欠損金に係る評価性引当額（注）", "評価性引当額", "税務上の繰越欠損金")
-    va2 = line("", "将来減算一時差異等の合計に係る評価性引当額", "評価性引当額", "将来減算一時差異等")
-    vas = line("", "評価性引当額小計", None, None, True, lambda k: f"={get_column_letter(k)}{va1}+{get_column_letter(k)}{va2}")
-    dta_tot = line("", "繰延税金資産合計", None, None, True, lambda k: f"={get_column_letter(k)}{sub_r}+{get_column_letter(k)}{vas}")
-    dtl_items = []
-    for y in YEARS:
-        for x in calc["notes"][y]["breakdown"]["dtl_rows"]:
-            if x["label"] not in dtl_items:
-                dtl_items.append(x["label"])
+    for it in rows_of("dta_rows"):
+        ws.cell(row=row, column=26, value=it)
+        line("繰延税金資産", it, None, None, formula_by_year=row_formula("dta_rows", it, "繰延税金資産"))
+    ws.cell(row=row, column=26, value="税務上の繰越欠損金")
+    nol_r = line("繰延税金資産", "税務上の繰越欠損金（注）", "繰延税金資産", "税務上の繰越欠損金",
+                 formula_by_year=lambda k: disp(sumifs("$Z$1" if k == 3 else "$Z$2", "繰延税金資産", f"$Z${row}"))
+                 + (lambda a: f"{a:+d}" if a else "")(disp_map[YK[k]][calc["notes"][YK[k]]["breakdown"]["nol"]["id"]]["adj"]))
+    L = get_column_letter
+    sub_r = line("", "繰延税金資産小計", None, None, True, sec_formula(["繰延税金資産"]))
+    ws.cell(row=row, column=26, value="税務上の繰越欠損金")
+    va1 = line("", "税務上の繰越欠損金に係る評価性引当額（注）", None, None, formula_by_year=lambda k: disp(sumifs("$Z$1" if k == 3 else "$Z$2", "評価性引当額", f"$Z${row}"))
+               + (lambda a: f"{a:+d}" if a else "")(disp_map[YK[k]][calc["notes"][YK[k]]["breakdown"]["va_nol"]["id"]]["adj"]))
+    ws.cell(row=row, column=26, value="将来減算一時差異等")
+    va2 = line("", "将来減算一時差異等の合計に係る評価性引当額", None, None, formula_by_year=lambda k: disp(sumifs("$Z$1" if k == 3 else "$Z$2", "評価性引当額", f"$Z${row}"))
+               + (lambda a: f"{a:+d}" if a else "")(disp_map[YK[k]][calc["notes"][YK[k]]["breakdown"]["va_temp"]["id"]]["adj"]))
+    vas = line("", "評価性引当額小計", None, None, True, sec_formula(["評価性引当額"]))
+    dta_tot = line("", "繰延税金資産合計", None, None, True,
+                   (lambda k: f"={L(k)}{sub_r}+{L(k)}{vas}") if adjust else sec_formula(["繰延税金資産", "評価性引当額"]))
     f2 = row
-    for it in dtl_items:
-        line("繰延税金負債", it, "繰延税金負債", it)
-    l2 = row - 1
-    dtl_tot = line("", "繰延税金負債合計", None, None, True, lambda k: f"=SUM({get_column_letter(k)}{f2}:{get_column_letter(k)}{l2})" if l2 >= f2 else "=0")
-    line("", "繰延税金資産（負債）の純額", None, None, True, lambda k: f"={get_column_letter(k)}{dta_tot}-{get_column_letter(k)}{dtl_tot}")
+    for it in rows_of("dtl_rows"):
+        ws.cell(row=row, column=26, value=it)
+        line("繰延税金負債", it, None, None, formula_by_year=row_formula("dtl_rows", it, "繰延税金負債"))
+    dtl_tot = line("", "繰延税金負債合計", None, None, True, sec_formula(["繰延税金負債"]))
+    line("", "繰延税金資産（負債）の純額", None, None, True,
+         (lambda k: f"={L(k)}{dta_tot}-{L(k)}{dtl_tot}") if adjust else sec_formula(["繰延税金資産", "評価性引当額", "繰延税金負債"], True))
     row += 1
-    ws.cell(row=row, column=1, value="※ 各行は「明細」シートの SUMIFS。端数処理の都合で合計と内訳の合計が一致しないことがあります。").font = Font(name="Meiryo UI", size=9, color="767676")
+    ws.cell(row=row, column=1, value=("※ 各行は「明細」シートの SUMIFS。" + ("端数調整は数式の末尾の ＋／− の数（単位）です。小計・合計は表示額の積上げです。" if adjust
+                                       else "各金額を単独で端数処理しているため、合計と内訳の合計が一致しないことがあります。"))).font = Font(name="Meiryo UI", size=9, color="767676")
     ws.column_dimensions["A"].width = 14
     ws.column_dimensions["B"].width = 44
     ws.column_dimensions["C"].width = 18

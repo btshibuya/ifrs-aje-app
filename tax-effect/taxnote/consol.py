@@ -85,6 +85,104 @@ def _group_ctx(y: str, companies: list[dict], state: dict, group: dict, tr: Trac
     return out
 
 
+def _sign_of(b: dict, tr: Trace) -> int:
+    v = tr.nodes[b["node"]]["value"]
+    return -1 if v and abs(b["value"] + v) < abs(b["value"] - v) else 1
+
+
+def _merge_small_rows(notes: dict, group: dict, tr: Trace) -> None:
+    """重要性の基準（繰延税金資産小計・繰延税金負債合計に対する割合）未満の行を「その他」にまとめる。
+    両年度とも基準未満の行だけをまとめる（年度で行がずれないように）"""
+    th = float(group.get("note_materiality") or 0)
+    if th <= 0:
+        return
+    for key, total_key, prefix in (("dta_rows", "dta_sub", "dta"), ("dtl_rows", "dtl_total", "dtl")):
+        small = None
+        for y in YEARS:
+            b = notes[y]["breakdown"]
+            tot = abs(tr.get(b[total_key])) or 1
+            s = {x["label"] for x in b[key] if x["label"] != "その他" and abs(x["value"]) < th * tot}
+            small = s if small is None else small & s
+        if not small:
+            continue
+        for y in YEARS:
+            b = notes[y]["breakdown"]
+            P = f"C:{y}"
+            keep = [x for x in b[key] if x["label"] not in small and x["label"] != "その他"]
+            merge = [x for x in b[key] if x["label"] in small or x["label"] == "その他"]
+            contribs = [(bb["node"], bb["company"], f"{x['label']}：{bb['label']}", _sign_of(bb, tr)) for x in merge for bb in x["by"]]
+            cell = _cell(tr, f"{P}:{prefix}:その他（集約）", "その他", contribs)
+            cell["merged"] = sorted(small)
+            tr.nodes[cell["id"]]["note"] = (f"重要性の基準（{'繰延税金資産小計' if prefix == 'dta' else '繰延税金負債合計'}の {th * 100:g}%）"
+                                            f"未満の項目をまとめた：" + "、".join(sorted(small)))
+            b[key] = keep + [cell]
+            # 小計・合計のノードも、表示する行を参照するように付け替える（値は変わらない）
+            if prefix == "dta":
+                ids = [x["id"] for x in b[key]] + [b["nol"]["id"]]
+            else:
+                ids = [x["id"] for x in b[key]]
+            old = tr.get(b[total_key])
+            tr.sum(b[total_key], tr.nodes[b[total_key]]["label"], ids)
+            assert abs(tr.get(b[total_key]) - old) < 1e-6
+
+
+def _display(b: dict, group: dict, tr: Trace) -> dict:
+    """注記の表示額（単位・端数処理）。rounding_adjust のときは各行を小計・合計に合わせて最も大きい行で調整する"""
+    unit = 1_000_000 if group.get("unit") == "million" else 1000
+
+    def r(v: float) -> int:
+        x = round(v, 6) / unit
+        if group.get("rounding", "floor") == "round":
+            return int(round(x))
+        return int(x) if x >= 0 else -int(-x)
+
+    out: dict = {}
+    blocks = [(b["dta_rows"] + [b["nol"]], b["dta_sub"]), ([b["va_nol"], b["va_temp"]], b["va_sub"]), (b["dtl_rows"], b["dtl_total"])]
+    adjust = bool(group.get("rounding_adjust"))
+    for rows, tot in blocks:
+        for x in rows:
+            out[x["id"]] = {"shown": r(x["value"]), "adj": 0}
+        out[tot] = {"shown": r(tr.get(tot)), "adj": 0}
+        if adjust and rows:
+            diff = out[tot]["shown"] - sum(out[x["id"]]["shown"] for x in rows)
+            if diff:
+                big = max(rows, key=lambda x: abs(x["value"]))
+                out[big["id"]]["shown"] += diff
+                out[big["id"]]["adj"] = diff
+    if adjust:
+        out[b["dta_total"]] = {"shown": out[b["dta_sub"]]["shown"] + out[b["va_sub"]]["shown"], "adj": 0, "sum": True}
+        out[b["net"]] = {"shown": out[b["dta_total"]]["shown"] - out[b["dtl_total"]]["shown"], "adj": 0, "sum": True}
+    else:
+        out[b["dta_total"]] = {"shown": r(tr.get(b["dta_total"])), "adj": 0}
+        out[b["net"]] = {"shown": r(tr.get(b["net"])), "adj": 0}
+    for k in ("bs_dta", "bs_dtl"):
+        out[b[k]] = {"shown": r(tr.get(b[k])), "adj": 0}
+    return out
+
+
+def _va_change(y: str, companies: list[dict], results: dict, journals: list[dict], tr: Trace) -> dict:
+    """評価性引当額の変動（前年度末との差）を会社別・種類別に出す（「主な内容」の文案用）"""
+    prev = {"cur": "prior", "prior": "pp"}[y]
+    rows = []
+    for c in companies:
+        r, rp = results[c["code"]].get(y), results[c["code"]].get(prev)
+        if not r:
+            continue
+        for kind, label in (("va_nol", "税務上の繰越欠損金"), ("va_temp", "将来減算一時差異等")):
+            nid = f"C:{y}:vachg:{c['code']}:{kind}"
+            refs = [f"{r['p']}:{kind}"] + ([f"{rp['p']}:{kind}"] if rp else [])
+            val = tr.get(refs[0]) - (tr.get(refs[1]) if rp else 0)
+            tr.add(nid, f"{c['code']} {label}に係る評価性引当額の増減", val, "{0} − {1}" if rp else "{0}（前年度のデータなし）", refs)
+            rows.append({"id": nid, "company": c["code"], "name": c["name"], "kind": label, "value": val, "has_prev": bool(rp)})
+    jv = [f"J:{y}:{ln['row']}" for ln in journals if ln["year"] == y and ln["note_item"] == "評価性引当額"]
+    total_refs = [x["id"] for x in rows]
+    tid = f"C:{y}:vachg"
+    tr.sum(tid, "評価性引当額の増減（各社の合計）", total_refs,
+           note="連結仕訳の評価性引当額は含まない" if jv else None)
+    rows.sort(key=lambda x: -abs(x["value"]))
+    return {"total": tid, "rows": rows}
+
+
 def _jid(year: str, ln: dict) -> str:
     return f"J:{year}:{ln['row']}"
 
@@ -120,6 +218,10 @@ def compute_all(state: dict) -> dict:
                  {"type": "journal", "file": ln.get("file"), "row": ln["row"], "sheet": ln.get("sheet"),
                   "text": f"借方 {ln['debit']:,.0f}／貸方 {ln['credit']:,.0f}　{ln.get('memo') or ''}"})
     notes = {y: _notes_for_year(y, companies, results, journals, parent, group, tr) for y in YEARS}
+    _merge_small_rows(notes, group, tr)
+    for y in YEARS:
+        notes[y]["display"] = _display(notes[y]["breakdown"], group, tr)
+        notes[y]["va_change"] = _va_change(y, companies, results, journals, tr)
     groups = {y: ctx[y].get("_group") for y in CHAIN if ctx[y].get("_group")}
     return {"trace": tr.nodes, "results": results, "notes": notes, "tsg_groups": groups,
             "companies": [{k: c.get(k) for k in ("code", "name", "is_parent", "tsg", "foreign")} for c in companies]}

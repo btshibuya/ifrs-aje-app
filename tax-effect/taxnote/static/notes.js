@@ -1,7 +1,7 @@
 // 連結注記（内訳・繰越期限別・税率差異・税率変更・実効税率）と、会社別・項目別のドリルダウン
-import { S, h, V, VC, node, unitVal, unitLabel, pct, yen, seg, companyName } from './util.js'
+import { S, h, V, VC, node, unitVal, unitLabel, pct, yen, seg, companyName, toast } from './util.js'
 
-const N = { mode: 'note', pivotYear: 'cur' }
+const N = { mode: 'note', pivotYear: 'cur', diff: false }
 const fmtP = (v) => (v < 0 ? '△' : '') + Math.abs(v).toFixed(2) + '%'
 
 // 会社別に分けた値を、検証パネルで開けるノードとして登録する
@@ -21,29 +21,70 @@ function subNode(cell, code) {
 function breakdownTable() {
   const notes = S.calc.notes
   const ys = ['prior', 'cur']
+  const showDiff = N.diff
   const labelsOf = (key) => {
     const out = []
     for (const y of ys) for (const r of notes[y].breakdown[key]) if (!out.includes(r.label)) out.push(r.label)
     return out
   }
+  // 表示額は計算側（consol._display）で決めた値を使う（Excel出力と同じ。端数調整も同じ）
+  const shown = (y, id) => notes[y].display[id]?.shown
+  const fmt = (v) => (v === undefined || v === null ? '－' : yen(v))
+  const cellTd = (y, id, merged) => {
+    const d = notes[y].display[id]
+    const td = VC(id, fmt(d?.shown))
+    if (d?.adj) { td.append(h('sup', { class: 'red', title: `端数調整 ${d.adj > 0 ? '+' : ''}${d.adj}（合計に合わせるため、この行で調整）` }, '※')) }
+    if (merged?.length) td.title = `「その他」にまとめた項目：${merged.join('、')}`
+    return td
+  }
+  const diffTd = (a, b) => showDiff ? h('td', { class: 'num small' + ((b ?? 0) - (a ?? 0) < 0 ? ' red' : '') }, a === undefined && b === undefined ? '' : yen((b ?? 0) - (a ?? 0))) : null
+  const rowOf = (label, cells, cls, indent = true) => h('tr', { class: cls || '' }, h('td', { class: indent ? 'indent' : '' }, label, cells.cur?.merged?.length || cells.prior?.merged?.length ? h('span', { class: 'small muted' }, '（集約）') : null),
+    ys.map((y) => cells[y] ? cellTd(y, cells[y].id, cells[y].merged) : h('td', { class: 'num' }, '－')), diffTd(cells.prior ? shown('prior', cells.prior.id) : undefined, cells.cur ? shown('cur', cells.cur.id) : undefined))
+  const idRow = (label, key, cls) => rowOf(label, Object.fromEntries(ys.map((y) => [y, { id: notes[y].breakdown[key] }])), cls, false)
   const cellOf = (y, key, label) => notes[y].breakdown[key].find((r) => r.label === label)
-  const rowCells = (cells) => ys.map((y) => (cells[y] ? VC(cells[y].id, unitVal(cells[y].value)) : h('td', { class: 'num' }, '－')))
-  const idRow = (label, key, cls) => h('tr', { class: cls || '' }, h('td', null, label), ys.map((y) => { const id = notes[y].breakdown[key]; const id2 = typeof id === 'string' ? id : id.id; return VC(id2, unitVal(node(id2)?.value || 0)) }))
   const body = []
-  body.push(h('tr', { class: 'sec' }, h('th', { colspan: 3 }, '繰延税金資産')))
-  for (const l of labelsOf('dta_rows')) body.push(h('tr', null, h('td', { class: 'indent' }, l), rowCells(Object.fromEntries(ys.map((y) => [y, cellOf(y, 'dta_rows', l)])))))
-  body.push(h('tr', null, h('td', { class: 'indent' }, '税務上の繰越欠損金（注）'), rowCells(Object.fromEntries(ys.map((y) => [y, notes[y].breakdown.nol])))))
+  const span = showDiff ? 4 : 3
+  body.push(h('tr', { class: 'sec' }, h('th', { colspan: span }, '繰延税金資産')))
+  for (const l of labelsOf('dta_rows')) body.push(rowOf(l, Object.fromEntries(ys.map((y) => [y, cellOf(y, 'dta_rows', l)]))))
+  body.push(rowOf('税務上の繰越欠損金（注）', Object.fromEntries(ys.map((y) => [y, notes[y].breakdown.nol]))))
   body.push(idRow('繰延税金資産小計', 'dta_sub', 'total'))
-  body.push(h('tr', null, h('td', { class: 'indent' }, '税務上の繰越欠損金に係る評価性引当額（注）'), rowCells(Object.fromEntries(ys.map((y) => [y, notes[y].breakdown.va_nol])))))
-  body.push(h('tr', null, h('td', { class: 'indent' }, '将来減算一時差異等の合計に係る評価性引当額'), rowCells(Object.fromEntries(ys.map((y) => [y, notes[y].breakdown.va_temp])))))
+  body.push(rowOf('税務上の繰越欠損金に係る評価性引当額（注）', Object.fromEntries(ys.map((y) => [y, notes[y].breakdown.va_nol]))))
+  body.push(rowOf('将来減算一時差異等の合計に係る評価性引当額', Object.fromEntries(ys.map((y) => [y, notes[y].breakdown.va_temp]))))
   body.push(idRow('評価性引当額小計', 'va_sub', 'total'))
   body.push(idRow('繰延税金資産合計', 'dta_total', 'total'))
-  body.push(h('tr', { class: 'sec' }, h('th', { colspan: 3 }, '繰延税金負債')))
-  for (const l of labelsOf('dtl_rows')) body.push(h('tr', null, h('td', { class: 'indent' }, l), rowCells(Object.fromEntries(ys.map((y) => [y, cellOf(y, 'dtl_rows', l)])))))
+  body.push(h('tr', { class: 'sec' }, h('th', { colspan: span }, '繰延税金負債')))
+  for (const l of labelsOf('dtl_rows')) body.push(rowOf(l, Object.fromEntries(ys.map((y) => [y, cellOf(y, 'dtl_rows', l)]))))
   body.push(idRow('繰延税金負債合計', 'dtl_total', 'total'))
   body.push(idRow('繰延税金資産（負債）の純額', 'net', 'total'))
-  return h('table', { class: 'tbl note-tbl' }, h('thead', null, h('tr', null, h('th', null, ''), ys.map((y) => h('th', null, S.state.group.labels[y], h('br'), `（${S.state.group.period_names[y]}）`)))), h('tbody', null, body),
-    h('tfoot', null, h('tr', { class: 'sec' }, h('th', { colspan: 3 }, '（参考）連結貸借対照表の計上額（会社ごとに相殺）')), idRow('繰延税金資産', 'bs_dta'), idRow('繰延税金負債', 'bs_dtl')))
+  const anyAdj = ys.some((y) => Object.values(notes[y].display).some((d) => d.adj))
+  return h('div', null, h('table', { class: 'tbl note-tbl', id: 'tbl-breakdown' }, h('thead', null, h('tr', null, h('th', null, ''), ys.map((y) => h('th', null, S.state.group.labels[y], h('br'), `（${S.state.group.period_names[y]}）`)), showDiff ? h('th', null, '増減') : null)), h('tbody', null, body),
+    h('tfoot', null, h('tr', { class: 'sec' }, h('th', { colspan: span }, '（参考）連結貸借対照表の計上額（国税は通算グループ、それ以外は会社ごとに相殺）')), idRow('繰延税金資産', 'bs_dta'), idRow('繰延税金負債', 'bs_dtl'))),
+    anyAdj ? h('div', { class: 'small sub' }, '※ 端数調整した行（合計に合わせるため、内訳の最も大きい行で調整。押すと調整前の計算を確認できます）') : null)
+}
+
+function vaChange() {
+  return ['cur', 'prior'].map((y) => {
+    const vc = S.calc.notes[y].va_change
+    const tot = node(vc.total)
+    const top = vc.rows.filter((r) => Math.abs(r.value) >= 1).slice(0, 2)
+    const u = unitLabel()
+    const dir = (v) => (v >= 0 ? '増加' : '減少')
+    return h('div', { class: 'card' }, h('h3', null, `${S.state.group.labels[y]}（${S.state.group.period_names[y]}）`),
+      !vc.rows.some((r) => r.has_prev) ? h('div', { class: 'muted small' }, '前年度のデータがないため作れません') :
+        h('p', { style: 'line-height:1.9' }, '評価性引当額が ', V(vc.total, unitVal(Math.abs(tot.value))), ` ${u}${dir(tot.value)}しております。`,
+          top.length ? ['この' + dir(tot.value) + 'の主な内容は、', top.map((r, i) => [i ? '、' : '', `${r.name}において${r.kind}に係る評価性引当額が `, V(r.id, unitVal(Math.abs(r.value))), ` ${u}${dir(r.value)}したこと`]), 'によるものであります。'] : ''),
+      h('details', null, h('summary', { class: 'small' }, '会社別・種類別の増減（文案の根拠）'),
+        h('table', { class: 'tbl', style: 'max-width:760px' }, h('thead', null, h('tr', null, ['会社', '種類', `増減（${u}）`].map((x) => h('th', null, x)))),
+          h('tbody', null, vc.rows.map((r) => h('tr', null, h('td', null, `${r.company} ${r.name}`), h('td', null, r.kind), VC(r.id, unitVal(r.value))))))),
+      h('div', { class: 'small muted' }, '※ 文案です。増減の理由（業績の悪化・回収可能性の見直しなど）を加えてください。'))
+  })
+}
+
+function copyTable(id) {
+  const t = document.getElementById(id)
+  if (!t) return
+  const tsv = [...t.querySelectorAll('tr')].map((tr) => [...tr.children].map((c) => c.innerText.replace(/[※\n]/g, '').trim()).join('\t')).join('\n')
+  navigator.clipboard?.writeText(tsv).then(() => toast('表をコピーしました（Excel・Wordに貼り付けできます）'), () => toast('コピーできませんでした'))
 }
 
 function pivotTable(y) {
@@ -95,7 +136,7 @@ function recTable() {
     if (rec?.omit_allowed) tags.push(h('div', { class: 'badge ok', title: '差異が法定実効税率の5%以下' }, '注記を省略できる差'))
     return h('th', null, S.state.group.labels[y], tags)
   }
-  return h('table', { class: 'tbl note-tbl' }, h('thead', null, h('tr', null, h('th', null, ''), ys.map(head))),
+  return h('table', { class: 'tbl note-tbl', id: 'tbl-rec' }, h('thead', null, h('tr', null, h('th', null, ''), ys.map(head))),
     h('tbody', null,
       h('tr', null, h('td', null, '法定実効税率'), ys.map((y) => n[y].rec ? VC(n[y].rec.base_id, fmtP(n[y].rec.base_pct)) : h('td'))),
       h('tr', { class: 'sec' }, h('th', { colspan: 3 }, '（調整）')),
@@ -152,12 +193,17 @@ export function notesPage(main) {
     h('h2', null, '1. 繰延税金資産及び繰延税金負債の発生の主な原因別の内訳'),
     h('div', { class: 'row', style: 'margin-bottom:8px' }, seg([['note', '注記の形'], ['pivot', '会社別に展開']], N.mode, (m) => { N.mode = m; render() }),
       N.mode === 'pivot' ? seg([['cur', '当期'], ['prior', '前期']], N.pivotYear, (y) => { N.pivotYear = y; render() }) : null,
+      N.mode === 'note' ? h('label', { class: 'small' }, h('input', { type: 'checkbox', checked: N.diff, onchange: (e) => { N.diff = e.target.checked; render() } }), ' 増減の列') : null,
+      N.mode === 'note' ? h('button', { class: 'btn btn-sm', onclick: () => copyTable('tbl-breakdown') }, '表をコピー') : null,
       h('span', { class: 'small muted' }, `（単位：${unitLabel()}）`)),
     N.mode === 'note' ? breakdownTable() : pivotTable(N.pivotYear),
+    h('h2', null, '（参考）評価性引当額の変動の主な内容（文案）'),
+    h('div', { class: 'stack' }, vaChange()),
     h('h2', null, '（注）税務上の繰越欠損金及びその繰延税金資産の繰越期限別の金額'),
     h('div', { class: 'small muted' }, `（単位：${unitLabel()}）`),
     h('div', { class: 'stack' }, expiryTable('prior'), expiryTable('cur')),
     h('h2', null, '2. 法定実効税率と税効果会計適用後の法人税等の負担率との間に重要な差異があるときの、当該差異の原因となった主要な項目別の内訳'),
+    h('div', { class: 'row', style: 'margin-bottom:6px' }, h('button', { class: 'btn btn-sm', onclick: () => copyTable('tbl-rec') }, '表をコピー')),
     recTable(),
     h('h2', null, '3. 法人税等の税率の変更による繰延税金資産及び繰延税金負債の金額の修正'),
     h('div', { class: 'stack' }, rateChange()),

@@ -1,12 +1,25 @@
 // 画面の切替え（#/...）と、ホーム・連結仕訳・設定・変更履歴の画面
 import { S, h, api, yen, unitVal, loadState, loadCalc, toast, V, VC, node, yearLabel } from './util.js'
 import './panel.js'
-import { companyPage, invalidateCompany } from './company.js'
+import { companyPage, invalidateCompany, hasUnsaved, warnTab } from './company.js'
+import { highlight } from './panel.js'
 import { notesPage } from './notes.js'
 
 const main = document.getElementById('main')
 
+let lastHash = location.hash
 async function route() {
+  if (hasUnsaved() && !location.hash.startsWith('#/co/' + (lastHash.split('/')[2] || '_'))) {
+    if (!confirm('保存していない変更があります。破棄して移動しますか？（会社別の入力の「保存して再計算」で保存できます）')) { history.replaceState(null, '', lastHash); return }
+    invalidateCompany()
+  }
+  lastHash = location.hash
+  await routeInner()
+  // 検証パネルを開いているときは、描き直した画面でも参照箇所をハイライトする
+  const cur = S.panelStack[S.panelStack.length - 1]
+  if (cur && document.getElementById('panel').classList.contains('open')) highlight(cur, false)
+}
+async function routeInner() {
   const [path, query] = location.hash.replace(/^#/, '').split('?')
   const parts = path.split('/').filter(Boolean)
   const q = new URLSearchParams(query || '')
@@ -18,6 +31,7 @@ async function route() {
     if (parts[0] === 'journals') return journalsPage()
     if (parts[0] === 'settings') return settingsPage()
     if (parts[0] === 'audit') return auditPage()
+    if (parts[0] === 'checks') return checksPage()
     main.replaceChildren(h('div', null, 'ページが見つかりません'))
   } catch (e) {
     console.error(e)
@@ -56,7 +70,7 @@ function homePage() {
       h('div', { class: 'k' }, h('span', null, '会社'), h('b', null, `${cos.length}社`)),
       h('div', { class: 'k' }, h('span', null, '取り込んだ申告書'), h('b', null, `${st.docs.filter((d) => d.kind === 'return').length}件`)),
       h('div', { class: 'k' }, h('span', null, '連結仕訳'), h('b', null, `${st.journal.count}行`)),
-      h('div', { class: 'k' }, h('span', null, '確認事項'), h('b', { class: warnCount ? 'red' : '' }, `${warnCount}件`))),
+      h('a', { class: 'k', href: '#/checks', style: 'text-decoration:none' }, h('span', null, '確認事項（押すと一覧）'), h('b', { class: warnCount ? 'red' : '' }, `${allWarnings().length}件`))),
     h('h2', null, '作業の流れ'),
     h('ol', { class: 'small', style: 'line-height:1.9' },
       h('li', null, h('a', { href: '#/settings' }, '設定'), '：グループ名・注記の単位・親会社・グループ通算の会社を決める'),
@@ -72,6 +86,34 @@ function homePage() {
         h('td', null, h('a', { class: 'btn btn-sm', href: `#/co/${c.code}/result` }, '計算結果')))))) :
       h('div', { class: 'alert alert-info' }, '会社がありません。「デモデータを入れる」で試すか、設定で会社を追加してください。'),
   )
+}
+
+// ---- 確認事項 ----------------------------------------------------------------
+function allWarnings() {
+  const out = []
+  const res = S.calc?.results || {}
+  for (const c of S.state.companies) {
+    for (const y of ['cur', 'prior', 'pp']) {
+      for (const w of res[c.code]?.[y]?.warnings || []) out.push({ code: c.code, name: c.name, y, text: w, tab: warnTab(w) })
+    }
+  }
+  for (const y of ['cur', 'prior']) {
+    for (const w of S.calc?.notes?.[y]?.warnings || []) if (w.company === '連結') out.push({ code: '連結', name: '', y, text: w.text, tab: null })
+  }
+  return out
+}
+function checksPage() {
+  const ws = allWarnings()
+  const yl = { cur: '当期', prior: '前期', pp: '前々期' }
+  const tabName = { pdf: '申告書', rates: '税率', temp: '一時差異', nol: '繰越欠損金', pl: '損益', recover: '回収可能性', result: '計算結果' }
+  main.replaceChildren(
+    h('div', { class: 'page-head' }, h('h1', null, `確認事項（${ws.length}件）`)),
+    h('div', { class: 'small sub', style: 'margin-bottom:8px' }, '計算のたびに自動で点検した結果です。行を押すと、該当の会社・年度・画面を開きます。'),
+    ws.length ? h('table', { class: 'tbl' }, h('thead', null, h('tr', null, ['会社', '年度', '画面', '内容'].map((t) => h('th', null, t)))),
+      h('tbody', null, ws.map((w) => h('tr', { class: 'vcell', onclick: () => { location.hash = w.code === '連結' ? '#/notes' : `#/co/${w.code}/${w.tab}?y=${w.y}` } },
+        h('td', { class: 'nowrap' }, w.code === '連結' ? '連結' : `${w.code} ${w.name}`), h('td', { class: 'nowrap' }, yl[w.y]),
+        h('td', { class: 'nowrap' }, w.code === '連結' ? '連結注記' : tabName[w.tab] || ''), h('td', null, w.text))))) :
+      h('div', { class: 'alert alert-ok' }, '確認事項はありません'))
 }
 
 // ---- 連結仕訳 ----------------------------------------------------------------
@@ -139,10 +181,12 @@ function settingsPage() {
           f('注記の単位', h('select', { onchange: (e) => { g.unit = e.target.value } }, [['thousand', '千円'], ['million', '百万円']].map(([v, l]) => h('option', { value: v, selected: g.unit === v }, l)))),
           f('端数処理', h('select', { onchange: (e) => { g.rounding = e.target.value } }, [['floor', '切捨て'], ['round', '四捨五入']].map(([v, l]) => h('option', { value: v, selected: g.rounding === v }, l)))),
           f('法定実効税率の端数', h('label', null, h('input', { type: 'checkbox', checked: g.round_etr, onchange: (e) => { g.round_etr = e.target.checked } }), ' 0.01%単位に四捨五入する')),
+          f('注記の端数調整', h('label', null, h('input', { type: 'checkbox', checked: !!g.rounding_adjust, onchange: (e) => { g.rounding_adjust = e.target.checked } }), ' 内訳を小計に合わせる（最も大きい行で調整）')),
+          f('「その他」にまとめる基準', h('div', { class: 'row' }, h('input', { type: 'number', step: '0.5', min: '0', style: 'width:90px', value: (g.note_materiality || 0) * 100, onchange: (e) => { g.note_materiality = Number(e.target.value || 0) / 100 } }), h('span', { class: 'small muted' }, '%（両年度とも、繰延税金資産小計・負債合計に対してこの割合未満の行。0はまとめない）'))),
           f('通算グループの会社区分（国税・当期）', h('select', { onchange: (e) => { g.tsg_class = { ...g.tsg_class, cur: e.target.value ? Number(e.target.value) : null } } }, h('option', { value: '' }, '未設定'), [1, 2, 3, 4, 5].map((k) => h('option', { value: k, selected: g.tsg_class?.cur === k }, `分類${k}`)))),
           f('通算グループの会社区分（国税・前々期）', h('select', { onchange: (e) => { g.tsg_class = { ...g.tsg_class, pp: e.target.value ? Number(e.target.value) : null } } }, h('option', { value: '' }, '未設定'), [1, 2, 3, 4, 5].map((k) => h('option', { value: k, selected: g.tsg_class?.pp === k }, `分類${k}`)))),
           f('通算グループの会社区分（国税・前期）', h('select', { onchange: (e) => { g.tsg_class = { ...g.tsg_class, prior: e.target.value ? Number(e.target.value) : null } } }, h('option', { value: '' }, '未設定'), [1, 2, 3, 4, 5].map((k) => h('option', { value: k, selected: g.tsg_class?.prior === k }, `分類${k}`))))),
-        h('div', { style: 'margin-top:10px' }, h('button', { class: 'btn btn-primary', onclick: async () => { await api.put('/api/group', g); await loadState(); await loadCalc(); toast('保存しました') } }, '保存'))),
+        h('div', { style: 'margin-top:10px' }, h('button', { class: 'btn btn-primary', onclick: async () => { await api.put('/api/group', g); invalidateCompany(); await loadState(); await loadCalc(); toast('保存して再計算しました') } }, '保存して再計算'))),
       h('div', { class: 'card' }, h('h2', null, '連結仕訳の列名（レイアウトが決まったら変更）'),
         h('div', { class: 'form-grid' }, Object.entries(meta.journal_columns).map(([k, v]) => f(v, h('input', { type: 'text', value: (g.journal_columns || {})[k] || v, onchange: (e) => { g.journal_columns = { ...(g.journal_columns || {}), [k]: e.target.value } } })))),
         h('div', { style: 'margin-top:10px' }, h('button', { class: 'btn btn-primary', onclick: async () => { await api.put('/api/group', g); await loadState(); toast('保存しました（次の取込みから使います）') } }, '保存')))),

@@ -16,7 +16,7 @@ function coOf(id) {
   return id.split(':')[0]
 }
 
-export function highlight(id) {
+export function highlight(id, scroll = true) {
   document.querySelectorAll('.hl, .hl-main').forEach((e) => e.classList.remove('hl', 'hl-main'))
   if (!id) return
   const n = node(id)
@@ -27,7 +27,7 @@ export function highlight(id) {
     else if (refs.has(k)) e.classList.add('hl')
   })
   const first = document.querySelector('.hl-main')
-  if (first) first.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
+  if (first && scroll) first.scrollIntoView({ block: 'nearest', behavior: 'smooth' })
 }
 
 function formulaEl(n) {
@@ -167,4 +167,10 @@ export async function openPdf(src, assign) {
 }
 
 window.openNode = openNode
+// Esc で検証パネルを閉じる（モーダルが開いているときはモーダルを先に閉じる）
+document.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape' || document.querySelector('.modal-bg')) return
+  const p = panel()
+  if (p.classList.contains('open')) { p.classList.remove('open'); S.panelStack = []; highlight(null) }
+})
 window.openPdf = openPdf

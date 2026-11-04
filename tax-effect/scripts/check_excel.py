@@ -19,10 +19,12 @@ from taxnote.excel_export import export_xlsx  # noqa: E402
 from taxnote.store import Store  # noqa: E402
 
 
-def main() -> int:
+def main(settings: dict | None = None) -> int:
     tmp = Path(tempfile.mkdtemp())
     st = Store(tmp / "data")
     demo.load(st)
+    if settings:
+        st.set_kv("group", {**st.group(), **settings})
     state = st.state()
     calc = compute_all(state)
     src = tmp / "注記.xlsx"
@@ -36,27 +38,26 @@ def main() -> int:
     for row in wb["実効税率"].iter_rows(min_row=2, values_only=True):
         if row[0] and row[15] != "一致":
             errors.append(f"実効税率 {row[0]} {row[2]} {row[3]}：数式 {row[13]} ≠ アプリ {row[14]}")
-    # 2) 注記の内訳：Excel の SUMIFS と端数処理の結果がアプリの画面（千円・切捨て）と一致
     T = calc["trace"]
+    # 2) 注記の内訳：Excel の数式（SUMIFS・端数処理・端数調整）の結果が、アプリの表示額と一致
     ws = wb["注記_内訳"]
-    labels = {r[1]: r for r in ws.iter_rows(min_row=4, values_only=True) if r[1]}
-    unit = 1000
-
-    def floor(v):
-        x = round(v, 6) / unit
-        return int(x) if x >= 0 else -int(-x)
-
+    labels = {}
+    for r in ws.iter_rows(min_row=4, values_only=True):
+        if r[1]:
+            labels[(r[0] or "", r[1])] = r
     for y, col in (("prior", 2), ("cur", 3)):
         b = calc["notes"][y]["breakdown"]
-        for cell in b["dta_rows"] + b["dtl_rows"]:
-            got = labels.get(cell["label"], [None] * 4)[col]
-            if got is not None and got != floor(cell["value"]):
-                errors.append(f"内訳 {y} {cell['label']}：Excel {got} ≠ アプリ {floor(cell['value'])}")
-        for key, label in (("nol", "税務上の繰越欠損金（注）"), ("va_nol", "税務上の繰越欠損金に係る評価性引当額（注）"),
-                           ("va_temp", "将来減算一時差異等の合計に係る評価性引当額")):
-            got = labels[label][col]
-            if got != floor(b[key]["value"]):
-                errors.append(f"内訳 {y} {label}：Excel {got} ≠ アプリ {floor(b[key]['value'])}")
+        disp = calc["notes"][y]["display"]
+        pairs = [(("繰延税金資産", x["label"]), x["id"]) for x in b["dta_rows"]] + [(("繰延税金負債", x["label"]), x["id"]) for x in b["dtl_rows"]]
+        pairs += [(("繰延税金資産", "税務上の繰越欠損金（注）"), b["nol"]["id"]), (("", "税務上の繰越欠損金に係る評価性引当額（注）"), b["va_nol"]["id"]),
+                  (("", "将来減算一時差異等の合計に係る評価性引当額"), b["va_temp"]["id"]), (("", "繰延税金資産小計"), b["dta_sub"]),
+                  (("", "評価性引当額小計"), b["va_sub"]), (("", "繰延税金資産合計"), b["dta_total"]), (("", "繰延税金負債合計"), b["dtl_total"]),
+                  (("", "繰延税金資産（負債）の純額"), b["net"])]
+        for label, nid in pairs:
+            got = labels.get(label, [None] * 4)[col]
+            want = disp[nid]["shown"]
+            if got != want:
+                errors.append(f"内訳 {y} {label}：Excel {got} ≠ アプリ {want}")
     # 3) 税率差異：Excel の合計と法人税等合計の照合
     for row in wb["注記_税率差異"].iter_rows(min_row=4, values_only=True):
         if row[0] == "（確認）法人税等合計":
@@ -79,4 +80,8 @@ def main() -> int:
 
 
 if __name__ == "__main__":
-    raise SystemExit(main())
+    # 既定の設定と、重要性でまとめる・端数調整・百万円の設定の両方で確かめる
+    rc = main()
+    rc |= main({"note_materiality": 0.05, "rounding_adjust": True})
+    rc |= main({"unit": "million", "rounding_adjust": True})
+    raise SystemExit(rc)

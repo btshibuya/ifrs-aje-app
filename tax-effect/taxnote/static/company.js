@@ -1,6 +1,6 @@
 // 会社別の入力画面（申告書の取込み・税率・一時差異・欠損金・損益・会社区分・回収可能性・計算結果）
 import { S, h, api, yen, pct, V, VC, node, srcBadge, seg, toast, parseNum, loadCalc, loadState, yearLabel, modal } from './util.js'
-import { openPdf } from './panel.js'
+import { openPdf, highlight } from './panel.js'
 
 const CO = { code: null, data: {}, dirty: {}, tab: 'pdf', year: 'cur', ext: null }
 const TABS = [
@@ -79,6 +79,43 @@ async function save() {
 }
 
 export function invalidateCompany() { CO.code = null; CO.dirty = {} }
+export const hasUnsaved = () => Object.values(CO.dirty).some(Boolean)
+window.addEventListener('beforeunload', (e) => { if (hasUnsaved()) { e.preventDefault(); e.returnValue = '' } })
+
+// 確認事項の文言から、対応するタブを決める（確認事項の一覧・タブの状態に使う）
+export function warnTab(text) {
+  if (/法人税等調整額/.test(text)) return 'pl'
+  if (/期首|期末④|解消スケジュール|一時差異/.test(text)) return 'temp'
+  if (/欠損金/.test(text) && !/見積額/.test(text)) return 'nol'
+  if (/地方税マスタ|税率/.test(text)) return 'rates'
+  if (/見積額|分類/.test(text)) return 'recover'
+  return 'result'
+}
+
+// タブの状態：✓ 入力済み／! 確認事項あり／・ 未入力
+function tabStatus(tab, y) {
+  const cy = CO.data[y]
+  const r = R(y)
+  const co = company()
+  const warns = (r?.warnings || []).filter((w) => warnTab(w) === tab)
+  const mk = (ok, title) => warns.length ? { icon: '!', cls: 'warn', title: warns.join('\n') } : ok ? { icon: '✓', cls: 'ok', title } : { icon: '・', cls: 'todo', title }
+  if (!cy) return { icon: '', cls: '', title: '' }
+  switch (tab) {
+    case 'pdf': return co.foreign ? { icon: '－', cls: 'todo', title: '在外子会社（申告書なし）' } : mk(cy.status?.pdf, cy.status?.pdf ? '申告書を取り込みました' : '申告書が未取込みです')
+    case 'rates': return mk(cy.profile?.mode === 'auto' || Object.values(cy.rates?.far || {}).some((v) => Number(v)), '税率')
+    case 'temp': return mk((cy.temp || []).length && !(cy.temp || []).some((t) => t.closing === null || t.closing === undefined), '一時差異')
+    case 'nol': return mk(true, '繰越欠損金')
+    case 'pl': return mk(Number(cy.pl?.pbt) || Number(cy.pl?.current_tax), '損益の金額')
+    case 'class': return cy.classification?.override && !cy.classification?.override_reason ? { icon: '!', cls: 'warn', title: '上書きの理由がありません' } : mk(!!r, '会社区分')
+    case 'recover': {
+      const need = (r?.comps || []).some((c) => [2, 3, 4].includes(c.cls))
+      const has = (cy.recover?.income || []).some((v) => Number(v))
+      return need && !has ? { icon: '!', cls: 'warn', title: '課税所得の見積額が未入力です' } : mk(true, '回収可能性')
+    }
+    case 'result': return r?.warnings?.length ? { icon: '!', cls: 'warn', title: `確認事項 ${r.warnings.length}件` } : { icon: '✓', cls: 'ok', title: '確認事項なし' }
+  }
+  return { icon: '', cls: '', title: '' }
+}
 
 export async function companyPage(main, code, tab, year) {
   if (!code) {
@@ -113,11 +150,12 @@ function render(main) {
         h('select', { onchange: (e) => { location.hash = `#/co/${e.target.value}/${CO.tab}` } },
           S.state.companies.map((c) => h('option', { value: c.code, selected: c.code === co.code }, `${c.code} ${c.name}`))),
         yearTabs ? seg([['cur', '当期'], ['prior', '前期'], ...(CO.data.pp ? [['pp', '前々期']] : [])], CO.year, (y) => { CO.year = y; render(main) }) : null)),
-    h('div', { class: 'tabs' }, TABS.map(([k, l]) => h('a', { class: k === CO.tab ? 'on' : '', href: `#/co/${co.code}/${k}` }, l))),
+    h('div', { class: 'tabs' }, TABS.map(([k, l]) => { const st = tabStatus(k, CO.year); return h('a', { class: k === CO.tab ? 'on' : '', href: `#/co/${co.code}/${k}`, title: st.title }, h('span', { class: 'tabst ' + st.cls }, st.icon), ' ', l) })),
     body,
     h('div', { class: 'save-bar' },
       h('button', { class: 'btn btn-primary', onclick: save }, '保存して再計算'),
       h('button', { class: 'btn', onclick: () => { if (confirm('保存していない変更を破棄しますか？')) reload() } }, '変更を破棄'),
+      (() => { const i = TABS.findIndex(([k]) => k === CO.tab); return i < TABS.length - 1 ? h('a', { class: 'btn', href: `#/co/${co.code}/${TABS[i + 1][0]}` }, `次へ：${TABS[i + 1][1].replace(/^\d+\. /, '')} →`) : null })(),
       h('span', { id: 'savebar-status' }),
       h('span', { class: 'spacer' }),
       CO.data[CO.year] ? chk(CO.data[CO.year].status ||= {}, 'reviewed', CO.year, `${{ cur: '当期', prior: '前期', pp: '前々期' }[CO.year]}の入力を確認済みにする`) : null))
@@ -127,6 +165,8 @@ function render(main) {
   const fn = { pdf: tabPdf, rates: tabRates, temp: tabTemp, nol: tabNol, pl: tabPl, class: tabClass, recover: tabRecover, result: tabResult }[CO.tab]
   body.append(fn(y))
   const w = R(y)?.warnings || []
+  const curNode = S.panelStack[S.panelStack.length - 1]
+  if (curNode && document.getElementById('panel').classList.contains('open')) setTimeout(() => highlight(curNode, false))
   if (yearTabs && w.length && CO.tab !== 'result') body.prepend(h('div', { class: 'alert alert-warn' }, h('b', null, `確認事項（${w.length}件）`), h('ul', null, w.map((x) => h('li', null, x)))))
 }
 
@@ -279,6 +319,7 @@ function tabTemp(y) {
   const noteOpts = (kind) => (kind === 'taxable' ? meta.dtl_items : meta.dta_items).map((x) => [x, x])
   const rows = (cy.temp || []).map((row, idx) => {
     const g = row._guess || {}
+    if (CO.hideExcluded && (row.kind === 'exclude' || ((!row.kind || row.kind === 'auto') && g.kind === 'exclude'))) return null
     const kind = row.kind === 'auto' || !row.kind ? g.kind : row.kind
     const it = items[row.id]
     const excluded = kind === 'exclude'
@@ -308,7 +349,8 @@ function tabTemp(y) {
         y === 'cur' ? h('th', null, '前期の期末④') : null, h('th', null, '種類'), h('th', null, '注記項目'), h('th', null, '計上先'), h('th', null, '解消区分'),
         h('th', null, `解消スケジュール（1〜${nYears(y)}年目）`), h('th', null, '繰延税金資産・負債'), h('th', null, '評価性引当額'), h('th', null, ''))),
       h('tbody', null, rows))),
-    h('div', null, h('button', { class: 'btn', onclick: add }, '＋ 行を追加（手入力）')))
+    h('div', { class: 'row' }, h('button', { class: 'btn', onclick: add }, '＋ 行を追加（手入力）'),
+      h('label', { class: 'small' }, h('input', { type: 'checkbox', checked: !!CO.hideExcluded, onchange: (e) => { CO.hideExcluded = e.target.checked; rerender() } }), ' 対象外の行（利益準備金・繰越損益金など）を隠す')))
 }
 
 // ---- 4. 繰越欠損金 --------------------------------------------------------
@@ -320,16 +362,15 @@ function tabNol(y) {
   const rows = (cy.nol || []).map((n, idx) => {
     const x = res[n.id]
     return h('tr', null,
-      h('td', null, h('input', { type: 'date', value: n.vintage_start || '', onchange: (e) => { n.vintage_start = e.target.value || null; dirty(y) } })),
-      h('td', null, h('input', { type: 'date', value: n.vintage_end || '', onchange: (e) => { n.vintage_end = e.target.value; dirty(y) } })),
+      h('td', { class: 'small' }, h('div', null, h('input', { type: 'date', title: '開始日', value: n.vintage_start || '', onchange: (e) => { n.vintage_start = e.target.value || null; dirty(y) } })),
+        h('div', null, h('input', { type: 'date', title: '終了日', value: n.vintage_end || '', onchange: (e) => { n.vintage_end = e.target.value; dirty(y) } }))),
       h('td', null, sel(n, 'kind', y, [['青色欠損', '青色欠損'], ['災害損失', '災害損失']])),
       h('td', { class: 'edit-num', 'data-node': `${P(y)}:nol:${n.id}:amount` }, h('div', { class: 'row', style: 'gap:2px;flex-wrap:nowrap' }, num(n, 'amount', y), srcBadge(srcOf(y, `nol.${n.id}.amount`)), assignBtn(y, `nol.${n.id}.amount`, `繰越欠損金 ${n.vintage_end}（翌期繰越額）`))),
       h('td', { class: 'edit-num' }, h('div', { class: 'row', style: 'gap:2px;flex-wrap:nowrap' }, num(n, 'amount_inh', y, { nullable: true, ph: n.inh_basis === 'tax' ? '控除対象額' : '法人税と同じ' }), srcBadge(srcOf(y, `nol.${n.id}.amount_inh`))),
         sel(n, 'inh_basis', y, [[null, '欠損金額（所得基準）'], ['tax', '控除対象額（法人税額基準）']])),
       h('td', { class: 'edit-num' }, h('div', { class: 'row', style: 'gap:2px;flex-wrap:nowrap' }, num(n, 'amount_ent', y, { nullable: true, ph: '法人税と同じ' }), srcBadge(srcOf(y, `nol.${n.id}.amount_ent`)))),
-      co.tsg ? h('td', null, chk(n, 'specific', y, '特定')) : null,
-      h('td', { class: 'nowrap' }, x?.expiry || ''), h('td', { class: 'nowrap' }, x ? `${x.years_left}期` : ''),
-      h('td', { class: 'nowrap' }, x ? ['1年以内', '1年超2年以内', '2年超3年以内', '3年超4年以内', '4年超5年以内', '5年超'][x.bucket] : ''),
+      co.tsg ? h('td', { style: 'text-align:center' }, h('input', { type: 'checkbox', title: '特定欠損金', checked: !!n.specific, onchange: (e) => { n.specific = e.target.checked; dirty(y) } })) : null,
+      h('td', { class: 'small' }, x ? [h('div', { class: 'nowrap' }, x.expiry), h('div', { class: 'muted nowrap' }, `残り${x.years_left}期・${['1年以内', '1年超2年以内', '2年超3年以内', '3年超4年以内', '4年超5年以内', '5年超'][x.bucket]}`)] : ''),
       x ? VC(x.gross_id) : h('td'), x ? VC(x.rec_id) : h('td'), x ? VC(x.va_id) : h('td'),
       h('td', null, h('button', { class: 'btn-link small red', onclick: () => { cy.nol.splice(idx, 1); dirty(y); rerender() } }, '削除')))
   })
@@ -337,7 +378,7 @@ function tabNol(y) {
     h('div', { class: 'alert alert-info' }, '法人税は別表七（一）、事業税は第六号様式別表九、住民税は控除対象額（控除対象通算適用前欠損調整額・控除対象還付法人税額など）の明細から取り込みます（申告書の取込みでPDFをアップロード）。',
       '繰越期限は、2018年4月1日以後に開始した事業年度の欠損金は10年、それより前は9年。住民税の控除対象額（法人税額基準）は「控除対象額 × 住民税（法人税割）率」で繰延税金資産を計算します。空欄は法人税と同額です。'),
     h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' },
-      h('thead', null, h('tr', null, ['発生年度の開始日', '発生年度の終了日', '区分', '法人税', '住民税', '事業税', co.tsg ? '特定欠損金' : null, '繰越期限', '残り', '期限区分', '繰延税金資産', '回収可能額', '評価性引当額', ''].filter((x) => x !== null).map((t) => h('th', null, t)))),
+      h('thead', null, h('tr', null, ['発生年度', '区分', '法人税', '住民税', '事業税', co.tsg ? '特定' : null, '繰越期限', '繰延税金資産', '回収可能額', '評価性引当額', ''].filter((x) => x !== null).map((t) => h('th', null, t)))),
       h('tbody', null, rows))),
     h('button', { class: 'btn', onclick: () => { cy.nol.push({ id: Math.random().toString(16).slice(2, 12), vintage_start: null, vintage_end: cy.fy_end, kind: '青色欠損', amount: 0, amount_inh: null, amount_ent: null, specific: false }); dirty(y); rerender() } }, '＋ 行を追加'))
 }
