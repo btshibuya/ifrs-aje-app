@@ -4,6 +4,7 @@ import './panel.js'
 import { companyPage, invalidateCompany, hasUnsaved, warnTab } from './company.js'
 import { highlight } from './panel.js'
 import { notesPage } from './notes.js'
+import { renderSidebar } from './sidebar.js'
 
 const main = document.getElementById('main')
 
@@ -13,8 +14,17 @@ async function route() {
     if (!confirm('保存していない変更があります。破棄して移動しますか？（会社別の入力の「保存して再計算」で保存できます）')) { history.replaceState(null, '', lastHash); return }
     invalidateCompany()
   }
+  // メニューを切り替えたら、計算の確認欄を閉じる
+  if (location.hash !== lastHash) {
+    document.getElementById('panel').classList.remove('open')
+    S.panelStack = []
+    highlight(null)
+  }
   lastHash = location.hash
+  renderSidebar()
   await routeInner()
+  renderSidebar()
+  window.scrollTo(0, 0)
   // 検証パネルを開いているときは、描き直した画面でも参照箇所をハイライトする
   const cur = S.panelStack[S.panelStack.length - 1]
   if (cur && document.getElementById('panel').classList.contains('open')) highlight(cur, false)
@@ -23,7 +33,6 @@ async function routeInner() {
   const [path, query] = location.hash.replace(/^#/, '').split('?')
   const parts = path.split('/').filter(Boolean)
   const q = new URLSearchParams(query || '')
-  document.querySelectorAll('#nav a').forEach((a) => a.classList.toggle('on', ('#/' + (parts[0] || '')) === a.getAttribute('href').replace(/\/$/, '') || (a.getAttribute('href') === '#/' && !parts[0])))
   try {
     if (!parts[0]) return homePage()
     if (parts[0] === 'co') return companyPage(main, parts[1], parts[2], q.get('y'))
@@ -87,6 +96,8 @@ function homePage() {
       h('div', { class: 'alert alert-info' }, '会社がありません。「デモデータを入れる」で試すか、設定で会社を追加してください。'),
   )
 }
+
+window.warnCount = () => allWarnings().length
 
 // ---- 確認事項 ----------------------------------------------------------------
 function allWarnings() {

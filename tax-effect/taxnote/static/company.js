@@ -3,8 +3,8 @@ import { S, h, api, yen, pct, V, VC, node, srcBadge, seg, toast, parseNum, loadC
 import { openPdf, highlight } from './panel.js'
 import { recDetailTable } from './recview.js'
 
-const CO = { code: null, data: {}, dirty: {}, tab: 'pdf', year: 'cur', ext: null }
-const TABS = [
+export const CO = { code: null, data: {}, dirty: {}, tab: 'pdf', year: 'cur', ext: null }
+export const TABS = [
   ['pdf', '1. 申告書の取込み'], ['rates', '2. 税率'], ['temp', '3. 一時差異'], ['nol', '4. 繰越欠損金'],
   ['pl', '5. 損益・永久差異'], ['class', '6. 会社区分'], ['recover', '7. 回収可能性'], ['result', '8. 計算結果'],
 ]
@@ -94,7 +94,9 @@ export function warnTab(text) {
 }
 
 // タブの状態：✓ 入力済み／! 確認事項あり／・ 未入力
-function tabStatus(tab, y) {
+export function companyData(y) { return CO.data[y] }
+
+export function tabStatus(tab, y) {
   const cy = CO.data[y]
   const r = R(y)
   const co = company()
@@ -145,13 +147,11 @@ function render(main) {
   const body = h('div')
   main.replaceChildren(
     h('div', { class: 'page-head' },
-      h('div', null, h('div', { class: 'crumb' }, '会社別の入力'),
+      h('div', null, h('div', { class: 'crumb' }, '単体（会社別の入力）'),
         h('h1', null, `${co.code} ${co.name}`, ' ', flags.map((f) => h('span', { class: 'badge' }, f)))),
       h('div', { class: 'tools' },
-        h('select', { onchange: (e) => { location.hash = `#/co/${e.target.value}/${CO.tab}` } },
-          S.state.companies.map((c) => h('option', { value: c.code, selected: c.code === co.code }, `${c.code} ${c.name}`))),
         yearTabs ? seg([['cur', '当期'], ['prior', '前期'], ...(CO.data.pp ? [['pp', '前々期']] : [])], CO.year, (y) => { CO.year = y; render(main) }) : null)),
-    h('div', { class: 'tabs' }, TABS.map(([k, l]) => { const st = tabStatus(k, CO.year); return h('a', { class: k === CO.tab ? 'on' : '', href: `#/co/${co.code}/${k}`, title: st.title }, h('span', { class: 'tabst ' + st.cls }, st.icon), ' ', l) })),
+    h('h2', { class: 'step-title' }, h('span', { class: 'nav-no' }, String(TABS.findIndex(([k]) => k === CO.tab) + 1)), TABS.find(([k]) => k === CO.tab)?.[1].replace(/^\d+\. /, '')),
     body,
     h('div', { class: 'save-bar' },
       h('button', { class: 'btn btn-primary', onclick: save }, '保存して再計算'),
@@ -168,6 +168,7 @@ function render(main) {
   const w = R(y)?.warnings || []
   const curNode = S.panelStack[S.panelStack.length - 1]
   if (curNode && document.getElementById('panel').classList.contains('open')) setTimeout(() => highlight(curNode, false))
+  window.renderSidebar?.()
   if (yearTabs && w.length && CO.tab !== 'result') body.prepend(h('div', { class: 'alert alert-warn' }, h('b', null, `確認事項（${w.length}件）`), h('ul', null, w.map((x) => h('li', null, x)))))
 }
 
@@ -327,7 +328,7 @@ function tabTemp(y) {
     const pc = prevClose[(row.label || '').replace(/\s/g, '')]
     const mismatch = pc !== undefined && row.opening !== null && row.opening !== undefined && Math.abs(pc - row.opening) > 0.5
     const showSched = !excluded && ['scheduled', 'long'].includes(row.reversal || g.reversal)
-    return h('tr', { class: excluded ? 'excluded' : '' },
+    return h('tr', { class: excluded ? 'excluded' : '', 'data-row': 'temp-' + row.id },
       h('td', null, txt(row, 'label', y, { w: '190px' })),
       h('td', { class: 'num', 'data-node': `${P(y)}:temp:${row.id}:opening` }, yen(row.opening), srcBadge(srcOf(y, `temp.${row.id}.opening`))),
       h('td', { class: 'edit-num', 'data-node': `${P(y)}:temp:${row.id}:closing` }, h('div', { class: 'row', style: 'gap:2px;flex-wrap:nowrap' }, num(row, 'closing', y, { re: true }), srcBadge(srcOf(y, `temp.${row.id}.closing`)), assignBtn(y, `temp.${row.id}.closing`, `${row.label}（期末④）`))),
@@ -362,7 +363,7 @@ function tabNol(y) {
   const co = company()
   const rows = (cy.nol || []).map((n, idx) => {
     const x = res[n.id]
-    return h('tr', null,
+    return h('tr', { 'data-row': 'nol-' + n.id },
       h('td', { class: 'small' }, h('div', null, h('input', { type: 'date', title: '開始日', value: n.vintage_start || '', onchange: (e) => { n.vintage_start = e.target.value || null; dirty(y) } })),
         h('div', null, h('input', { type: 'date', title: '終了日', value: n.vintage_end || '', onchange: (e) => { n.vintage_end = e.target.value; dirty(y) } }))),
       h('td', null, sel(n, 'kind', y, [['青色欠損', '青色欠損'], ['災害損失', '災害損失']])),

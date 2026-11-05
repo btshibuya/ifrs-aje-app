@@ -1,0 +1,25 @@
+{
+  // VS Code の「実行とデバッグ」（Ctrl+Shift+D）から起動できます
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "連結税効果注記ツールを起動",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "uvicorn",
+      "args": ["taxnote.app:app", "--host", "127.0.0.1", "--port", "8000", "--reload"],
+      "cwd": "${workspaceFolder}",
+      "jinja": false,
+      "justMyCode": true,
+      "serverReadyAction": { "pattern": "Uvicorn running on (https?://\\S+)", "uriFormat": "%s", "action": "openExternally" }
+    },
+    {
+      "name": "テストを実行（pytest）",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "pytest",
+      "args": ["-q"],
+      "cwd": "${workspaceFolder}"
+    }
+  ]
+}

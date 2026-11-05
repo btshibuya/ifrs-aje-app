@@ -13,6 +13,8 @@ async function pageInfo(doc, page) {
 function coOf(id) {
   if (id.startsWith('C:')) return '連結'
   if (id.startsWith('J:')) return '仕訳'
+  if (id.startsWith('G:')) return '通算G'
+  if (id.startsWith('X:')) return id.split(':').pop()
   return id.split(':')[0]
 }
 
@@ -88,6 +90,53 @@ function filled(n) {
   return n.formula.replace(/\{(\d+)\}/g, (_, k) => fmtNode(node(n.refs[Number(k)])))
 }
 
+// 足し算・引き算だけの式か（会社別に分けられるか）
+function additive(n) {
+  return n?.formula && n.refs.length && /^[\s{}0-9＋−（）]*$/.test(n.formula)
+}
+// 足し算の式を、会社ごとの金額に分ける（連結の合計のノードは中身までたどる）
+function byCompany(id, sign = 1, out = new Map(), depth = 0) {
+  const n = node(id)
+  if (!n) return out
+  const co = coOf(id)
+  if (depth > 0 && co !== '連結') {
+    const cur = out.get(co) || { value: 0, ids: [] }
+    cur.value += sign * n.value
+    cur.ids.push(id)
+    out.set(co, cur)
+    return out
+  }
+  if (!additive(n) || depth > 4) {
+    const cur = out.get(co) || { value: 0, ids: [] }
+    cur.value += sign * n.value
+    cur.ids.push(id)
+    out.set(co, cur)
+    return out
+  }
+  const neg = n.formula.trim().startsWith('−（')
+  n.refs.forEach((r, k) => {
+    const s = (neg ? -1 : 1) * (new RegExp('−\\s*\\{' + k + '\\}').test(n.formula) ? -1 : 1)
+    byCompany(r, sign * s, out, depth + 1)
+  })
+  return out
+}
+function companyTable(id) {
+  const n = node(id)
+  if (!additive(n)) return null
+  const m = byCompany(id)
+  if (!m.size || (m.size === 1 && [...m.keys()][0] === coOf(id))) return null
+  const total = n.value
+  const rows = [...m.entries()].sort((a, b) => Math.abs(b[1].value) - Math.abs(a[1].value))
+  return h('div', null, h('h3', null, `会社別の内訳（${m.size}社・項目）`),
+    h('table', { class: 'tbl drill-tbl' }, h('thead', null, h('tr', null, h('th', null, '会社'), h('th', null, '金額'), h('th', null, '構成比'))),
+      h('tbody', null, rows.map(([co, v]) => h('tr', { class: 'vcell', onclick: () => openNode(v.ids.length === 1 ? v.ids[0] : v.ids[0]) },
+        h('td', null, h('span', { class: 'badge', style: 'font-size:10px;padding:0 4px' }, co), ' ', co === '仕訳' ? '連結仕訳' : co === '連結' || co === '通算G' ? co : companyName(co),
+          v.ids.length > 1 ? h('span', { class: 'small muted' }, `（${v.ids.length}件）`) : null),
+        h('td', { class: 'num' }, fmtNode({ value: v.value, unit: n.unit })),
+        h('td', { class: 'num small' }, total ? (v.value / total * 100).toFixed(1) + '%' : ''))),
+        h('tr', { class: 'total' }, h('td', null, '合計'), h('td', { class: 'num' }, fmtNode(n)), h('td', { class: 'num small' }, total ? '100.0%' : '')))))
+}
+
 // 計算過程のドリルダウン表：▶ を押すと、その値の計算に使った値を下に開く
 function drillTable(rootId) {
   const tbody = h('tbody')
@@ -158,6 +207,7 @@ export function openNode(id, push = true) {
     n.formula && n.refs.length ? h('div', { class: 'small sub', style: 'margin:-2px 0 6px' }, '値を入れると：', filled(n), ' ＝ ', h('b', null, fmtNode(n))) : null,
     n.note ? h('div', { class: 'small sub' }, '※ ' + n.note) : null,
     srcBlock(n),
+    companyTable(id),
     refsByCo.length ? h('h3', null, '計算過程のドリルダウン') : null,
     refsByCo.length ? drillTable(id) : null,
     h('div', { class: 'small muted', style: 'margin-top:10px;word-break:break-all' }, 'ID: ' + id),
