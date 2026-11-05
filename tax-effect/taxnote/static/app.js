@@ -1,10 +1,10 @@
 // 画面の切替え（#/...）と、ホーム・連結仕訳・設定・変更履歴の画面
-import { S, h, api, yen, unitVal, loadState, loadCalc, toast, V, VC, node, yearLabel } from './util.js'
-import './panel.js'
+import { S, h, api, yen, unitVal, loadState, loadCalc, toast, V, VC, node, yearLabel } from '/kit/util.js'
+import '/kit/panel.js'
 import { companyPage, invalidateCompany, hasUnsaved, warnTab } from './company.js'
-import { highlight } from './panel.js'
+import { highlight } from '/kit/panel.js'
 import { notesPage } from './notes.js'
-import { renderSidebar } from './sidebar.js'
+import { renderSidebar } from './nav.js'
 
 const main = document.getElementById('main')
 

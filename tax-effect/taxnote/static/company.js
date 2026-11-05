@@ -1,6 +1,6 @@
 // 会社別の入力画面（申告書の取込み・税率・一時差異・欠損金・損益・会社区分・回収可能性・計算結果）
-import { S, h, api, yen, pct, V, VC, node, srcBadge, seg, toast, parseNum, loadCalc, loadState, yearLabel, modal } from './util.js'
-import { openPdf, highlight } from './panel.js'
+import { S, h, api, yen, pct, V, VC, node, srcBadge, seg, toast, parseNum, loadCalc, loadState, yearLabel, modal } from '/kit/util.js'
+import { openPdf, highlight } from '/kit/panel.js'
 import { recDetailTable } from './recview.js'
 
 export const CO = { code: null, data: {}, dirty: {}, tab: 'pdf', year: 'cur', ext: null }

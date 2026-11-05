@@ -1,0 +1,29 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "1. 必要な部品を入れる（最初の1回）",
+      "type": "shell",
+      "command": "${command:python.interpreterPath} -m pip install -r requirements.txt",
+      "problemMatcher": []
+    },
+    {
+      "label": "2. ツールを起動する",
+      "type": "shell",
+      "command": "${command:python.interpreterPath} -m uvicorn {{PKG}}.app:app --host 127.0.0.1 --port 8000 --reload",
+      "isBackground": true,
+      "problemMatcher": [],
+      "group": {
+        "kind": "build",
+        "isDefault": true
+      }
+    },
+    {
+      "label": "3. テストを実行する",
+      "type": "shell",
+      "command": "${command:python.interpreterPath} -m pytest -q",
+      "group": "test",
+      "problemMatcher": []
+    }
+  ]
+}

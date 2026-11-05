@@ -34,6 +34,7 @@ VS Code で `tax-effect` フォルダを開けば、起動・テスト・デバ�
 | 申告書PDFの読み取り | `taxnote/pdf_extract.py`、`taxnote/ingest.py` |
 | 連結仕訳Excelの取込み（レイアウト） | `taxnote/journal.py` |
 | Excel出力 | `taxnote/excel_export.py` |
-| 画面（メニュー・表・計算の確認欄） | `taxnote/static/`（`sidebar.js`・`company.js`・`notes.js`・`panel.js`・`style.css`） |
+| 画面（表・各画面） | `taxnote/static/`（`nav.js`＝左のツリーの中身・`company.js`・`notes.js`・`recview.js`） |
+| 共通の画面部品（計算の確認欄・左のツリーの描画・配色） | `../note-common/notekit/static/`（すべての注記アプリに効く） |
 
 計算を直したら、テストを実行して、注記の数値から計算過程・申告書までたどれることを確かめてください。

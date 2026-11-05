@@ -10,7 +10,6 @@ import os
 from pathlib import Path
 from urllib.parse import quote
 
-import pypdfium2 as pdfium
 from fastapi import Body, FastAPI, File, HTTPException, UploadFile
 from fastapi.responses import FileResponse, JSONResponse, Response
 from fastapi.staticfiles import StaticFiles
@@ -26,11 +25,13 @@ from .masters import DEFAULT_MAPPING, DTA_NOTE_ITEMS, DTL_NOTE_ITEMS, PERM_CATEG
 from .models import YEAR_LABELS, new_company, new_cy
 from .rates import PRESETS, RATE_FIELDS, RATE_SETS
 from .store import Store
+from notekit.webkit import content_disposition, register_common
 
 BASE = Path(__file__).resolve().parent
 DATA = Path(os.environ.get("TAXNOTE_DATA") or BASE.parent / "data")
 store = Store(DATA)
 app = FastAPI(title="連結税効果注記ツール")
+register_common(app, store)   # 原資料の表示・ページ画像・ハッシュ値の確認・変更履歴、画面の共通部品（/kit）
 
 
 def _who(body: dict | None) -> str:
@@ -38,7 +39,7 @@ def _who(body: dict | None) -> str:
 
 
 def _content_disposition(name: str) -> str:
-    return f"attachment; filename*=UTF-8''{quote(name)}"
+    return content_disposition(name)
 
 
 @app.get("/api/meta")
@@ -188,50 +189,6 @@ def assign_value(code: str, year: str, body: dict = Body(...)):
     return {"ok": True}
 
 
-@app.get("/api/docs")
-def docs(code: str | None = None):
-    return store.docs(code)
-
-
-@app.get("/api/docs/{doc_id}")
-def doc(doc_id: int):
-    d = store.doc(doc_id)
-    if not d:
-        raise HTTPException(404)
-    return d
-
-
-@app.get("/api/docs/{doc_id}/file")
-def doc_file(doc_id: int):
-    d = store.doc(doc_id)
-    media = "application/pdf" if d["filename"].lower().endswith(".pdf") else "application/octet-stream"
-    return Response(store.doc_bytes(doc_id), media_type=media, headers={"Content-Disposition": _content_disposition(d["filename"])})
-
-
-@app.get("/api/docs/{doc_id}/verify")
-def doc_verify(doc_id: int):
-    return store.verify_doc(doc_id)
-
-
-@app.get("/api/docs/{doc_id}/page/{page}.png")
-def doc_page_png(doc_id: int, page: int, scale: float = 2.0):
-    pdf = pdfium.PdfDocument(store.doc_bytes(doc_id))
-    if page < 1 or page > len(pdf):
-        raise HTTPException(404)
-    img = pdf[page - 1].render(scale=scale).to_pil()
-    buf = io.BytesIO()
-    img.save(buf, "PNG")
-    return Response(buf.getvalue(), media_type="image/png", headers={"Cache-Control": "max-age=3600"})
-
-
-@app.get("/api/docs/{doc_id}/page/{page}/words")
-def doc_page_words(doc_id: int, page: int):
-    d = store.doc(doc_id)
-    w = pdf_extract.page_words(store.doc_bytes(doc_id), page)
-    w["pages"] = (d.get("extraction") or {}).get("pages")
-    return w
-
-
 @app.post("/api/journals")
 async def upload_journals(file: UploadFile = File(...)):
     data = await file.read()
@@ -266,11 +223,6 @@ def export():
     data = export_xlsx(st, compute_all(st))
     return Response(data, media_type="application/vnd.openxmlformats-officedocument.spreadsheetml.sheet",
                     headers={"Content-Disposition": _content_disposition("連結税効果注記.xlsx")})
-
-
-@app.get("/api/audit")
-def audit(target: str | None = None, limit: int = 200):
-    return store.audit(target, limit)
 
 
 @app.post("/api/demo")

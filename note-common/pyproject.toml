@@ -1,0 +1,16 @@
+[project]
+name = "notekit"
+version = "0.1.0"
+description = "ビジネストラストの注記アプリの共通部品（計算過程の記録・PDFの読み取り・計算の確認欄・左のツリー・配色）"
+requires-python = ">=3.10"
+dependencies = ["fastapi>=0.110", "pdfplumber>=0.11", "pypdfium2>=4.30", "Pillow>=10.0", "openpyxl>=3.1"]
+
+[build-system]
+requires = ["setuptools>=68"]
+build-backend = "setuptools.build_meta"
+
+[tool.setuptools]
+packages = ["notekit"]
+
+[tool.setuptools.package-data]
+notekit = ["static/*"]

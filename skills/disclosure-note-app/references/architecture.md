@@ -1,11 +1,19 @@
 # アプリの構成（手本：btshibuya/ifrs-aje-app の tax-effect/）
 
+## 共通部品（note-common/notekit）と、アプリが書くもの
+| 共通部品（直すと全アプリに効く） | アプリが書くもの |
+|---|---|
+| `notekit.trace`（計算ノード・率の meta）、`notekit.store`（保存）、`notekit.pdfkit`（行と列・値と座標・和暦・様式の判定・提出先）、`notekit.webkit.register_common`（原資料・ページ画像・ハッシュ値・変更履歴・/kit 配信）、`notekit.testing`、`notekit.excelcheck`、`notekit.launcher` | 入力の形（models）、計算（会社別・連結）、様式ごとの読み取り（どの別表・明細のどの行と列か）、取込みの反映、Excel出力、各画面、左のツリーの中身（`configureNav`） |
+| 画面：`/kit/util.js`・`/kit/panel.js`・`/kit/sidebar.js`・`/kit/style.css`・`/kit/bt-logo.png` | `static/app.js`（ルーター）・`static/nav.js`（ツリーの中身）・各画面 |
+
+アプリの `__init__.py` は、notekit がインストールされていなければ、上のフォルダをさかのぼって `note-common` を読み込み先に加える（ひな形に入っている）。
+
 ## フォルダ
 ```
 <ツール名>/
   <pkg>/                    Python パッケージ（例：taxnote、finnote）
     app.py                  FastAPI。/api/meta /api/state /api/cy/{会社}/{年度} /api/calc /api/export.xlsx /api/docs/... /api/demo /api/rollforward
-    trace.py                計算ノード（assets/trace.py をそのまま使う）
+    （trace・store は notekit を使う）
     models.py               データの形と既定値（会社・会社×年度・グループ設定）
     store.py                SQLite（kv・会社×年度・原資料・変更履歴）。原本は sha256 の名前で保存
     pdf_extract.py          PDFの読み取り（様式の判定 → 行と列 → 値と座標）

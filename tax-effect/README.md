@@ -80,11 +80,14 @@ python3 scripts/check_excel.py  # Excel出力を LibreOffice で再計算し、�
 
 ## 構成
 
+注記アプリに共通の部品（計算過程の記録・保存・PDFの読み取り・計算の確認欄・左のツリー・配色・起動ファイル）は、同じリポジトリの [`note-common/`](../note-common/README.md)（notekit）にあります。このアプリはそれを使っています。
+
+
 ```
 tax-effect/
   taxnote/
     app.py           Web API（FastAPI）
-    trace.py         計算過程の記録（ノード）
+    trace.py         計算過程の記録（notekit.trace を使う）
     rates.py         法定実効税率
     taxlaw.py        法令マスタ・地方税マスタと税率の自動計算
     rollover.py      年度の繰越
@@ -97,7 +100,7 @@ tax-effect/
     journal.py       連結仕訳（Excel）の取込み
     excel_export.py  Excel出力
     masters.py       注記項目・項目名の対応
-    store.py         保存（SQLite）
+    store.py         保存（notekit.store を使う）
     demo.py / sample_pdf.py  デモデータ・デモの申告書PDF
     static/          画面
   tests/             試験

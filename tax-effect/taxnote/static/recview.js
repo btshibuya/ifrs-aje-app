@@ -1,5 +1,5 @@
 // 税率差異の計算過程の表：各行を「基礎となる金額 × 税率 ＝ 税金、税金 ÷ 税引前利益 ＝ 率」に分けて表示する
-import { S, h, V, node, yen, pct, companyName } from './util.js'
+import { S, h, V, node, yen, pct, companyName } from '/kit/util.js'
 
 const KIND = {
   income: ['課税所得差異', '所得の差（別表で否認・認容された金額など）× 法定実効税率'],

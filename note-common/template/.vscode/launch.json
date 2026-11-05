@@ -1,0 +1,29 @@
+{
+  // VS Code の「実行とデバッグ」（Ctrl+Shift+D）から起動できます
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "{{TITLE}}を起動（Windows・起動ファイルで入れた部品を使う）",
+      "type": "debugpy",
+      "request": "launch",
+      "python": "${userHome}\\AppData\\Local\\{{TOOL}}\\venv\\Scripts\\python.exe",
+      "module": "uvicorn",
+      "args": ["{{PKG}}.app:app", "--host", "127.0.0.1", "--port", "8000", "--reload"],
+      "cwd": "${workspaceFolder}",
+      "env": { "{{DATA_ENV}}": "${userHome}\\AppData\\Local\\{{TOOL}}\\data" },
+      "justMyCode": true,
+      "serverReadyAction": { "pattern": "Uvicorn running on (https?://\\S+)", "uriFormat": "%s", "action": "openExternally" }
+    },
+    {
+      "name": "{{TITLE}}を起動",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "uvicorn",
+      "args": ["{{PKG}}.app:app", "--host", "127.0.0.1", "--port", "8000", "--reload"],
+      "cwd": "${workspaceFolder}",
+      "justMyCode": true,
+      "serverReadyAction": { "pattern": "Uvicorn running on (https?://\\S+)", "uriFormat": "%s", "action": "openExternally" }
+    },
+    { "name": "テストを実行（pytest）", "type": "debugpy", "request": "launch", "module": "pytest", "args": ["-q"], "cwd": "${workspaceFolder}" }
+  ]
+}

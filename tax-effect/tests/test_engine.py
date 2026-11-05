@@ -229,33 +229,17 @@ def test_tsg_components(calc):
 
 
 def test_every_ref_exists(calc):
+    from notekit.testing import check_refs
     _, c = calc
-    T = c["trace"]
-    missing = [(k, r) for k, n in T.items() for r in n["refs"] if r not in T]
-    assert not missing
+    assert not check_refs(c["trace"])
 
 
 def test_formulas_reproduce_values(calc):
-    """足し算・掛け算の式は、参照先の値から計算し直して一致すること（記録した式と値のずれがない）"""
+    """式に参照先の値を入れて計算し直すと値と一致すること（notekit.testing の共通の検証）"""
+    from notekit.testing import check_formulas
     _, c = calc
-    T = c["trace"]
-    checked = 0
-    for n in T.values():
-        f = n.get("formula") or ""
-        if not n["refs"] or not f:
-            continue
-        expr = f
-        for k in range(len(n["refs"]) - 1, -1, -1):
-            expr = expr.replace("{%d}" % k, f"({T[n['refs'][k]]['value']!r})")
-        expr = expr.replace("× 100%", "* 1").replace("＋", "+").replace("−", "-").replace("×", "*").replace("÷", "/").replace("（", "(").replace("）", ")")
-        if any(ch not in "0123456789.+-*/() e" for ch in expr):
-            continue
-        try:
-            v = eval(expr)  # noqa: S307 （数字と演算子だけの式）
-        except Exception:
-            continue
-        assert v == pytest.approx(n["value"], rel=1e-9, abs=1e-6), (n["id"], f, expr)
-        checked += 1
+    checked, bad = check_formulas(c["trace"])
+    assert not bad, bad[:3]
     assert checked > 200
 
 

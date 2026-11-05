@@ -1,5 +1,5 @@
 // 連結注記（内訳・繰越期限別・税率差異・税率変更・実効税率）と、会社別・項目別のドリルダウン
-import { S, h, V, VC, node, unitVal, unitLabel, pct, yen, seg, companyName, toast } from './util.js'
+import { S, h, V, VC, node, unitVal, unitLabel, pct, yen, seg, companyName, toast } from '/kit/util.js'
 import { recDetailTable } from './recview.js'
 
 const N = { mode: 'note', pivotYear: 'cur', diff: false, recDetail: false, recYear: 'cur', recState: {} }

@@ -5,15 +5,14 @@
 from __future__ import annotations
 
 import io
-import subprocess
 import sys
 import tempfile
 from pathlib import Path
 
-from openpyxl import load_workbook
 
 sys.path.insert(0, str(Path(__file__).resolve().parents[1]))
 from taxnote import demo  # noqa: E402
+from notekit.excelcheck import recalc  # noqa: E402
 from taxnote.consol import compute_all  # noqa: E402
 from taxnote.excel_export import export_xlsx  # noqa: E402
 from taxnote.store import Store  # noqa: E402
@@ -29,10 +28,7 @@ def main(settings: dict | None = None) -> int:
     calc = compute_all(state)
     src = tmp / "注記.xlsx"
     src.write_bytes(export_xlsx(state, calc))
-    out = tmp / "out"
-    subprocess.run(["soffice", "--headless", "--calc", "--convert-to", "xlsx", "--outdir", str(out), str(src)],
-                   check=True, capture_output=True, timeout=180)
-    wb = load_workbook(out / src.name, data_only=True)
+    wb = recalc(src)   # notekit.excelcheck：LibreOffice で数式を再計算
     errors = []
     # 1) 実効税率：数式で計算した率とアプリの率
     for row in wb["実効税率"].iter_rows(min_row=2, values_only=True):
