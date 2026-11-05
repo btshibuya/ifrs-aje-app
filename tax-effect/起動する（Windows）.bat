@@ -22,9 +22,13 @@ if "%PY%"=="" (
   exit /b 1
 )
 
-if not exist ".venv\Scripts\python.exe" (
+rem 部品の置き場所は短いパスにする（Windows のパスの長さの上限 260 文字を超えないように）
+set VENV=%LOCALAPPDATA%\TaxEffectTool\venv
+rem 入力したデータの保存先（ツールのフォルダを新しい版に入れ替えてもデータが残る）
+set TAXNOTE_DATA=%LOCALAPPDATA%\TaxEffectTool\data
+if not exist "%VENV%\Scripts\python.exe" (
   echo 初回の準備をしています（数分かかります）...
-  %PY% -m venv .venv
+  %PY% -m venv "%VENV%"
   if errorlevel 1 (
     echo [エラー] 準備に失敗しました。画面の内容を担当者に伝えてください。
     pause
@@ -33,11 +37,13 @@ if not exist ".venv\Scripts\python.exe" (
 )
 
 echo 必要な部品を確認しています...
-".venv\Scripts\python.exe" -m pip install -q --disable-pip-version-check -r requirements.txt
+"%VENV%\Scripts\python.exe" -m pip install -q --no-cache-dir --disable-pip-version-check -r requirements.txt
 if errorlevel 1 (
   echo.
-  echo [エラー] 部品のダウンロードに失敗しました。
-  echo   社内ネットワークの制限（プロキシ）が原因のことがあります。情報システムの担当者に確認してください。
+  echo [エラー] 部品の準備に失敗しました。上に出ている英語のメッセージを担当者に伝えてください。
+  echo   ・"Could not fetch" "ProxyError" "SSL" などが出ている：社内ネットワークの制限が原因です。情報システムの担当者に確認してください。
+  echo   ・それ以外：もう一度このファイルをダブルクリックしてください。直らないときは、
+  echo     フォルダ %LOCALAPPDATA%\TaxEffectTool を削除してから、もう一度ダブルクリックしてください。
   echo.
   pause
   exit /b 1
@@ -48,8 +54,9 @@ echo ============================================================
 echo  起動しました。ブラウザで http://127.0.0.1:8000 が開きます。
 echo  開かないときは、ブラウザのアドレス欄に上のアドレスを入れてください。
 echo  使い終わったら、この黒い画面を閉じてください。
+echo  データの保存先：%TAXNOTE_DATA%
 echo ============================================================
 echo.
 start "" cmd /c "timeout /t 4 >nul & start http://127.0.0.1:8000"
-".venv\Scripts\python.exe" -m uvicorn taxnote.app:app --host 127.0.0.1 --port 8000
+"%VENV%\Scripts\python.exe" -m uvicorn taxnote.app:app --host 127.0.0.1 --port 8000
 pause
