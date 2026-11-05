@@ -3,6 +3,18 @@
   "version": "0.2.0",
   "configurations": [
     {
+      "name": "連結税効果注記ツールを起動（Windows・起動ファイルで入れた部品を使う）",
+      "type": "debugpy",
+      "request": "launch",
+      "python": "${env:LOCALAPPDATA}\\TaxEffectTool\\venv\\Scripts\\python.exe",
+      "module": "uvicorn",
+      "args": ["taxnote.app:app", "--host", "127.0.0.1", "--port", "8000", "--reload"],
+      "cwd": "${workspaceFolder}",
+      "env": { "TAXNOTE_DATA": "${env:LOCALAPPDATA}\\TaxEffectTool\\data" },
+      "justMyCode": true,
+      "serverReadyAction": { "pattern": "Uvicorn running on (https?://\\S+)", "uriFormat": "%s", "action": "openExternally" }
+    },
+    {
       "name": "連結税効果注記ツールを起動",
       "type": "debugpy",
       "request": "launch",
