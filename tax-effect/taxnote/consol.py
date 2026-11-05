@@ -11,7 +11,7 @@
 from __future__ import annotations
 
 from . import classify, recover, taxlaw
-from .recdetail import detail_rows, line_kind
+from .recdetail import _pct_node, detail_rows, line_kind
 from .company import BUCKETS, compute_cy, nat_income, parse_nols, parse_temp, taxable_extra
 from .masters import DTA_NOTE_ITEMS, DTL_NOTE_ITEMS
 from .models import YEARS
@@ -496,7 +496,8 @@ def _rate_reconciliation(y, P, res, jl, pres, group, tr: Trace, warnings) -> dic
     rows = []
     for x in out_lines:
         d, k = _det(x)
-        rows.append({"id": x["id"], "label": x["label"], "amount": x["value"], "pct": pct(x["value"]), "by": x["by"], "detail": d, "kind": k})
+        rows.append({"id": x["id"], "label": x["label"], "amount": x["value"], "pct": pct(x["value"]), "by": x["by"], "detail": d, "kind": k,
+                     "pct_id": _pct_node(tr, P, x["id"], x["label"], k, f"{P}:pbt")})
     total_pct = round(burden * 100, 2) if burden is not None else None
     base_pct = round(tp * 100, 2)
     other_pct = None
@@ -507,6 +508,7 @@ def _rate_reconciliation(y, P, res, jl, pres, group, tr: Trace, warnings) -> dic
                "kind": "other", "base": None, "base_id": None, "rate": None, "rate_text": "", "rate_ids": [],
                "tax": resid, "pct": resid / pbt * 100 if pbt else None})
     rows.append({"id": f"{P}:rec:other", "label": "その他", "amount": other_total, "pct": other_pct, "by": [], "is_other": True,
+                 "pct_id": _pct_node(tr, P, f"{P}:rec:other", "その他", "other", f"{P}:pbt"),
                  "detail": od, "kind": "other"})
     if total_pct is not None and abs(other_total) > abs(pbt) * 0.01:
         warnings.append({"company": "連結", "text": f"税率差異の「その他（差額）」が {resid:,.0f}円（{resid / pbt * 100:.2f}%）あります。内訳を確認してください"})

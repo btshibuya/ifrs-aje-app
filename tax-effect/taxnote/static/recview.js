@@ -52,7 +52,7 @@ export function recDetailTable(opts, state = {}) {
         h('th', { style: 'text-align:left', colspan: 4 }, (isOpen ? '▼ ' : '▶ ') + l.label, h('span', { class: 'small muted', style: 'font-weight:400' }, `　${det.length}件${hidden ? `（0円の${hidden}件は省略）` : ''}`)),
         h('td', { class: 'num vcell', 'data-node': l.id, onclick: (e) => { e.stopPropagation(); window.openNode(l.id) } }, yen(l.amount)),
         h('td', { class: 'small muted' }, k[1]),
-        h('td', { class: 'num' }, fmtP(l.pct))))
+        h('td', { class: 'num vcell', 'data-node': l.pct_id, onclick: (e) => { e.stopPropagation(); l.pct_id && window.openNode(l.pct_id) } }, fmtP(l.pct))))
       if (isOpen) {
         for (const d of det) {
           rows.push(h('tr', null, h('td'),

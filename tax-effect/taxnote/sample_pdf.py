@@ -52,11 +52,16 @@ def wareki(iso: str) -> str:
     return f"平成{y - 1988}・{m}・{d}"
 
 
-def _page(c, title: str, form: str, company: str, start: str, end: str, headers: list[list[str]], rows: list, label_w=210):
+def _page(c, title: str, form: str, company: str, start: str, end: str, headers: list[list[str]], rows: list, label_w=210,
+          addressee: str | None = None):
     f = _font_name()
     W, H = A4
     c.setFont(f, 9)
     c.drawRightString(W - 36, H - 36, form)
+    if addressee:
+        c.setFont(f, 10)
+        c.drawString(36, H - 36, f"{addressee}　殿")
+        c.setFont(f, 9)
     c.setFont(f, 13)
     c.drawString(36, H - 56, title)
     c.setFont(f, 8.5)
@@ -190,10 +195,18 @@ def local_vintage(c, co, d, key, title, form, header3):
           [["控除未済額", "①"], ["当期控除額", "②"], [header3, "③"]], rows, label_w=240)
 
 
-def local_kintou(c, co, d):
-    rows = [(f"{lbl}　均等割額", k, [amt, None]) for k, (lbl, amt) in enumerate(d.get("kintou", []), start=1)]
-    _page(c, "道府県民税・市町村民税の申告書（簡易様式・均等割）", "第六号様式・第二十号様式（簡易様式）", co["name"], d["start"], d["end"],
-          [["金　額", "①"], ["備　考", "②"]], rows, label_w=260)
+LOCAL_FORMS = {
+    "6": ("道府県民税・事業税・特別法人事業税の確定申告書（簡易様式）", "第六号様式（簡易様式）"),
+    "20": ("市町村民税の確定申告書（簡易様式）", "第二十号様式（簡易様式）"),
+}
+
+
+def local_return(c, co, d, form: str, addressee: str, kintou: float, note: str):
+    """地方税の申告書（第六号様式＝道府県民税・事業税、第二十号様式＝市町村民税）の均等割の部分"""
+    title, form_name = LOCAL_FORMS[form]
+    rows = [("均等割額", 1, [kintou, None]), (f"（区分）{note}", None, [])]
+    _page(c, title, form_name, co["name"], d["start"], d["end"], [["金　額", "①"], ["備　考", "②"]], rows,
+          label_w=260, addressee=addressee)
 
 
 def make_return_pdf(co: dict, d: dict) -> tuple[bytes, float]:
@@ -218,8 +231,8 @@ def make_return_pdf(co: dict, d: dict) -> tuple[bytes, float]:
     if d.get("local_inh"):
         local_vintage(c, co, d, "local_inh", "控除対象通算適用前欠損調整額の明細（簡易様式）", "住民税（簡易様式）", "翌期繰越額")
         c.showPage()
-    if d.get("kintou"):
-        local_kintou(c, co, d)
+    for form, addressee, amt, note in d.get("kintou", []):
+        local_return(c, co, d, form, addressee, amt, note)
         c.showPage()
     c.save()
     return buf.getvalue(), income

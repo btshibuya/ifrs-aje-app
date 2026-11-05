@@ -128,7 +128,7 @@ function recTable() {
   const cell = (y, label) => {
     const r = n[y].rec?.rows.find((x) => x.label === label)
     if (!r) return h('td', { class: 'num' }, '－')
-    return h('td', { class: 'num vcell', 'data-node': r.id, title: `${yen(r.amount)}円`, onclick: () => window.openNode(r.id) }, r.pct === null ? '' : fmtP(r.pct))
+    return h('td', { class: 'num vcell', 'data-node': r.pct_id, title: `税金 ${yen(r.amount)}円 ÷ 税金等調整前当期純利益（押すと計算過程）`, onclick: () => window.openNode(r.pct_id) }, r.pct === null ? '' : fmtP(r.pct))
   }
   const head = (y) => {
     const rec = n[y].rec

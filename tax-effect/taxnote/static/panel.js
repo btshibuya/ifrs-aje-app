@@ -1,5 +1,5 @@
 // 検証パネル：数値を押すと、計算式・参照元・出典（申告書PDFの該当箇所）を表示する
-import { S, h, api, node, fmtNode, yen, modal, companyName, toast } from './util.js'
+import { S, h, api, node, fmtNode, yen, pct, modal, companyName, toast } from './util.js'
 
 const panel = () => document.getElementById('panel')
 const wordCache = {}
@@ -120,21 +120,39 @@ function byCompany(id, sign = 1, out = new Map(), depth = 0) {
   })
   return out
 }
-function companyTable(id) {
+function companyTable(id, pbtId) {
   const n = node(id)
   if (!additive(n)) return null
+  const pbt = pbtId ? node(pbtId)?.value : null
   const m = byCompany(id)
   if (!m.size || (m.size === 1 && [...m.keys()][0] === coOf(id))) return null
   const total = n.value
   const rows = [...m.entries()].sort((a, b) => Math.abs(b[1].value) - Math.abs(a[1].value))
   return h('div', null, h('h3', null, `会社別の内訳（${m.size}社・項目）`),
-    h('table', { class: 'tbl drill-tbl' }, h('thead', null, h('tr', null, h('th', null, '会社'), h('th', null, '金額'), h('th', null, '構成比'))),
+    h('table', { class: 'tbl drill-tbl' }, h('thead', null, h('tr', null, h('th', null, '会社'), h('th', null, '金額'), h('th', null, '構成比'), pbt ? h('th', null, '率（÷ 税引前利益）') : null)),
       h('tbody', null, rows.map(([co, v]) => h('tr', { class: 'vcell', onclick: () => openNode(v.ids.length === 1 ? v.ids[0] : v.ids[0]) },
         h('td', null, h('span', { class: 'badge', style: 'font-size:10px;padding:0 4px' }, co), ' ', co === '仕訳' ? '連結仕訳' : co === '連結' || co === '通算G' ? co : companyName(co),
           v.ids.length > 1 ? h('span', { class: 'small muted' }, `（${v.ids.length}件）`) : null),
         h('td', { class: 'num' }, fmtNode({ value: v.value, unit: n.unit })),
-        h('td', { class: 'num small' }, total ? (v.value / total * 100).toFixed(1) + '%' : ''))),
-        h('tr', { class: 'total' }, h('td', null, '合計'), h('td', { class: 'num' }, fmtNode(n)), h('td', { class: 'num small' }, total ? '100.0%' : '')))))
+        h('td', { class: 'num small' }, total ? (v.value / total * 100).toFixed(1) + '%' : ''),
+        pbt ? h('td', { class: 'num small' }, pct(v.value / pbt, 2)) : null)),
+        h('tr', { class: 'total' }, h('td', null, '合計'), h('td', { class: 'num' }, fmtNode(n)), h('td', { class: 'num small' }, total ? '100.0%' : ''),
+          pbt ? h('td', { class: 'num small' }, pct(n.value / pbt, 2)) : null))))
+}
+
+// 税率差異の率の説明：税金 × 100%（税額差異）÷ 税金等調整前当期純利益 ＝ 率
+function pctExplain(n) {
+  const [a, b] = n.pct
+  const an = node(a), bn = node(b)
+  const isTax = (n.formula || '').includes('100%')
+  return h('div', { class: 'card soft', style: 'margin:6px 0' },
+    h('div', { class: 'small sub' }, '率の計算'),
+    h('div', { style: 'font-size:15px;line-height:2' },
+      h('span', { class: 'chip', onclick: () => openNode(a) }, `${an.label}：${fmtNode(an)}`),
+      isTax ? ' × 100%（税額差異のため）' : '', ' ÷ ',
+      h('span', { class: 'chip', onclick: () => openNode(b) }, `${bn.label}：${fmtNode(bn)}`),
+      ' ＝ ', h('b', null, pct(n.value, 2))),
+    h('div', { class: 'small muted' }, (n.note || '').replace('{0}', '税金')))
 }
 
 // 計算過程のドリルダウン表：▶ を押すと、その値の計算に使った値を下に開く
@@ -203,11 +221,12 @@ export function openNode(id, push = true) {
     h('div', { style: 'font-weight:700;margin:2px 0' }, n.label),
     h('div', { class: 'val' }, fmtNode(n)),
     n.kind === 'input' ? h('div', { class: 'badge' }, '入力値') : null,
-    formulaEl(n),
-    n.formula && n.refs.length ? h('div', { class: 'small sub', style: 'margin:-2px 0 6px' }, '値を入れると：', filled(n), ' ＝ ', h('b', null, fmtNode(n))) : null,
-    n.note ? h('div', { class: 'small sub' }, '※ ' + n.note) : null,
+    n.pct ? null : formulaEl(n),
+    !n.pct && n.formula && n.refs.length ? h('div', { class: 'small sub', style: 'margin:-2px 0 6px' }, '値を入れると：', filled(n), ' ＝ ', h('b', null, fmtNode(n))) : null,
+    n.note && !n.pct ? h('div', { class: 'small sub' }, '※ ' + n.note) : null,
     srcBlock(n),
-    companyTable(id),
+    n.pct ? pctExplain(n) : null,
+    n.pct ? companyTable(n.pct[0], n.pct[1]) : companyTable(id),
     refsByCo.length ? h('h3', null, '計算過程のドリルダウン') : null,
     refsByCo.length ? drillTable(id) : null,
     h('div', { class: 'small muted', style: 'margin-top:10px;word-break:break-all' }, 'ID: ' + id),

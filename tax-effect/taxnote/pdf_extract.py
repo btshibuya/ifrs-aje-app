@@ -26,7 +26,8 @@ FORMS = [
     ("beppyo1", "別表一", ["法人税額の特別控除額"]),
     ("local6_9", "第六号様式別表九（事業税の欠損金）", ["欠損金額等及び災害損失金の控除明細書"]),
     ("local_inh", "住民税の控除対象額", ["控除対象通算適用前欠損調整額", "控除対象還付法人税額", "控除対象個別帰属調整額"]),
-    ("local_kintou", "地方税の申告書（均等割）", ["均等割額"]),
+    ("local6", "第六号様式（道府県民税・事業税の申告書）", [("第六号様式", "均等割")]),
+    ("local20", "第二十号様式（市町村民税の申告書）", [("第二十号様式", "均等割")]),
 ]
 REQUIRED_FORMS = ("beppyo4", "beppyo5_1", "beppyo5_2")  # 見つからないときに知らせる別表
 CIRCLED = "①②③④⑤⑥⑦⑧"
@@ -87,9 +88,13 @@ def page_words(pdf_bytes: bytes, page_no: int) -> dict:
 def detect_form(text: str) -> tuple[str, str] | None:
     t = re.sub(r"\s", "", text)
     for key, name, titles in FORMS:
-        if any(tt in t for tt in titles):
+        # 文字列はそのどれかを含むとき、タプルはすべてを含むときにその様式とする
+        if any((all(x in t for x in tt) if isinstance(tt, tuple) else tt in t) for tt in titles):
             return key, name
     return None
+
+
+AUTH_RE = re.compile(r"([^\s　殿]{1,12}?(?:都|道|府|県)知事|[^\s　殿]{1,12}?(?:市|町|村|区)長)")
 
 
 def _columns(lines: list[list[dict]]) -> list[dict]:
@@ -179,6 +184,8 @@ def extract(pdf_bytes: bytes, fy_end: str | None = None) -> dict:
                 continue
             rows = _rows(lines, cols, cols[0]["top"])
             out["forms"].append({"form": key, "name": name, "page": pno, "rows": len(rows)})
+            m = AUTH_RE.search(re.sub(r"\s", "", text))
+            out["_page_text_auth"] = m.group(1) if m else ""
             getattr(_Parsers, key)(rows, pno, name, out, fy_end)
             found.append(key)
     for key, name, _ in FORMS:
@@ -190,6 +197,7 @@ def extract(pdf_bytes: bytes, fy_end: str | None = None) -> dict:
         h0["value"] = sum(x["value"] for x in hits)
         h0["label"] = "住民税均等割（" + "、".join(f"{x['label']} {x['value']:,.0f}円" for x in hits) + "）"
         out["per_capita"] = h0
+    out.pop("_page_text_auth", None)
     return out
 
 
@@ -236,12 +244,22 @@ class _Parsers:
         out["nol_inh"] += _vintage_rows(rows, page, name, out, fy_end, "nol.amount_inh")
 
     @staticmethod
-    def local_kintou(rows, page, name, out, fy_end):
+    def local6(rows, page, name, out, fy_end):
+        _Parsers._kintou(rows, page, name, out, "第六号様式", "道府県民税")
+
+    @staticmethod
+    def local20(rows, page, name, out, fy_end):
+        _Parsers._kintou(rows, page, name, out, "第二十号様式", "市町村民税")
+
+    @staticmethod
+    def _kintou(rows, page, name, out, form, tax):
+        auth = out.get("_page_text_auth") or ""
         for r in rows:
             s = re.sub(r"\s", "", r["label_n"])
             if "均等割額" in s:
-                v = _val(r, page, name, 1, "per_capita")
+                v = _val(r, page, name, 1, "per_capita", f"{auth or tax} 均等割額（{form}）")
                 if v and v["value"] > 0:
+                    v["form"], v["authority"], v["tax"] = form, auth, tax
                     out["kintou"].append(v)
 
     @staticmethod

@@ -247,7 +247,7 @@ def test_formulas_reproduce_values(calc):
         expr = f
         for k in range(len(n["refs"]) - 1, -1, -1):
             expr = expr.replace("{%d}" % k, f"({T[n['refs'][k]]['value']!r})")
-        expr = expr.replace("＋", "+").replace("−", "-").replace("×", "*").replace("÷", "/").replace("（", "(").replace("）", ")")
+        expr = expr.replace("× 100%", "* 1").replace("＋", "+").replace("−", "-").replace("×", "*").replace("÷", "/").replace("（", "(").replace("）", ")")
         if any(ch not in "0123456789.+-*/() e" for ch in expr):
             continue
         try:
@@ -410,13 +410,16 @@ def test_local_pdf_extraction():
     d = {**demo.RETURNS[("S01", "cur")], "start": "2026-04-01", "end": "2027-03-31"}
     pdf, _ = make_return_pdf(co, d)
     ext = pdf_extract.extract(pdf, "2027-03-31")
-    assert ext["per_capita"]["value"] == 1_200_000
+    assert ext["per_capita"]["value"] == 530_000
     assert ext["tax_credits"]["value"] == 0
     assert [(v["vintage_end"], v["amount"]["value"]) for v in ext["nol_ent"]] == [("2021-03-31", 18_000_000)]
     assert [(v["vintage_end"], v["amount"]["value"]) for v in ext["nol_inh"]] == [("2021-03-31", 4_176_000)]
     d = {**demo.RETURNS[("S02", "cur")], "start": "2026-04-01", "end": "2027-03-31"}
     ext = pdf_extract.extract(make_return_pdf(co, d)[0], "2027-03-31")
-    assert ext["per_capita"]["value"] == 290_000 and len(ext["nol_ent"]) == 3
+    assert ext["per_capita"]["value"] == 360_000 and len(ext["nol_ent"]) == 3
+    # 均等割は自治体ごと・様式ごと（第六号様式＝道府県民税、第二十号様式＝市町村民税）に読む
+    assert [(k["authority"], k["form"], k["value"]) for k in ext["kintou"]] == [
+        ("神奈川県知事", "第六号様式", 50_000), ("横浜市長", "第二十号様式", 130_000), ("東京都知事", "第六号様式", 180_000)]
 
 
 def test_group_netting(calc):
@@ -560,3 +563,22 @@ def test_rec_detail_adds_up(calc):
         T = c["trace"]
         total = T[rd["base"]]["value"] + sum(l["amount"] for l in rd["lines"]) + T[rd["residual"]]["value"]
         assert total == pytest.approx(T[rd["total"]]["value"])
+
+
+def test_per_capita_drills_to_authorities(calc):
+    _, c = calc
+    T = c["trace"]
+    n = T["S02:cur:pl:per_capita"]
+    assert n["value"] == 360_000 and len(n["refs"]) == 3
+    assert all(T[r]["src"]["type"] == "pdf" for r in n["refs"])
+    assert "横浜市長" in T[n["refs"][1]]["label"]
+
+
+def test_rec_pct_nodes(calc):
+    _, c = calc
+    T = c["trace"]
+    rec = c["notes"]["cur"]["rec"]
+    for row in rec["rows"]:
+        pn = T[row["pct_id"]]
+        assert pn["value"] == pytest.approx(row["amount"] / rec["pbt_value"])
+        assert pn["refs"][-1] == rec["pbt"]

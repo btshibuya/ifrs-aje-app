@@ -145,7 +145,7 @@ def taxable_extra(items: list[dict]) -> list[float]:
 
 def _company_rec(tr: Trace, p: str, perm_lines: list[str], has_va: bool) -> dict:
     """会社単位の税率差異（この会社の当期の法定実効税率が基準）の行と計算過程"""
-    from .recdetail import detail_rows, line_kind
+    from .recdetail import _pct_node, detail_rows, line_kind
     pbt = tr.get(f"{p}:pl:pbt")
     ids = [f"{p}:rec:{l}" for l in perm_lines] + [f"{p}:rec:均等割", f"{p}:rec:税額控除"] + \
         ([f"{p}:rec:評価性引当額"] if has_va else []) + [f"{p}:rec:税率変更"]
@@ -154,8 +154,9 @@ def _company_rec(tr: Trace, p: str, perm_lines: list[str], has_va: bool) -> dict
         if i not in tr.nodes:
             continue
         d = detail_rows(tr, [(i, 1)], pbt)
+        k = line_kind(d)
         lines.append({"id": i, "label": tr.nodes[i]["label"], "amount": tr.get(i), "pct": tr.get(i) / pbt * 100 if pbt else None,
-                      "detail": d, "kind": line_kind(d)})
+                      "detail": d, "kind": k, "pct_id": _pct_node(tr, p, i, tr.nodes[i]["label"], k, f"{p}:pl:pbt")})
     explained = tr.get(f"{p}:rec:base") + sum(l["amount"] for l in lines)
     resid_id = f"{p}:rec:residual"
     tr.add(resid_id, "その他（差額）", tr.get(f"{p}:tax_total") - explained,
@@ -600,9 +601,20 @@ def compute_cy(code: str, year: str, company: dict, cy: dict, prev_cy: dict | No
             tr.input(f"{p}:open_net_pl", "期首の繰延税金資産純額（損益分）", float(op_net), _src(cy, "opening.net_dta_pl"))
         if op_va is not None:
             tr.input(f"{p}:open_va_pl", "期首の評価性引当額（損益分）", float(op_va), _src(cy, "opening.va"))
-    pl = cy.get("pl") or {}
+    pl = dict(cy.get("pl") or {})
+    pc_items = cy.get("per_capita_items") or []
     for k, lbl in (("pbt", "税引前当期純利益"), ("current_tax", "法人税、住民税及び事業税"),
                    ("per_capita", "住民税均等割"), ("tax_credits", "税額控除")):
+        if k == "per_capita" and pc_items:
+            # 自治体ごとの均等割（地方税の申告書）の合計
+            ids = []
+            for it in pc_items:
+                iid = f"{p}:pc:{it['id']}"
+                tr.input(iid, it.get("label") or "均等割", float(it.get("amount") or 0), _src(cy, f"per_capita_items.{it['id']}.amount"))
+                ids.append(iid)
+            tr.sum(f"{p}:pl:per_capita", "住民税均等割（自治体ごとの合計）", ids)
+            pl["per_capita"] = tr.get(f"{p}:pl:per_capita")
+            continue
         tr.input(f"{p}:pl:{k}", lbl, float(pl.get(k) or 0), _src(cy, f"pl.{k}"))
     booked = pl.get("booked_deferred")
     if booked not in (None, ""):

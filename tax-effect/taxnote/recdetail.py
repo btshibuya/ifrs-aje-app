@@ -26,3 +26,24 @@ def detail_rows(tr: Trace, node_ids: list[tuple[str, int]], pbt: float) -> list[
 def line_kind(rows: list[dict]) -> str:
     kinds = {r["kind"] for r in rows}
     return kinds.pop() if len(kinds) == 1 else "other"
+
+
+PCT_FORMULA = {
+    "tax": ("{0} × 100% ÷ {1}", "税額差異：均等割・税額控除などは税額そのものが差異になるため、税額 × 100% を税金等調整前当期純利益で割る"),
+    "income": ("{0} ÷ {1}", "課税所得差異：{0} は「所得の差（別表で否認・認容された金額など）× 法定実効税率」の合計。それを税金等調整前当期純利益で割る"),
+    "rate": ("{0} ÷ {1}", "税率差異：{0} は「各社の税引前利益 ×（子会社の税率 − 親会社の税率）」の合計。それを税金等調整前当期純利益で割る"),
+    "other": ("{0} ÷ {1}", "注記の「その他」の率は、各行を四捨五入した率の合計が負担率に合うように調整して表示する"),
+}
+
+
+def _pct_node(tr: Trace, P: str, amount_id: str, label: str, kind: str, pbt_id: str) -> str:
+    """税率差異の各行の率：税金 ÷ 税金等調整前当期純利益（計算過程を確認できるノード）"""
+    nid = f"{P}:recpct:{label}"
+    pbt = tr.get(pbt_id)
+    f, note = PCT_FORMULA.get(kind, PCT_FORMULA["other"])
+    tr.add(nid, f"{label}（率）", tr.get(amount_id) / pbt if pbt else 0.0, f if pbt else "税金等調整前当期純利益が0のため計算できません",
+           [amount_id, pbt_id], unit="rate", note=note)
+    tr.nodes[nid]["pct"] = [amount_id, pbt_id]
+    return nid
+
+

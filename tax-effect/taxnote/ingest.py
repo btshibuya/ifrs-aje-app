@@ -98,6 +98,15 @@ def apply_extraction(cy: dict, doc_id: int, ext: dict) -> list[str]:
         cy["nol"] = sorted(rows, key=lambda n: n["vintage_end"]) + [k for k in keep if k["vintage_end"] not in {r["vintage_end"] for r in rows}]
         msgs.append(f"繰越欠損金 {len(rows)}件")
     # 別表一の税額控除、地方税の申告書の均等割
+    # 均等割は自治体ごと（第六号様式＝道府県民税、第二十号様式＝市町村民税）に持つ
+    if ext.get("kintou"):
+        items = []
+        for v in ext["kintou"]:
+            iid = new_id()
+            items.append({"id": iid, "label": v["label"], "form": v.get("form"), "authority": v.get("authority"),
+                          "tax": v.get("tax"), "amount": v["value"]})
+            src[f"per_capita_items.{iid}.amount"] = _src(v, doc_id)
+        cy["per_capita_items"] = items
     for key, path, label in (("tax_credits", "pl.tax_credits", "税額控除"), ("per_capita", "pl.per_capita", "住民税均等割")):
         if ext.get(key):
             cy.setdefault("pl", {})[key] = ext[key]["value"]
