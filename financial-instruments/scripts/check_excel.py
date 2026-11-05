@@ -23,10 +23,31 @@ from finnote.excel_export import CF_COLS, ITEM_COLS, export_xlsx  # noqa: E402
 from finnote.store import Store  # noqa: E402
 
 
-def main(settings: dict | None = None) -> int:
+def add_edge_cases(st: Store) -> None:
+    """境界ケース：端数期間の利息・期末日なし・満期経過・償還予定額つきの社債・グループ内取引だけの行"""
+    from finnote.models import new_company, new_cy, new_item
+    cos = st.companies() + [new_company("E01", "期末日なしの会社", 9)]
+    st.set_kv("companies", cos)
+    e = new_cy(None)
+    e["items"] = [new_item("lt_debt", name="期末日なし", book=100_000_000, fv_method="dcf", dr=0.05,
+                           cf=[{"date": "2029-03-31", "principal": 100_000_000, "interest": 0}])]
+    st.set_cy("E01", "cur", e)
+    cy = st.get_cy("P01", "cur")
+    cy["items"] += [new_item("lt_loans", name="端数期間", book=1_000_000, fv_method="dcf", dr=0.02, maturity="2027-06-30",
+                             terms={"method": "bullet", "rate": 0.12, "freq": 12}),
+                    new_item("bonds", name="額面つき社債", book=990_000, redemption=1_000_000, fv_method="dcf", dr=0.01,
+                             maturity="2030-03-31", terms={"method": "bullet", "rate": 0.01, "freq": 12}),
+                    new_item("lt_loans", name="満期経過", book=5000, fv_method="dcf", dr=0.01, maturity="2026-03-31",
+                             terms={"method": "bullet", "rate": 0.0, "freq": 12})]
+    st.set_cy("P01", "cur", cy)
+
+
+def main(settings: dict | None = None, edge: bool = False) -> int:
     tmp = Path(tempfile.mkdtemp())
     st = Store(tmp / "data")
     demo.load(st)
+    if edge:
+        add_edge_cases(st)
     if settings:
         st.set_kv("group", {**st.group(), **settings})
     state = st.state()
@@ -75,7 +96,7 @@ def main(settings: dict | None = None) -> int:
             errors.append(f"割引計算 {r['name']} 第{r['k']}回 割引係数：Excel {xr[cx['割引係数']]} ≠ アプリ {T[r['df']]['value']}")
         if abs(xr[cx["現在価値"]] - T[r["pv"]]["value"]) > 0.01:
             errors.append(f"割引計算 {r['name']} 第{r['k']}回 現在価値：Excel {xr[cx['現在価値']]} ≠ アプリ {T[r['pv']]['value']}")
-    label = settings or "既定（千円・切捨て）"
+    label = (settings or "既定（千円・切捨て）") if not edge else "境界ケースを追加"
     print(f"[{label}] 照合したセル {checked}件：" + ("OK（Excel の数式で再計算した値はアプリの計算と一致しました）" if not errors else f"不一致 {len(errors)}件"))
     for e in errors[:40]:
         print("  ", e)
@@ -86,4 +107,5 @@ if __name__ == "__main__":
     rc = main()
     rc |= main({"unit": "million"})
     rc |= main({"rounding": "round"})
+    rc |= main(edge=True)
     raise SystemExit(rc)

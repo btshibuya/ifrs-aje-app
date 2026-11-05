@@ -154,7 +154,14 @@ class Company:
             if not rate:
                 self.warn(f"期末レート（{self.cur}→円）が入力されていません", "basic")
             tr.input(f"{P}:fx", f"期末レート（1{self.cur}あたり円）", rate or 0.0, self.src("fx.rate", (cy.get("fx") or {}).get("basis")), unit="fx")
-        for it in cy.get("items") or []:
+        seen: set = set()
+        for n, it in enumerate(cy.get("items") or []):
+            if it.get("id") in seen or not it.get("id"):
+                new = f"{it.get('id') or 'noid'}_dup{n}"
+                self.warn(f"「{it.get('name') or ''}」の明細IDが重複（または空欄）のため、別のID（{new}）として計算しました。収集パッケージを取り込み直すか、行を入れ直してください",
+                          ACC.get(it.get("account"), {}).get("group", "sec"), it.get("id"))
+                it = {**it, "id": new}
+            seen.add(it["id"])
             try:
                 self.item(it)
             except Exception as e:  # noqa: BLE001  1行の誤りで全体を止めない
@@ -186,8 +193,14 @@ class Company:
         tr.input(f"{I}:book", f"{nm} 計上額", book_v or 0.0, self.src(f"{sp}.book"), unit=self.u)
         info["node"]["book"] = self.J(f"{I}:book")
 
+        # ---- 償還（返済）予定額：額面など計上額と異なる場合。返済条件から作る各回の元本・期日区分の基礎
+        info["base"] = f"{I}:book"
+        if num(it.get("redemption")) is not None:
+            tr.input(f"{I}:red", f"{nm} 償還（返済）予定額", num(it["redemption"]), self.src(f"{sp}.redemption"), unit=self.u)
+            info["base"] = f"{I}:red"
+
         # ---- 期日のスケジュール（割引計算・期日区分の両方に使う）
-        sched = self.schedule(it, I, nm, tab)
+        sched = self.schedule(it, I, nm, tab, info["base"])
         info["sched"] = [{"k": r["k"], "date": r["date"].isoformat(), "gen": r["gen"]} for r in sched]
         info["terms"] = it.get("terms")
 
@@ -218,6 +231,9 @@ class Company:
             if final == 3 and not (it.get("level_reason") or "").strip():
                 self.warn(f"「{nm}」はレベル3ですが、観察できないインプットの説明（レベルの理由）が空欄です", tab, iid)
 
+        if acct["key"] == "securities" and it.get("sec_type") not in ("stock", "bond", "other"):
+            self.warn(f"「{nm}」の種類（株式・債券・その他）が空欄のため、レベル別内訳・その他有価証券の表に入りません", tab, iid)
+
         # ---- 取得原価（その他有価証券）
         if acct["key"] == "securities" and (it.get("holding") or "afs") == "afs":
             cost = num(it.get("cost"))
@@ -240,7 +256,7 @@ class Company:
         # ---- 注記の集計用の明細
         rk = row_key(acct["key"], it.get("holding"))
         if acct["key"] == "derivatives":
-            rk = "derivatives:a" if tr.get(f"{I}:book") >= 0 else "derivatives:l"
+            rk = "derivatives:a" if tr.get(f"{I}:fv") >= 0 else "derivatives:l"
         rec = {"year": self.y, "co": self.code, "item": iid, "name": nm, "acct": acct["key"], "rowkey": rk,
                "measure": meas, "method": meth or "", "level": info.get("level") or 0, "sectype": it.get("sec_type") or "",
                "ic": "グループ内" if info["ic"] else "外部", "icco": info["ic"], "currency": self.cur,
@@ -259,17 +275,20 @@ class Company:
         info["rowkey"] = rk
 
     # ---- キャッシュ・フローのスケジュール ------------------------------------------------
-    def schedule(self, it: dict, I: str, nm: str, tab: str) -> list[dict]:
+    def schedule(self, it: dict, I: str, nm: str, tab: str, base: str) -> list[dict]:
         """返済・償還の各回（元本・利息のノードID）。明細のキャッシュ・フロー表があればそれを使い、
         なければ返済条件（返済方法・契約利率・間隔・最終期日）から作る"""
         tr, iid = self.tr, it["id"]
         out = []
-        cfs = [r for r in (it.get("cf") or []) if d(r.get("date"))]
+        if not self.fy_end:
+            return []
+        cfs = [(idx, r) for idx, r in enumerate(it.get("cf") or []) if d(r.get("date"))]
+        if len(cfs) < len(it.get("cf") or []):
+            self.warn(f"「{nm}」の返済予定表に支払日が空欄・誤りの行があります（計算に含めていません）", tab, iid)
         if cfs:
-            for k, r in enumerate(sorted(cfs, key=lambda r: d(r["date"]))):
+            for k, (idx, r) in enumerate(sorted(cfs, key=lambda x: (d(x[1]["date"]), x[0]))):
                 p = f"{I}:cf:{k}:p"
                 i = f"{I}:cf:{k}:i"
-                idx = (it.get("cf") or []).index(r)
                 tr.input(p, f"{nm} 第{k + 1}回 元本（{r['date']}）", num(r.get("principal")) or 0.0,
                          self.src(f"items.{iid}.cf.{idx}.principal"), unit=self.u)
                 tr.input(i, f"{nm} 第{k + 1}回 利息（{r['date']}）", num(r.get("interest")) or 0.0,
@@ -298,18 +317,29 @@ class Company:
                unit="count", kind="input")
         tr.input(f"{I}:crate", f"{nm} 契約利率", num(t.get("rate")) or 0.0, self.src(f"items.{iid}.terms.rate"), unit="rate")
         bal = f"{I}:cf:0:bal"
-        tr.add(bal, f"{nm} 第1回 期首元本", tr.get(f"{I}:book"), "{0}", [f"{I}:book"], unit=self.u)
+        tr.add(bal, f"{nm} 第1回 期首元本", tr.get(base), "{0}", [base], unit=self.u)
+        prev = self.fy_end
         for k, x in enumerate(dates):
             p, i = f"{I}:cf:{k}:p", f"{I}:cf:{k}:i"
             if t["method"] == "equal":
-                tr.add(p, f"{nm} 第{k + 1}回 元本（{x}・元金均等）", tr.get(f"{I}:book") / n, "{0} ÷ {1}", [f"{I}:book", f"{I}:n"], unit=self.u)
+                tr.add(p, f"{nm} 第{k + 1}回 元本（{x}・元金均等）", tr.get(base) / n, "{0} ÷ {1}", [base, f"{I}:n"], unit=self.u)
             elif k == n - 1:
                 tr.add(p, f"{nm} 第{k + 1}回 元本（{x}・満期一括）", tr.get(bal), "{0}", [bal], unit=self.u)
             else:
                 tr.add(p, f"{nm} 第{k + 1}回 元本（{x}）", 0.0, "0（満期一括返済のため）", [], unit=self.u)
-            tr.add(i, f"{nm} 第{k + 1}回 利息（{x}）", tr.get(bal) * tr.get(f"{I}:crate") * freq / 12,
-                   "{0} × {1} × %d ÷ 12" % freq, [bal, f"{I}:crate"], unit=self.u,
-                   note=f"利息 ＝ 期首元本 × 契約利率 × {freq}か月 ÷ 12か月")
+            if x == add_months(prev, freq):
+                tr.add(i, f"{nm} 第{k + 1}回 利息（{x}）", tr.get(bal) * tr.get(f"{I}:crate") * freq / 12,
+                       "{0} × {1} × %d ÷ 12" % freq, [bal, f"{I}:crate"], unit=self.u,
+                       note=f"利息 ＝ 期首元本 × 契約利率 × {freq}か月 ÷ 12か月")
+            else:   # 最終回が1期間より短い（端数期間）：日割り
+                pd = f"{I}:cf:{k}:pdays"
+                dd = (x - prev).days
+                tr.add(pd, f"{nm} 第{k + 1}回 利息の計算日数", dd, None, [], unit="days", kind="input",
+                       src={"type": "calc", "note": f"前回 {prev} から {x} まで：{dd}日（1期間 {freq}か月より短い端数期間）"})
+                tr.add(i, f"{nm} 第{k + 1}回 利息（{x}・端数期間）", tr.get(bal) * tr.get(f"{I}:crate") * dd / 365,
+                       "{0} × {1} × {2} ÷ 365", [bal, f"{I}:crate", pd], unit=self.u,
+                       note="端数期間の利息 ＝ 期首元本 × 契約利率 × 日数 ÷ 365")
+            prev = x
             out.append({"k": k, "date": x, "p": p, "i": i, "gen": True})
             if k < n - 1:
                 nb = f"{I}:cf:{k + 1}:bal"
@@ -335,7 +365,11 @@ class Company:
                          self.src(f"dr.{acct}.rate", dd.get("basis")), unit="rate")
             dr = tr.get(drid)
         if not sched:
-            self.warn(f"「{nm}」は割引計算で時価を算定しますが、キャッシュ・フロー（返済予定表、または返済条件と最終期日）がありません", "dcf", iid)
+            self.warn(f"「{nm}」は割引計算で時価を算定しますが、キャッシュ・フロー（期末日と、返済予定表または返済条件・最終期日）がないため、暫定的に計上額を時価としています", "dcf", iid)
+            self.items[iid]["dr_basis"] = ""
+            tr.add(f"{I}:fv", f"{nm} 時価（暫定：計上額）", tr.get(f"{I}:book"), "{0}", [f"{I}:book"], unit=self.u,
+                   note="割引計算に必要なキャッシュ・フローがないため、暫定的に計上額を用いています（確認事項を参照）")
+            return
         self.items[iid]["dr_basis"] = (it.get("dr_basis") or "").strip()
         pvs = []
         for r in sched:
@@ -365,13 +399,11 @@ class Company:
         if not kind or meas == "nomkt" or not self.fy_end:
             return
         if acct["key"] == "securities":
-            has_mat = (it.get("holding") == "htm" or it.get("sec_type") == "bond") and it.get("holding") in ("htm", "afs")
-            if not has_mat:
+            if it.get("holding") not in ("htm", "afs"):
                 return
-        base = f"{I}:book"
-        if num(it.get("redemption")) is not None:
-            tr.input(f"{I}:red", f"{nm} 償還（返済）予定額", num(it["redemption"]), self.src(f"items.{it['id']}.redemption"), unit=self.u)
-            base = f"{I}:red"
+            if not (it.get("holding") == "htm" or it.get("sec_type") == "bond" or it.get("maturity")):
+                return   # 株式など満期のないもの
+        base = info["base"]
         groups: dict[str, list[str]] = {}
         if sched:
             for r in sched:
@@ -532,7 +564,7 @@ def _eval_table(spec: dict, y: str, recs: list[dict], brecs: list[dict], tr: Tra
                     continue
                 pool = recs if c["src"] == "item" else brecs
                 m = [x for x in pool if x["year"] == y and _match(x, c["crit"]) and x.get(c["field"])]
-                r["count"] += len(m)
+                r["count"] += len([x for x in m if x["ic"] == "外部"])
                 nid = f"{T}:{row['key']}:{ck}"
                 label = f"{spec['title']}／{row['label']}／{dict(spec['cols'])[ck]}"
                 ic = [x for x in m if x["ic"] == "グループ内"]
@@ -663,7 +695,7 @@ def compute_all(state: dict) -> dict:
                 warnings.append({**w, "company": c["code"], "year": y})
         warnings += _ic_checks(y, recs, tr, cos)
         tech, l3 = _techniques(y, recs, cos, items_by_co)
-        omitted = [a["label"] for a in ACCOUNTS if a["short"] and any(r["acct"] == a["key"] for r in recs)]
+        omitted = [a["label"] for a in ACCOUNTS if a["short"] and any(r["acct"] == a["key"] and r["year"] == y and r["ic"] == "外部" for r in recs)]
         notes[y] = {"tables": tables[y], "techniques": tech, "level3": l3, "omitted": omitted, "warnings": warnings}
     return {"trace": tr.nodes, "results": results, "notes": notes,
             "records": {"items": recs, "buckets": brecs, "cf": cfrecs}}

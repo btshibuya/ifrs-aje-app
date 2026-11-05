@@ -121,9 +121,11 @@ def put_cy(code: str, year: str, body: dict = Body(...)):
     for p in changed:
         src[p] = {"type": "manual", "path": p, "who": who}
     body["src"] = src
+    seen = set()
     for it in body.get("items") or []:
-        if not it.get("id"):
+        if not it.get("id") or it["id"] in seen:   # IDが空欄・重複なら新しいIDにする（二重計上を防ぐ）
             it["id"] = new_id()
+        seen.add(it["id"])
     store.set_cy(code, year, body, who)
     return {"ok": True}
 
@@ -171,6 +173,7 @@ async def package_upload(file: UploadFile = File(...), code: str | None = None, 
         p["errors"].insert(0, f"このファイルは {YEAR_LABELS.get(p['year'], p['year'])} の収集パッケージです（選択中は {YEAR_LABELS.get(year, year)}）")
     if p["code"] not in _codes():
         p["errors"].insert(0, f"会社コード「{p['code']}」が会社の一覧にありません")
+    p["target"] = {"code": code, "year": year}
     doc = store.add_doc(p["code"], p["year"], file.filename or "収集パッケージ.xlsx", data, "package", p)
     old = store.get_cy(p["code"], p["year"]) or {}
     old_ids = {it["id"]: it for it in old.get("items") or []}
@@ -190,7 +193,8 @@ def apply_doc(doc_id: int, body: dict = Body(default={})):
     if not d or d["kind"] != "package" or not d["extraction"]:
         raise HTTPException(404, "取込み結果がありません")
     p = d["extraction"]
-    if p["code"] not in _codes() or p["year"] not in YEARS:
+    t = p.get("target") or {}
+    if p["code"] not in _codes() or p["year"] not in YEARS or (t.get("code") and t["code"] != p["code"]) or (t.get("year") and t["year"] != p["year"]):
         raise HTTPException(400, "会社または年度が一致しないため反映できません")
     cy = store.get_cy(p["code"], p["year"]) or new_cy(p["fy_end"], p["currency"])
     store.set_cy(p["code"], p["year"], apply_package(cy, p, doc_id), _who(body), f"package:{doc_id}")

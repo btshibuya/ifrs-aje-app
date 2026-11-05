@@ -345,3 +345,104 @@ def test_edge_cases():
     c = compute_all(st)
     ws = " ".join(w["text"] for w in c["results"]["A"]["cur"]["warnings"])
     assert "計上額が空欄" in ws and "マスタにありません" in ws and "会社の一覧にありません" in ws and "割引率" in ws
+
+
+# ---- 9. 独立レビューで見つかった不具合の再発防止 ----------------------------------------------------
+def test_stub_period_interest_prorated():
+    """最終回が1期間より短いときは、利息を日割りにする（以前は1期間分ついていた）"""
+    it = new_item("lt_loans", name="端数", book=1_000_000, fv_method="dcf", dr=0.0, maturity="2027-06-30",
+                  terms={"method": "bullet", "rate": 0.12, "freq": 12})
+    c = compute_all(_state([it]))
+    T = c["trace"]
+    I = f"A:cur:it:{it['id']}"
+    assert T[f"{I}:cf:0:i"]["value"] == pytest.approx(1_000_000 * 0.12 * 91 / 365)
+    assert T[f"{I}:fv"]["value"] == pytest.approx(1_000_000 + 1_000_000 * 0.12 * 91 / 365)
+    assert _eval_formula(T[f"{I}:cf:0:i"], T) == pytest.approx(T[f"{I}:cf:0:i"]["value"])
+
+
+def test_no_fy_end_or_matured_falls_back_to_book():
+    """期末日なし・最終期日経過で割引計算できない明細は、時価0ではなく暫定的に計上額（確認事項つき）"""
+    it = new_item("lt_debt", name="期末日なし", book=100_000_000, fv_method="dcf", dr=0.05,
+                  cf=[{"date": "2029-03-31", "principal": 100_000_000, "interest": 0}])
+    c = compute_all(_state([it], fy=None))
+    T = c["trace"]
+    assert T[f"A:cur:it:{it['id']}:fv"]["value"] == 100_000_000
+    assert c["records"]["cf"] == []
+    it2 = new_item("lt_loans", name="満期経過", book=1000, fv_method="dcf", dr=0.01, maturity="2026-03-31",
+                   terms={"method": "bullet", "rate": 0.0, "freq": 12})
+    c = compute_all(_state([it2]))
+    assert c["trace"][f"A:cur:it:{it2['id']}:fv"]["value"] == 1000
+    assert any("暫定的に計上額" in w["text"] for w in c["results"]["A"]["cur"]["warnings"])
+
+
+def test_percent_formatted_cells():
+    """Excel で「1.5%」と打った（％書式の 0.015）セルも 1.5% として読む"""
+    co = new_company("S9", "テスト", 0)
+    cy = new_cy("2027-03-31")
+    data = export_package(co, "cur", cy, new_group(), ["S9"])
+    wb = load_workbook(io.BytesIO(data))
+    m = wb["明細"]
+    m["B2"], m["C2"], m["F2"], m["J2"], m["N2"], m["P2"], m["Q2"], m["R2"] = "長期貸付金", "x", 100, "割引計算", 0.015, "2030-03-31", "満期一括", 0.02
+    m["N2"].number_format = m["R2"].number_format = "0.0%"
+    m["B3"], m["C3"], m["F3"], m["N3"] = "長期貸付金", "y", 100, 1.5   # ％の数で記入
+    r = wb["割引率"]
+    r["C2"] = 0.011
+    r["C2"].number_format = "0.00%"
+    buf = io.BytesIO()
+    wb.save(buf)
+    p = parse_package(buf.getvalue(), "x.xlsx")
+    assert p["errors"] == []
+    assert p["items"][0]["dr"] == pytest.approx(0.015) and p["items"][0]["terms"]["rate"] == pytest.approx(0.02)
+    assert p["items"][1]["dr"] == pytest.approx(0.015)
+    assert p["dr"]["lt_loans"]["rate"] == pytest.approx(0.011)
+
+
+def test_duplicate_cf_rows_keep_their_own_source():
+    it = new_item("lt_debt", name="同じ行", book=200, fv_method="dcf", dr=0.0,
+                  cf=[{"date": "2028-03-31", "principal": 100, "interest": 1}, {"date": "2028-03-31", "principal": 100, "interest": 1}])
+    st = _state([it])
+    st["cy"]["A"]["cur"]["src"] = {f"items.{it['id']}.cf.0.principal": {"type": "excel", "row": 2},
+                                   f"items.{it['id']}.cf.1.principal": {"type": "excel", "row": 3}}
+    T = compute_all(st)["trace"]
+    assert {T[f"A:cur:it:{it['id']}:cf:{k}:p"]["src"]["row"] for k in (0, 1)} == {2, 3}
+
+
+def test_intercompany_only_rows_hidden():
+    """グループ内取引だけの行は、消去後0になるので注記に出さない"""
+    b = new_company("B", "B社", 1)
+    loan = new_item("lt_loans", name="B社への貸付", book=100, fv_method="book", maturity="2030-03-31", ic="B")
+    st = _state([loan], extra_cos=[b])
+    cy_b = new_cy("2027-03-31")
+    cy_b["items"] = [new_item("lt_debt", name="A社からの借入", book=100, fv_method="book", maturity="2030-03-31", ic="A")]
+    st["cy"]["B"] = {"cur": cy_b}
+    c = compute_all(st)
+    for t in c["notes"]["cur"]["tables"]:
+        assert all(r["type"] != "data" for r in t["rows"]), t["title"]
+
+
+def test_redemption_amount_drives_generated_schedule():
+    """償還予定額（額面）があれば、返済条件から作る各回の元本も償還予定額による"""
+    it = new_item("bonds", name="社債", book=990_000, redemption=1_000_000, fv_method="dcf", dr=0.01, maturity="2030-03-31",
+                  terms={"method": "bullet", "rate": 0.01, "freq": 12})
+    c = compute_all(_state([it]))
+    T = c["trace"]
+    I = f"A:cur:it:{it['id']}"
+    assert T[f"{I}:bk:y3"]["value"] == pytest.approx(1_000_000)
+    assert not any("一致しません" in w["text"] for w in c["results"]["A"]["cur"]["warnings"])
+
+
+def test_omitted_accounts_by_year():
+    st = _state([new_item("lt_loans", name="x", book=1, fv_method="book")])
+    prior = new_cy("2026-03-31")
+    prior["items"] = [new_item("cash", name="現金", book=1)]
+    st["cy"]["A"]["prior"] = prior
+    c = compute_all(st)
+    assert c["notes"]["prior"]["omitted"] == ["現金及び預金"] and c["notes"]["cur"]["omitted"] == []
+
+
+def test_duplicate_item_ids_not_double_counted():
+    a = new_item("lt_loans", name="a", book=100, fv_method="book", maturity="2030-03-31")
+    b = {**new_item("lt_loans", name="b", book=200, fv_method="book", maturity="2030-03-31"), "id": a["id"]}
+    c = compute_all(_state([a, b]))
+    assert c["trace"]["C:cur:fv:lt_loans:book"]["value"] == 300
+    assert any("重複" in w["text"] for w in c["results"]["A"]["cur"]["warnings"])

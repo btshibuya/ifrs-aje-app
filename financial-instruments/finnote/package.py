@@ -203,6 +203,14 @@ def _date(v, errors, where):
         return None
 
 
+def _pct_value(cell, errors, where):
+    """率のセル：％の数（1.5）で記入する様式。Excel で「1.5%」と打つと 0.015 と％書式で保存されるので、その場合は100倍に戻す"""
+    v = _num(cell.value, errors, where)
+    if v is not None and isinstance(cell.value, (int, float)) and "%" in (cell.number_format or ""):
+        v = v * 100
+    return v
+
+
 def parse_package(data: bytes, filename: str) -> dict:
     """戻り値：{code, year, fy_end, currency, fx, tb, dr, items, qual, src{パス: {sheet,row,text}}, errors, warnings}"""
     errors: list[str] = []
@@ -251,13 +259,15 @@ def parse_package(data: bytes, filename: str) -> dict:
 
     dr = {}
     if "割引率" in wb.sheetnames:
-        for i, row in enumerate(wb["割引率"].iter_rows(min_row=2, values_only=True), 2):
+        for i, cells in enumerate(wb["割引率"].iter_rows(min_row=2), 2):
+            row = [c.value for c in cells]
             if not row or not row[0]:
                 continue
-            v = _num(row[2], errors, f"割引率 {i}行")
+            key = str(row[0]).strip()
+            v = _pct_value(cells[2], errors, f"割引率 {i}行")
             if v is not None:
-                dr[str(row[0]).strip()] = {"rate": v / 100, "basis": row[3] or ""}
-                S(f"dr.{row[0]}.rate", "割引率", i, f"{row[1]}：{row[2]}％　{row[3] or ''}", "C")
+                dr[key] = {"rate": v / 100, "basis": row[3] or ""}
+                S(f"dr.{key}.rate", "割引率", i, f"{row[1]}：{v}％　{row[3] or ''}", "C")
 
     acc_by_label = {a["label"]: a["key"] for a in ACCOUNTS} | {a["key"]: a["key"] for a in ACCOUNTS}
     hold = _inv(HOLDINGS)
@@ -269,7 +279,9 @@ def parse_package(data: bytes, filename: str) -> dict:
     keys = [k for k, _, _ in ITEM_COLS]
     letters = {k: wb["明細"].cell(row=1, column=j).column_letter for j, k in enumerate(keys, 1)}
     seen_ids = set()
-    for i, row in enumerate(wb["明細"].iter_rows(min_row=2, values_only=True), 2):
+    for i, cells in enumerate(wb["明細"].iter_rows(min_row=2), 2):
+        row = [c.value for c in cells]
+        cmap = dict(zip(keys, cells))
         v = dict(zip(keys, list(row) + [None] * (len(keys) - len(row))))
         if not any(x not in (None, "") for k, x in v.items() if k != "id"):
             continue
@@ -285,7 +297,7 @@ def parse_package(data: bytes, filename: str) -> dict:
         seen_ids.add(iid)
         it = {"id": iid, "account": acc, "name": str(v["name"] or "").strip(),
               "holding": hold.get(str(v["holding"] or "").strip(), "afs") if acc == "securities" else None,
-              "sec_type": sect.get(str(v["sec_type"] or "").strip(), "stock") if acc == "securities" else None,
+              "sec_type": sect.get(str(v["sec_type"] or "").strip()) if acc == "securities" else None,
               "book": _num(v["book"], errors, w + " 計上額"), "fv": _num(v["fv"], errors, w + " 時価"),
               "cost": _num(v["cost"], errors, w + " 取得原価"), "redemption": _num(v["redemption"], errors, w + " 償還・返済予定額"),
               "fv_method": meth.get(str(v["fv_method"] or "").strip()), "level": None,
@@ -302,22 +314,30 @@ def parse_package(data: bytes, filename: str) -> dict:
                 it["level"] = int(lv)
             else:
                 errors.append(f"{w}：レベルは 1・2・3 のいずれかです")
-        d_ = _num(v["dr"], errors, w + " 割引率")
+        if acc == "securities" and it["holding"] != "no_market" and not it["sec_type"]:
+            errors.append(f"{w}：有価証券の種類（株式・債券・その他）が空欄か選択肢にありません")
+        d_ = _pct_value(cmap["dr"], errors, w + " 割引率") if "dr" in cmap else None
         it["dr"] = d_ / 100 if d_ is not None else None
         if v["method"]:
             mm = rep.get(str(v["method"]).strip())
             if not mm:
                 errors.append(f"{w}：返済方法「{v['method']}」が選択肢にありません")
             else:
-                r_ = _num(v["rate"], errors, w + " 契約利率")
+                r_ = _pct_value(cmap["rate"], errors, w + " 契約利率") if "rate" in cmap else None
                 fq = _num(v["freq"], errors, w + " 間隔")
                 it["terms"] = {"method": mm, "rate": (r_ or 0) / 100, "freq": int(fq) if fq else (12 if mm == "bullet" else 6)}
         txt = f"{v['account']}／{v['name'] or ''}"
         for k in ("book", "fv", "cost", "redemption", "dr"):
             if it.get(k) is not None:
-                S(f"items.{iid}.{k}", "明細", i, f"{txt}　{dict((a, b) for a, b, _ in ITEM_COLS)[k]}：{v[k]}", letters[k])
+                shownv = f"{it[k] * 100:g}％" if k == "dr" else v[k]
+                S(f"items.{iid}.{k}", "明細", i, f"{txt}　{dict((a, b) for a, b, _ in ITEM_COLS)[k]}：{shownv}", letters[k])
         if it["terms"]:
-            S(f"items.{iid}.terms.rate", "明細", i, f"{txt}　契約利率：{v['rate']}％", letters["rate"])
+            S(f"items.{iid}.terms.rate", "明細", i, f"{txt}　契約利率：{it['terms']['rate'] * 100:g}％", letters["rate"])
+            S(f"items.{iid}.terms.method", "明細", i, f"{txt}　返済方法：{v['method']}　間隔：{v['freq'] or ''}か月", letters["method"])
+        if it["maturity"]:
+            S(f"items.{iid}.maturity", "明細", i, f"{txt}　最終期日：{it['maturity']}", letters["maturity"])
+        if it["level"]:
+            S(f"items.{iid}.level", "明細", i, f"{txt}　レベル：{it['level']}", letters["level"])
         items.append(it)
         by_ref[iid] = it
         if it["name"]:
@@ -337,6 +357,8 @@ def parse_package(data: bytes, filename: str) -> dict:
             p = _num(row[3], errors, w + " 元本")
             n = _num(row[4] if len(row) > 4 else None, errors, w + " 利息")
             if not dt:
+                if row[2] in (None, ""):
+                    errors.append(f"{w}：支払日が空欄です")
                 continue
             k = len(it["cf"])
             it["cf"].append({"date": dt, "principal": p or 0.0, "interest": n or 0.0})

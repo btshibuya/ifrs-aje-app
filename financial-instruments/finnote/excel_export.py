@@ -87,10 +87,10 @@ def export_xlsx(state: dict, calc: dict) -> bytes:
         meth = r["method"]
         if r["fv_fc"] is None:
             fv = None
+        elif T[r["fv_fc"]]["formula"] == "{0}" and T[r["fv_fc"]]["refs"] == [r["book_fc"]]:   # 時価＝計上額
+            fv = f"={IC['計上額（現地通貨）']}{i}"
         elif meth == "dcf":
             fv = f"=SUMIFS(割引計算!${CC['現在価値']}:${CC['現在価値']},割引計算!$A:$A,{IC['年度コード']}{i},割引計算!$B:$B,{IC['会社']}{i},割引計算!$C:$C,{IC['明細ID']}{i})"
-        elif T[r["fv_fc"]]["formula"] == "{0}":
-            fv = f"={IC['計上額（現地通貨）']}{i}"
         else:
             fv = T[r["fv_fc"]]["value"]
         vals = {

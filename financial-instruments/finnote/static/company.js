@@ -173,6 +173,7 @@ async function uploadPackage(file) {
   const blocked = r.errors.some((e) => e.startsWith('このファイルは') || e.startsWith('会社コード'))
   body.append(h('div', { class: 'row' },
     h('button', { class: 'btn btn-primary', disabled: blocked, onclick: async () => {
+      if (r.errors.length && !confirm(`エラーが ${r.errors.length}件 あります。エラーの行・値は取り込まれず、今の明細はこのファイルの内容に置き換わります。反映しますか？`)) return
       await api.post(`/api/docs/${r.doc}/apply`); m.close(); invalidateCompany(); await loadState(); await loadCalc(); toast('取り込んで再計算しました')
       await companyPage(MAIN, CO.code, CO.tab, CO.year); window.renderSidebar?.()
     } }, '反映する'),
@@ -269,6 +270,23 @@ function itemsTab(group) {
     h('div', { class: 'small' }, '科目ごとの明細の合計（現地通貨）：', Object.entries(sums).filter(([, id]) => node(id)).map(([k, id]) => h('span', { style: 'margin-right:14px' }, `${acc[k].label} `, V(id)))))
 }
 
+// 返済予定表の行を削除：後ろの行の出典（items.X.cf.<番号>.*）を1つずつ前に詰める
+function removeCf(it, k) {
+  const src = CO.data.src || {}
+  const pre = `items.${it.id}.cf.`
+  const moved = {}
+  for (const [path, s] of Object.entries(src)) {
+    if (!path.startsWith(pre)) continue
+    const [n, ...rest] = path.slice(pre.length).split('.')
+    delete src[path]
+    const idx = Number(n)
+    if (idx < k) moved[path] = s
+    else if (idx > k) moved[`${pre}${idx - 1}.${rest.join('.')}`] = s
+  }
+  Object.assign(src, moved)
+  it.cf.splice(k, 1)
+}
+
 // ---- 明細の詳細（モーダル） ----------------------------------------------------------------
 function detail(it) {
   const acc = ACC()
@@ -285,7 +303,7 @@ function detail(it) {
       h('table', { class: 'tbl edit-tbl', style: 'max-width:640px' }, h('thead', null, h('tr', null, ['支払日', '元本', '利息', '出典', ''].map((t) => h('th', null, t)))),
         h('tbody', null, it.cf.map((r, k) => h('tr', null, h('td', null, textIn(r, 'date', p(`cf.${k}.date`), { type: 'date' })), h('td', null, numIn(r, 'principal', p(`cf.${k}.principal`))),
           h('td', null, numIn(r, 'interest', p(`cf.${k}.interest`))), h('td', null, src(p(`cf.${k}.principal`))),
-          h('td', null, h('button', { class: 'btn btn-sm', onclick: () => { it.cf.splice(k, 1); mark(p('cf')); draw() } }, '×')))))),
+          h('td', null, h('button', { class: 'btn btn-sm', onclick: () => { removeCf(it, k); mark(p('cf')); draw() } }, '×')))))),
       h('div', { class: 'row', style: 'margin-top:4px' }, h('button', { class: 'btn btn-sm', onclick: () => { it.cf.push({ date: null, principal: null, interest: null }); mark(p('cf')); draw() } }, '＋ 行を追加'),
         it.cf.length ? h('button', { class: 'btn btn-sm', onclick: () => { if (confirm('返済予定表をすべて消し、返済条件から作る方法に戻しますか？')) { it.cf = []; mark(p('cf')); draw() } } }, 'すべて消す') : null))
   }
