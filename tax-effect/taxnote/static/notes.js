@@ -1,7 +1,8 @@
 // 連結注記（内訳・繰越期限別・税率差異・税率変更・実効税率）と、会社別・項目別のドリルダウン
 import { S, h, V, VC, node, unitVal, unitLabel, pct, yen, seg, companyName, toast } from './util.js'
+import { recDetailTable } from './recview.js'
 
-const N = { mode: 'note', pivotYear: 'cur', diff: false }
+const N = { mode: 'note', pivotYear: 'cur', diff: false, recDetail: false, recYear: 'cur', recState: {} }
 const fmtP = (v) => (v < 0 ? '△' : '') + Math.abs(v).toFixed(2) + '%'
 
 // 会社別に分けた値を、検証パネルで開けるノードとして登録する
@@ -203,8 +204,17 @@ export function notesPage(main) {
     h('div', { class: 'small muted' }, `（単位：${unitLabel()}）`),
     h('div', { class: 'stack' }, expiryTable('prior'), expiryTable('cur')),
     h('h2', null, '2. 法定実効税率と税効果会計適用後の法人税等の負担率との間に重要な差異があるときの、当該差異の原因となった主要な項目別の内訳'),
-    h('div', { class: 'row', style: 'margin-bottom:6px' }, h('button', { class: 'btn btn-sm', onclick: () => copyTable('tbl-rec') }, '表をコピー')),
+    h('div', { class: 'row', style: 'margin-bottom:6px' }, h('button', { class: 'btn btn-sm', onclick: () => copyTable('tbl-rec') }, '表をコピー'),
+      h('label', { class: 'small' }, h('input', { type: 'checkbox', checked: N.recDetail, onchange: (e) => { N.recDetail = e.target.checked; render() } }), ' 計算過程を表示（会社別・項目別）'),
+      N.recDetail ? seg([['cur', '当期'], ['prior', '前期']], N.recYear, (y) => { N.recYear = y; render() }) : null),
     recTable(),
+    N.recDetail && n[N.recYear].rec ? h('div', { class: 'card', style: 'margin-top:10px' },
+      h('h3', null, `税率差異の計算過程（${S.state.group.labels[N.recYear]}）`),
+      h('div', { class: 'small sub' }, '親会社の法定実効税率を基準に、各社・連結仕訳の項目を「基礎となる金額 × 税率」で税金にし、連結の税金等調整前当期純利益で割って率にします。',
+        '「連結子会社との税率差異」は、子会社ごとに 税引前利益 ×（子会社の税率 − 親会社の税率）です。'),
+      recDetailTable({ baseId: `C:${N.recYear}:rec:base`, pbtId: n[N.recYear].rec.pbt, rateId: n[N.recYear].rec.base_id,
+        lines: n[N.recYear].rec.rows.filter((x) => !x.is_other).map((x) => ({ ...x })), otherLine: n[N.recYear].rec.rows.find((x) => x.is_other),
+        totalId: n[N.recYear].rec.actual, baseNote: '親会社の当期の法定実効税率' }, N.recState)) : null,
     h('h2', null, '3. 法人税等の税率の変更による繰延税金資産及び繰延税金負債の金額の修正'),
     h('div', { class: 'stack' }, rateChange()),
     tsg ? [h('h2', null, '4. 法人税及び地方法人税の会計処理又はこれらに関する税効果会計の会計処理'),

@@ -54,6 +54,32 @@ class Trace:
         formula = " ＋ ".join("{%d}" % k for k in range(len(ids))) if ids else "0（該当なし）"
         return self.add(id, label, total, formula, ids, unit=unit, note=note)
 
+    def meta(self, id: str, kind: str, base: float, base_id: str | None, base_label: str, rate: float,
+             rate_text: str, rate_ids: list[str] | None = None, company: str | None = None) -> None:
+        """税率差異の1行の計算過程：税金 ＝ 基礎となる金額 × 税率
+
+        kind: income（課税所得差異：所得の差 × 法定実効税率）／tax（税額差異：税額 × 100%）／
+              rate（税率差異：税引前利益 ×（子会社の税率 − 親会社の税率））
+        """
+        self.nodes[id]["meta"] = {"kind": kind, "base": base, "base_id": base_id, "base_label": base_label,
+                                  "rate": rate, "rate_text": rate_text, "rate_ids": rate_ids or [], "company": company}
+
+    def components(self, id: str, sign: int = 1) -> list[tuple[str, int]]:
+        """meta を持つノードまで参照をたどって展開する（合計のノードは中身に分ける）"""
+        n = self.nodes.get(id)
+        if not n:
+            return []
+        if n.get("meta"):
+            return [(id, sign)]
+        f = n.get("formula") or ""
+        if n["refs"] and all(tok in "{}0123456789 ＋−" for tok in f.replace("（", "").replace("）", "")):
+            out = []
+            for k, r in enumerate(n["refs"]):
+                s = -1 if ("− {%d}" % k) in f or f.startswith("−") else 1
+                out += self.components(r, sign * s)
+            return out
+        return [(id, sign)]
+
     def merge(self, other: "Trace") -> None:
         self.nodes.update(other.nodes)
 

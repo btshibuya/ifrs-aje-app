@@ -11,6 +11,7 @@
 from __future__ import annotations
 
 from . import classify, recover, taxlaw
+from .recdetail import detail_rows, line_kind
 from .company import BUCKETS, compute_cy, nat_income, parse_nols, parse_temp, taxable_extra
 from .masters import DTA_NOTE_ITEMS, DTL_NOTE_ITEMS
 from .models import YEARS
@@ -438,6 +439,8 @@ def _rate_reconciliation(y, P, res, jl, pres, group, tr: Trace, warnings) -> dic
             nid = f"{p}:rec:税率差異"
             tr.add(nid, f"{c['name']}の税率差異", tr.get(f"{p}:pl:pbt") * (r["t_cur"] - tp), "{0} ×（{1} − {2}）",
                    [f"{p}:pl:pbt", f"{p}:rate:current:total", tp_id])
+            tr.meta(nid, "rate", tr.get(f"{p}:pl:pbt"), f"{p}:pl:pbt", f"{c['name']}の税引前当期純利益", r["t_cur"] - tp,
+                    f"{c['name']}の税率 {r['t_cur'] * 100:.2f}% − 親会社の税率 {tp * 100:.2f}%", [f"{p}:rate:current:total", tp_id], c["code"])
             add("連結子会社との税率差異", nid, c["code"], c["name"])
     rate_of = {r["code"]: (f"{r['p']}:rate:current:total", r["t_cur"]) for _, r in res}
     j_tax_refs = []
@@ -447,6 +450,8 @@ def _rate_reconciliation(y, P, res, jl, pres, group, tr: Trace, warnings) -> dic
         if ln["acct_type"] in ("法人税等", "法人税等調整額"):
             j_tax_refs.append((jid, ln["company"] or "連結", f"連結仕訳 {ln['row']}行目 {ln['category']}"))
             if tag and tag not in ("一時差異", "一時差異（税率差異）"):
+                tr.meta(jid, "tax", tr.get(jid), jid, f"連結仕訳 {ln['row']}行目 {ln['account']}（借方 − 貸方）", 1.0,
+                        "税額のため100%", [], ln["company"] or "連結")
                 add(tag, jid, ln["company"] or "連結", f"連結仕訳 {ln['row']}行目")
         elif ln["acct_type"] == "損益" and tag:
             nid = f"{jid}:rec"
@@ -454,9 +459,13 @@ def _rate_reconciliation(y, P, res, jl, pres, group, tr: Trace, warnings) -> dic
                 rid, rate = rate_of.get(ln["company"], (tp_id, tp))
                 tr.add(nid, f"連結仕訳 {ln['row']}行目の税率差異", tr.get(f"{jid}:pbt") * (rate - tp), "{0} ×（{1} − {2}）",
                        [f"{jid}:pbt", rid, tp_id])
+                tr.meta(nid, "rate", tr.get(f"{jid}:pbt"), f"{jid}:pbt", f"連結仕訳 {ln['row']}行目 {ln['category']}（一時差異）の利益への影響",
+                        rate - tp, f"{ln['company']}の税率 {rate * 100:.2f}% − 親会社の税率 {tp * 100:.2f}%", [rid, tp_id], ln["company"] or "連結")
                 add("連結子会社との税率差異", nid, ln["company"] or "連結", f"連結仕訳 {ln['row']}行目")
             else:
                 tr.add(nid, f"連結仕訳 {ln['row']}行目（{tag}）の税効果", -tr.get(f"{jid}:pbt") * tp, "−{0} × {1}", [f"{jid}:pbt", tp_id])
+                tr.meta(nid, "income", -tr.get(f"{jid}:pbt"), f"{jid}:pbt", f"連結仕訳 {ln['row']}行目 {ln['account']}（益金・損金にならない額）",
+                        tp, "親会社の法定実効税率", [tp_id], ln["company"] or "連結")
                 add(tag, nid, ln["company"] or "連結", f"連結仕訳 {ln['row']}行目")
     actual_refs = [(f"{r['p']}:tax_total", c["code"], c["name"]) for c, r in res] + j_tax_refs
     actual = _cell(tr, f"{P}:tax_actual", "法人税等合計（連結）", actual_refs)
@@ -481,13 +490,24 @@ def _rate_reconciliation(y, P, res, jl, pres, group, tr: Trace, warnings) -> dic
            "{0} ÷ {1}" if pbt else "税金等調整前当期純利益が0のため計算できません", [f"{P}:tax_actual", f"{P}:pbt"], unit="rate")
     # 率（％）：各行を四捨五入し、その他で合計を合わせる
     pct = lambda v: round(v / pbt * 100, 2) if pbt else None  # noqa: E731
-    rows = [{"id": x["id"], "label": x["label"], "amount": x["value"], "pct": pct(x["value"]), "by": x["by"]} for x in out_lines]
+    def _det(cell):
+        d = detail_rows(tr, [(cell["id"], 1)], pbt)
+        return d, line_kind(d)
+    rows = []
+    for x in out_lines:
+        d, k = _det(x)
+        rows.append({"id": x["id"], "label": x["label"], "amount": x["value"], "pct": pct(x["value"]), "by": x["by"], "detail": d, "kind": k})
     total_pct = round(burden * 100, 2) if burden is not None else None
     base_pct = round(tp * 100, 2)
     other_pct = None
     if total_pct is not None:
         other_pct = round(total_pct - base_pct - sum(r["pct"] for r in rows), 2)
-    rows.append({"id": f"{P}:rec:other", "label": "その他", "amount": other_total, "pct": other_pct, "by": [], "is_other": True})
+    od = detail_rows(tr, [(known_other["id"], 1)], pbt) if known_other else []
+    od.append({"node": f"{P}:rec:residual", "label": "差額（法人税等合計 − 説明できた税金の合計。内訳は会社別の税率差異で確認）", "company": None,
+               "kind": "other", "base": None, "base_id": None, "rate": None, "rate_text": "", "rate_ids": [],
+               "tax": resid, "pct": resid / pbt * 100 if pbt else None})
+    rows.append({"id": f"{P}:rec:other", "label": "その他", "amount": other_total, "pct": other_pct, "by": [], "is_other": True,
+                 "detail": od, "kind": "other"})
     if total_pct is not None and abs(other_total) > abs(pbt) * 0.01:
         warnings.append({"company": "連結", "text": f"税率差異の「その他（差額）」が {resid:,.0f}円（{resid / pbt * 100:.2f}%）あります。内訳を確認してください"})
     omit = None

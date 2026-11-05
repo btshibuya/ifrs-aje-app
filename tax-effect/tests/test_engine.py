@@ -540,3 +540,23 @@ def test_journal_side_shared_with_excel(calc):
     assert journal_side({"note_item": "評価性引当額", "acct_type": "繰延税金資産"})[0] == "va"
     assert journal_side({"note_item": "", "acct_type": "繰延税金負債"})[0] == "dtl"
     assert journal_side({"note_item": "未実現利益", "acct_type": "繰延税金資産"})[0] == "dta"
+
+
+# ---- 税率差異の計算過程（基礎となる金額 × 税率 ＝ 税金） ----------------------
+def test_rec_detail_adds_up(calc):
+    _, c = calc
+    for y in ("prior", "cur"):
+        rec = c["notes"][y]["rec"]
+        for row in rec["rows"]:
+            assert sum(d["tax"] for d in row["detail"]) == pytest.approx(row["amount"], abs=1e-3), row["label"]
+            for d in row["detail"]:
+                if d["base"] is not None:
+                    assert d["base"] * d["rate"] == pytest.approx(d["tax"], abs=1e-3), (row["label"], d["label"])
+        sub = next(r for r in rec["rows"] if r["label"] == "連結子会社との税率差異")
+        assert {d["company"] for d in sub["detail"]} >= {"S01", "S02", "S03"}
+        assert all(d["kind"] == "rate" for d in sub["detail"])
+    for code, years in c["results"].items():
+        rd = years["cur"]["rec_detail"]
+        T = c["trace"]
+        total = T[rd["base"]]["value"] + sum(l["amount"] for l in rd["lines"]) + T[rd["residual"]]["value"]
+        assert total == pytest.approx(T[rd["total"]]["value"])

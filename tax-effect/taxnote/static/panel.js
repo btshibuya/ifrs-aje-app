@@ -38,8 +38,9 @@ function formulaEl(n) {
     if (!m) return p
     const rid = n.refs[Number(m[1])]
     const rn = node(rid)
+    const tag = coOf(rid) !== coOf(n.id) ? `［${coOf(rid)}］` : ''
     return h('span', { class: 'chip' + (rn?.kind === 'input' ? ' input' : ''), title: rn?.label || rid, onclick: () => openNode(rid) },
-      rn ? `${rn.label}：${fmtNode(rn)}` : rid)
+      rn ? `${tag}${rn.label}：${fmtNode(rn)}` : rid)
   }))
 }
 
@@ -81,16 +82,53 @@ function srcBlock(n) {
   return box
 }
 
-function treeEl(id, depth, seen = new Set()) {
-  const n = node(id)
-  if (!n) return h('li', null, id)
-  const li = h('li', null, h('a', { onclick: () => openNode(id) }, n.label), '：', h('b', null, fmtNode(n)),
-    n.kind === 'input' ? h('span', { class: 'src' + (n.src?.type === 'pdf' ? '' : ' manual') }, n.src?.type === 'pdf' ? `PDF p.${n.src.page}` : n.src?.type === 'journal' ? '仕訳' : '入力') : null)
-  if (depth > 0 && n.refs.length && !seen.has(id)) {
-    seen.add(id)
-    li.append(h('ul', null, n.refs.slice(0, 40).map((r) => treeEl(r, depth - 1, seen))))
+// 式に値を入れた文字（例：12,000,000円 × 31.52%）
+function filled(n) {
+  if (!n.formula) return ''
+  return n.formula.replace(/\{(\d+)\}/g, (_, k) => fmtNode(node(n.refs[Number(k)])))
+}
+
+// 計算過程のドリルダウン表：▶ を押すと、その値の計算に使った値を下に開く
+function drillTable(rootId) {
+  const tbody = h('tbody')
+  const row = (id, level) => {
+    const n = node(id)
+    if (!n) return null
+    const has = n.refs.length > 0
+    const tr = h('tr', { 'data-level': level })
+    const tog = h('span', { class: 'drill-tog' }, has ? '▶' : (n.kind === 'input' ? '■' : '・'))
+    let opened = false
+    const kids = []
+    tog.onclick = (e) => {
+      e.stopPropagation()
+      if (!has) return
+      opened = !opened
+      tog.textContent = opened ? '▼' : '▶'
+      if (opened) {
+        let after = tr
+        for (const r of n.refs) {
+          const child = row(r, level + 1)
+          if (!child) continue
+          after.after(child.tr)
+          kids.push(child)
+          after = child.last()
+        }
+      } else {
+        kids.splice(0).forEach((k) => k.remove())
+      }
+    }
+    const srcTag = n.kind === 'input' ? h('span', { class: 'src' + (n.src?.type === 'pdf' ? '' : ' manual') }, n.src?.type === 'pdf' ? `PDF p.${n.src.page}` : n.src?.type === 'journal' ? '仕訳' : n.src?.type === 'carry' ? '繰越' : '入力') : null
+    tr.append(
+      h('td', { style: `padding-left:${4 + level * 14}px` }, tog, ' ', h('span', { class: 'badge', style: 'font-size:10px;padding:0 4px' }, coOf(id)), ' ', h('a', { onclick: () => openNode(id), title: id }, n.label), srcTag),
+      h('td', { class: 'num nowrap' }, fmtNode(n)),
+      h('td', { class: 'small muted' }, n.formula ? '＝ ' + filled(n) : ''))
+    const self = { tr, remove: () => { kids.splice(0).forEach((k) => k.remove()); tr.remove() }, last: () => (kids.length ? kids[kids.length - 1].last() : tr) }
+    return self
   }
-  return li
+  const first = row(rootId, 0)
+  tbody.append(first.tr)
+  first.tr.querySelector('.drill-tog').click()   // 1段目は開いておく
+  return h('div', { class: 'drill' }, h('table', { class: 'tbl drill-tbl' }, h('thead', null, h('tr', null, h('th', null, '項目（▶で内訳を開く・名前を押すとその値へ移動）'), h('th', null, '値'), h('th', null, '値を入れた式'))), tbody))
 }
 
 export function openNode(id, push = true) {
@@ -117,12 +155,11 @@ export function openNode(id, push = true) {
     h('div', { class: 'val' }, fmtNode(n)),
     n.kind === 'input' ? h('div', { class: 'badge' }, '入力値') : null,
     formulaEl(n),
+    n.formula && n.refs.length ? h('div', { class: 'small sub', style: 'margin:-2px 0 6px' }, '値を入れると：', filled(n), ' ＝ ', h('b', null, fmtNode(n))) : null,
     n.note ? h('div', { class: 'small sub' }, '※ ' + n.note) : null,
     srcBlock(n),
-    refsByCo.length ? h('h3', null, `参照している値（${refsByCo.length}件）`) : null,
-    refsByCo.length ? h('ul', { class: 'refs' }, refsByCo.map((x) => h('li', { onclick: () => openNode(x.id) },
-      h('span', { class: 'co' }, coOf(x.id)), h('span', { class: 'lbl' }, x.n.label), h('b', { class: 'num' }, fmtNode(x.n))))) : null,
-    refsByCo.length ? h('details', { class: 'tree' }, h('summary', null, '計算の流れを入力値まで展開'), h('ul', null, treeEl(id, 6))) : null,
+    refsByCo.length ? h('h3', null, '計算過程のドリルダウン') : null,
+    refsByCo.length ? drillTable(id) : null,
     h('div', { class: 'small muted', style: 'margin-top:10px;word-break:break-all' }, 'ID: ' + id),
   )
   highlight(id)

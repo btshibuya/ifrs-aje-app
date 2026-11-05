@@ -1,6 +1,7 @@
 // 会社別の入力画面（申告書の取込み・税率・一時差異・欠損金・損益・会社区分・回収可能性・計算結果）
 import { S, h, api, yen, pct, V, VC, node, srcBadge, seg, toast, parseNum, loadCalc, loadState, yearLabel, modal } from './util.js'
 import { openPdf, highlight } from './panel.js'
+import { recDetailTable } from './recview.js'
 
 const CO = { code: null, data: {}, dirty: {}, tab: 'pdf', year: 'cur', ext: null }
 const TABS = [
@@ -395,20 +396,9 @@ function tabPl(y) {
     h('td', null, sel(row, 'category', y, [['entertainment', '交際費等（損金不算入）'], ['nondeductible', 'その他の損金不算入'], ['dividend', '受取配当金等（益金不算入）'], ['credit_grossup', '所得税額等（その他）'], ['other', 'その他']])),
     node(`${p}:perm:${row.id}:tax`) ? VC(`${p}:perm:${row.id}:tax`) : h('td'),
     h('td', null, h('button', { class: 'btn-link small red', onclick: () => { cy.perm.splice(idx, 1); dirty(y); rerender() } }, '削除'))))
-  // 会社単位の税率差異
-  let recTbl = null
-  if (r) {
-    const pbt = node(`${p}:pl:pbt`)?.value || 0
-    const t = r.t_cur
-    const lines = [...r.perm_lines, '均等割', '税額控除', ...(r.has_open_va ? ['評価性引当額'] : []), '税率変更'].map((l) => `${p}:rec:${l}`).filter((id) => node(id))
-    const explained = pbt * t + lines.reduce((s, id) => s + node(id).value, 0)
-    const total = node(`${p}:tax_total`)?.value || 0
-    const tr = (label, id, v) => h('tr', null, h('td', null, label), id ? VC(id) : h('td', { class: 'num' }, yen(v)), h('td', { class: 'num' }, pbt ? pct((id ? node(id).value : v) / pbt) : ''))
-    recTbl = h('table', { class: 'tbl note-tbl' }, h('thead', null, h('tr', null, h('th', null, '項目'), h('th', null, '税金（円）'), h('th', null, '税引前利益に対する率'))),
-      h('tbody', null, tr(`税引前当期純利益 × 当期の法定実効税率（${pct(t)}）`, null, pbt * t), lines.map((id) => tr(node(id).label, id)),
-        h('tr', null, h('td', null, 'その他（差額）'), h('td', { class: 'num' + (Math.abs(total - explained) > Math.abs(pbt) * 0.01 ? ' red' : '') }, yen(total - explained)), h('td', { class: 'num' }, pbt ? pct((total - explained) / pbt) : '')),
-        h('tr', { class: 'total' }, h('td', null, '法人税等合計（当期税額 ＋ 法人税等調整額）'), VC(`${p}:tax_total`), h('td', { class: 'num' }, pbt ? pct(total / pbt) : ''))))
-  }
+  // 会社単位の税率差異（計算過程つき）
+  const recTbl = r?.rec_detail ? recDetailTable({ ...r.rec_detail, baseId: r.rec_detail.base, pbtId: r.rec_detail.pbt, rateId: r.rec_detail.rate,
+    residualId: r.rec_detail.residual, totalId: r.rec_detail.total, baseNote: 'この会社の当期の法定実効税率' }, CO.recState ||= {}) : null
   return h('div', { class: 'stack' },
     h('div', { class: 'grid2' },
       h('div', { class: 'card' }, h('h2', null, '損益計算書の金額'),
@@ -431,7 +421,10 @@ function tabPl(y) {
     h('div', { class: 'card' }, h('h2', null, '永久差異（別表四の社外流出項目）'),
       h('table', { class: 'tbl' }, h('thead', null, h('tr', null, ['項目', '加算・減算', '金額（円）', '税率差異の区分', '税効果', ''].map((t) => h('th', null, t)))), h('tbody', null, permRows)),
       h('button', { class: 'btn', style: 'margin-top:8px', onclick: () => { (cy.perm ||= []).push({ id: Math.random().toString(16).slice(2, 12), label: '', amount: 0, kind: 'add', category: 'other' }); dirty(y); rerender() } }, '＋ 行を追加')),
-    recTbl ? h('div', { class: 'card' }, h('h2', null, 'この会社の税率差異（確認用）'), h('div', { class: 'small sub' }, '連結の税率差異は、親会社の法定実効税率を基準に、各社の項目を合計して作ります。ここではこの会社の当期の法定実効税率を基準にしています。'), recTbl) : null)
+    recTbl ? h('div', { class: 'card' }, h('h2', null, 'この会社の税率差異（確認用）'),
+      h('div', { class: 'small sub' }, '各行を「基礎となる金額 × 税率 ＝ 税金」「税金 ÷ 税引前当期純利益 ＝ 率」に分けて表示します。',
+        '課税所得差異（交際費など）は別表で否認・認容された金額 × 法定実効税率、税額差異（均等割・税額控除など）は税額 × 100% です。',
+        'ここではこの会社の当期の法定実効税率を基準にしています（連結の税率差異は親会社の税率が基準）。'), recTbl) : null)
 }
 
 // ---- 6. 会社区分 ----------------------------------------------------------

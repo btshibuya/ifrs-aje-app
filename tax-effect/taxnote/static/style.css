@@ -185,3 +185,9 @@ td.vcell:hover { background: var(--soft-2); }
 .tabst.warn { color: var(--red); }
 .tabst.todo { color: var(--note); }
 .tbl input[type=date] { min-width: 130px; }
+.drill-tbl td { padding: 3px 6px; font-size: 12px; vertical-align: top; }
+.drill-tbl th { font-size: 11px; }
+.drill-tog { display: inline-block; width: 14px; cursor: pointer; color: var(--navy-2); }
+.drill-tbl a { color: var(--text); }
+.drill-tbl a:hover { color: var(--navy-2); }
+.panel { width: 560px; }

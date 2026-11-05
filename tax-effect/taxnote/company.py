@@ -143,6 +143,28 @@ def taxable_extra(items: list[dict]) -> list[float]:
     return ext
 
 
+def _company_rec(tr: Trace, p: str, perm_lines: list[str], has_va: bool) -> dict:
+    """会社単位の税率差異（この会社の当期の法定実効税率が基準）の行と計算過程"""
+    from .recdetail import detail_rows, line_kind
+    pbt = tr.get(f"{p}:pl:pbt")
+    ids = [f"{p}:rec:{l}" for l in perm_lines] + [f"{p}:rec:均等割", f"{p}:rec:税額控除"] + \
+        ([f"{p}:rec:評価性引当額"] if has_va else []) + [f"{p}:rec:税率変更"]
+    lines = []
+    for i in ids:
+        if i not in tr.nodes:
+            continue
+        d = detail_rows(tr, [(i, 1)], pbt)
+        lines.append({"id": i, "label": tr.nodes[i]["label"], "amount": tr.get(i), "pct": tr.get(i) / pbt * 100 if pbt else None,
+                      "detail": d, "kind": line_kind(d)})
+    explained = tr.get(f"{p}:rec:base") + sum(l["amount"] for l in lines)
+    resid_id = f"{p}:rec:residual"
+    tr.add(resid_id, "その他（差額）", tr.get(f"{p}:tax_total") - explained,
+           "{0} − {1}" + "".join(" − {%d}" % (k + 2) for k in range(len(lines))), [f"{p}:tax_total", f"{p}:rec:base"] + [l["id"] for l in lines],
+           note="法人税等合計から、税引前当期純利益 × 法定実効税率と各行の税金を引いた残り")
+    return {"base": f"{p}:rec:base", "pbt": f"{p}:pl:pbt", "rate": f"{p}:rate:current:total", "lines": lines,
+            "residual": resid_id, "total": f"{p}:tax_total"}
+
+
 def compute_cy(code: str, year: str, company: dict, cy: dict, prev_cy: dict | None, prev_res: dict | None,
                group: dict, tr: Trace, ctx: dict | None = None, older: list[dict] | None = None) -> dict:
     p = f"{code}:{year}"
@@ -618,16 +640,25 @@ def compute_cy(code: str, year: str, company: dict, cy: dict, prev_cy: dict | No
         tr.input(in_id, f"{row.get('label')}（別表四・{'減算' if sign < 0 else '加算'}）", amt, _src(cy, f"perm.{row['id']}.amount"))
         tid = f"{p}:perm:{row['id']}:tax"
         tr.add(tid, f"{row.get('label')}の税効果", sign * amt * t_cur, ("−" if sign < 0 else "") + "{0} × {1}", [in_id, t_cur_id])
+        tr.meta(tid, "income", sign * amt, in_id, f"{row.get('label')}（別表四・{'減算' if sign < 0 else '加算'}・社外流出）",
+                t_cur, f"{company.get('name', code)}の法定実効税率", [t_cur_id], code)
         line = PERM_CATEGORY_LABELS.get(cat, "その他")
         perm_ids.setdefault(line, []).append(tid)
     for line, ids in perm_ids.items():
         tr.sum(f"{p}:rec:{line}", line, ids)
     tr.add(f"{p}:rec:均等割", "住民税均等割", float(pl.get("per_capita") or 0), "{0}", [f"{p}:pl:per_capita"])
+    tr.meta(f"{p}:rec:均等割", "tax", float(pl.get("per_capita") or 0), f"{p}:pl:per_capita", "住民税均等割額（地方税の申告書）", 1.0, "税額のため100%", [], code)
     tr.add(f"{p}:rec:税額控除", "税額控除", -float(pl.get("tax_credits") or 0), "−{0}", [f"{p}:pl:tax_credits"])
+    tr.meta(f"{p}:rec:税額控除", "tax", -float(pl.get("tax_credits") or 0), f"{p}:pl:tax_credits", "法人税額の特別控除額（別表一）", 1.0, "税額のため100%", [], code)
     if op_va is not None:
         tr.add(f"{p}:rec:評価性引当額", "評価性引当額の増減", T["va_old_pl"] - float(op_va), "{0} − {1}（税率変更の影響を除く）",
                [f"{p}:va_old_pl", f"{p}:open_va_pl"])
+        tr.meta(f"{p}:rec:評価性引当額", "tax", T["va_old_pl"] - float(op_va), f"{p}:rec:評価性引当額",
+                "評価性引当額（損益分）の期末 − 期首（税率変更の影響を除く）", 1.0, "税額のため100%", [], code)
     tr.add(f"{p}:rec:税率変更", "税率変更による期末繰延税金資産の修正", -T["rc_pl"], "−{0}", [f"{p}:rc_pl"])
+    tr.meta(f"{p}:rec:税率変更", "tax", -T["rc_pl"], f"{p}:rc_pl", "税率変更による繰延税金資産（損益分）の修正額（減少は＋）", 1.0, "税額のため100%", [], code)
+    # 会社単位の税率差異の「基準」の行：税引前当期純利益 × 当期の法定実効税率
+    tr.add(f"{p}:rec:base", "税引前当期純利益 × 当期の法定実効税率", float(pl.get("pbt") or 0) * t_cur, "{0} × {1}", [f"{p}:pl:pbt", t_cur_id])
     tax_total_refs = [f"{p}:pl:current_tax"] + ([deferred_id] if deferred_id else [])
     T["tax_total"] = tr.add(f"{p}:tax_total", "法人税等合計", float(pl.get("current_tax") or 0) + T["deferred"],
                             " ＋ ".join("{%d}" % k for k in range(len(tax_total_refs))), tax_total_refs)
@@ -637,6 +668,7 @@ def compute_cy(code: str, year: str, company: dict, cy: dict, prev_cy: dict | No
         "items": items, "nols": nols, "totals": T, "classification": cls,
         "comps": [{k: c[k] for k in ("key", "label", "cls")} for c in comps],
         "alloc": {k: {"table": a["table"], "summary": a["summary"]} for k, a in allocs.items()},
+        "rec_detail": _company_rec(tr, p, list(perm_ids.keys()), op_va is not None),
         "perm_lines": list(perm_ids.keys()), "hist_auto": hist_auto, "hist_used": [h.get("income") for h in hist], "has_open_va": op_va is not None,
         "warnings": warnings, "tsg": tsg, "deferred_id": deferred_id, "t_cur": t_cur,
     }
