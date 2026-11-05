@@ -1,0 +1,347 @@
+"""計算エンジン・収集パッケージ・年度繰越のテスト"""
+from __future__ import annotations
+
+import copy
+import io
+
+import pytest
+from openpyxl import load_workbook
+
+from finnote import demo
+from finnote.calc import add_months, bucket_of, compute_all, d, shown
+from finnote.models import new_company, new_cy, new_group, new_item
+from finnote.package import export_package, parse_package
+from finnote.rollover import roll_forward
+from finnote.store import Store
+
+
+@pytest.fixture()
+def calc(tmp_path):
+    s = Store(tmp_path / "data")
+    demo.load(s)
+    return s, compute_all(s.state())
+
+
+def _state(items, currency="JPY", rate=None, fy="2027-03-31", dr=None, tb=None, extra_cos=()):
+    cy = new_cy(fy, currency)
+    cy["items"] = items
+    if rate:
+        cy["fx"]["rate"] = rate
+    cy["dr"] = dr or {}
+    cy["tb"] = tb or {}
+    cos = [new_company("A", "A社", 0, currency, True)] + list(extra_cos)
+    return {"group": new_group(), "companies": cos, "cy": {"A": {"cur": cy}}}
+
+
+def _eval_formula(n, T):
+    expr = n["formula"]
+    for k in range(len(n["refs"]) - 1, -1, -1):
+        expr = expr.replace("{%d}" % k, f"({T[n['refs'][k]]['value']!r})")
+    expr = (expr.replace("＋", "+").replace("−", "-").replace("×", "*").replace("÷", "/").replace("（", "(").replace("）", ")").replace("^", "**"))
+    if any(ch not in "0123456789.+-*/() e" for ch in expr):
+        return None
+    return eval(expr)  # noqa: S307 （数字と演算子だけの式）
+
+
+# ---- 1. 式の再計算（すべてのノード） --------------------------------------------------------------
+def test_formulas_reproduce_values(calc):
+    """式に参照先の値を入れて計算し直すと、ノードの値と一致する（割引係数の ^ も含む）。参照先が存在すること"""
+    _, c = calc
+    T = c["trace"]
+    checked = 0
+    for n in T.values():
+        for r in n["refs"]:
+            assert r in T, (n["id"], r)
+        if not n["refs"] or not n.get("formula"):
+            continue
+        v = _eval_formula(n, T)
+        if v is None:
+            continue
+        assert v == pytest.approx(n["value"], rel=1e-9, abs=1e-6), (n["id"], n["formula"])
+        checked += 1
+    assert checked > 1000
+
+
+def test_no_unexplained_formula(calc):
+    """計算ノード（入力以外）は、式があるか、式で表せない理由（説明・求め方）を持つ"""
+    _, c = calc
+    for n in c["trace"].values():
+        if n["kind"] == "input":
+            assert n["src"], n["id"]
+        else:
+            assert n["formula"] is not None, n["id"]
+
+
+# ---- 2. 割引計算 ------------------------------------------------------------------------
+def test_discount_bullet_by_hand():
+    it = new_item("lt_loans", name="手計算", book=1_000_000, fv_method="dcf", dr=0.05, maturity="2029-03-31",
+                  terms={"method": "bullet", "rate": 0.0, "freq": 12})
+    c = compute_all(_state([it]))
+    T = c["trace"]
+    days1 = (d("2028-03-31") - d("2027-03-31")).days
+    days2 = (d("2029-03-31") - d("2027-03-31")).days
+    assert T[f"A:cur:it:{it['id']}:cf:0:days"]["value"] == days1 == 366
+    want = 1_000_000 / 1.05 ** (days2 / 365)
+    assert T[f"A:cur:it:{it['id']}:fv"]["value"] == pytest.approx(want)
+    assert T[f"A:cur:it:{it['id']}:cf:0:p"]["value"] == 0
+
+
+def test_generated_equal_schedule():
+    it = new_item("lt_debt", name="元金均等", book=1_200_000, fv_method="dcf", maturity="2029-03-31",
+                  terms={"method": "equal", "rate": 0.02, "freq": 6})
+    c = compute_all(_state([it], dr={"lt_debt": {"rate": 0.01, "basis": "テスト"}}))
+    T = c["trace"]
+    I = f"A:cur:it:{it['id']}"
+    assert T[f"{I}:n"]["value"] == 4
+    assert [T[f"{I}:cf:{k}:p"]["value"] for k in range(4)] == pytest.approx([300_000] * 4)
+    # 利息 ＝ 期首元本 × 2% × 6 ÷ 12
+    assert [T[f"{I}:cf:{k}:i"]["value"] for k in range(4)] == pytest.approx([12_000, 9_000, 6_000, 3_000])
+    r = c["results"]["A"]["cur"]["items"][it["id"]]
+    assert [s["date"] for s in r["sched"]] == ["2027-09-30", "2028-03-31", "2028-09-30", "2029-03-31"]
+    # 返済予定額：1年以内 2回分、1年超2年以内 2回分
+    assert T[f"{I}:bk:y1"]["value"] == pytest.approx(600_000)
+    assert T[f"{I}:bk:y2"]["value"] == pytest.approx(600_000)
+    assert not c["results"]["A"]["cur"]["warnings"] or all("試算表" in w["text"] for w in c["results"]["A"]["cur"]["warnings"])
+
+
+def test_explicit_cf_used_and_checked():
+    it = new_item("lt_debt", name="返済予定表", book=300, fv_method="dcf", dr=0.0,
+                  cf=[{"date": "2027-12-31", "principal": 100, "interest": 1}, {"date": "2028-12-31", "principal": 100, "interest": 1}])
+    c = compute_all(_state([it]))
+    T = c["trace"]
+    assert T[f"A:cur:it:{it['id']}:fv"]["value"] == pytest.approx(202)
+    assert any("返済予定額の合計" in w["text"] for w in c["results"]["A"]["cur"]["warnings"])  # 200 ≠ 300
+
+
+def test_dcf_without_schedule_warns():
+    it = new_item("lt_loans", name="期日なし", book=100, fv_method="dcf", dr=0.01)
+    c = compute_all(_state([it]))
+    ws = [w["text"] for w in c["results"]["A"]["cur"]["warnings"]]
+    assert any("キャッシュ・フロー" in w for w in ws)
+    assert any("期日" in w for w in ws)
+
+
+def test_month_end_and_buckets():
+    assert add_months(d("2027-03-31"), 6).isoformat() == "2027-09-30"
+    assert add_months(d("2027-09-30"), 6).isoformat() == "2028-03-31"
+    assert add_months(d("2028-02-29"), 12).isoformat() == "2029-02-28"
+    fy = d("2027-03-31")
+    assert bucket_of(d("2028-03-31"), fy, "debt") == "y1"
+    assert bucket_of(d("2028-04-01"), fy, "debt") == "y2"
+    assert bucket_of(d("2032-03-31"), fy, "debt") == "y5"
+    assert bucket_of(d("2032-04-01"), fy, "debt") == "over5"
+    assert bucket_of(d("2037-04-01"), fy, "asset") == "over10"
+
+
+# ---- 3. 外貨の換算 -------------------------------------------------------------------------
+def test_foreign_translation(calc):
+    s, c = calc
+    T = c["trace"]
+    cy = s.get_cy("S02", "cur")
+    rate = cy["fx"]["rate"]
+    loan = next(it for it in cy["items"] if it["account"] == "lt_debt")
+    I = f"S02:cur:it:{loan['id']}"
+    assert T[f"{I}:book"]["unit"] == "fc:USD"
+    assert T[f"{I}:book_j"]["value"] == pytest.approx(5_000_000 * rate)
+    assert T[f"{I}:fv_j"]["value"] == pytest.approx(T[f"{I}:fv"]["value"] * rate)
+    assert T[f"{I}:fv_j"]["refs"] == [f"{I}:fv", "S02:cur:fx"]
+    assert T["S02:cur:fx"]["src"]["type"] == "excel"
+
+
+def test_foreign_without_rate_warns():
+    it = new_item("cash", name="cash", book=100)
+    c = compute_all(_state([it], currency="USD"))
+    assert any("期末レート" in w["text"] for w in c["results"]["A"]["cur"]["warnings"])
+
+
+# ---- 4. 連結（消去・合計・表示額） ------------------------------------------------------------
+def test_intercompany_eliminated(calc):
+    s, c = calc
+    T = c["trace"]
+    p01 = s.get_cy("P01", "cur")
+    total_loans = sum(it["book"] for it in p01["items"] if it["account"] == "lt_loans")
+    ic = sum(it["book"] for it in p01["items"] if it["account"] == "lt_loans" and it["ic"])
+    assert T["C:cur:fv:lt_loans:book"]["value"] == pytest.approx(total_loans - ic)
+    assert T["C:cur:fv:lt_loans:book"]["formula"] == "{0} − {1}"
+    assert T["C:cur:fv:lt_loans:book:elim"]["value"] == pytest.approx(ic)
+    # 借り手側（S01の親会社からの借入）も消える
+    debt_ext = sum(T[r["book"]]["value"] for r in c["records"]["items"] if r["year"] == "cur" and r["acct"] == "lt_debt" and r["ic"] == "外部")
+    assert T["C:cur:fv:lt_debt:book"]["value"] == pytest.approx(debt_ext)
+    # 消去のあとは貸し手・借り手が一致しているので、グループ内取引の確認事項はない
+    assert not [w for w in c["notes"]["cur"]["warnings"] if w["tab"] == "elim"]
+
+
+def test_intercompany_mismatch_warns(calc):
+    s, _ = calc
+    st = s.state()
+    s01 = st["cy"]["S01"]["cur"]
+    next(it for it in s01["items"] if it["ic"] == "P01")["book"] = 290_000_000
+    c = compute_all(st)
+    assert any(w["tab"] == "elim" for w in c["notes"]["cur"]["warnings"])
+
+
+def test_table_totals_and_diff(calc):
+    _, c = calc
+    for y in ("prior", "cur"):
+        for t in c["notes"][y]["tables"]:
+            rows = {r["key"]: r for r in t["rows"]}
+            for r in t["rows"]:
+                for ck, cell in r["cells"].items():
+                    ex = cell["excel"]
+                    if "vsum" in ex:
+                        assert cell["shown"] == sum(rows[k]["cells"][ck]["shown"] for k in ex["vsum"] if k in rows)
+                    if "diff" in ex:
+                        a, b = ex["diff"]
+                        assert cell["shown"] == r["cells"][a]["shown"] - r["cells"][b]["shown"]
+                    if "hsum" in ex:
+                        assert cell["shown"] == sum(r["cells"][k]["shown"] for k in ex["hsum"])
+                    if "src" in ex:
+                        assert cell["shown"] == shown(cell["value"], {"unit": "thousand"})
+
+
+def test_level_tables_match_fv_table(calc):
+    """時価のレベル別内訳の合計 ＝ 時価等に関する事項の時価（同じ行）"""
+    _, c = calc
+    T = c["trace"]
+    for y in ("prior", "cur"):
+        for rk in ("lt_loans", "deposits", "bonds", "lt_debt", "lease", "securities:htm", "securities:affil"):
+            if f"C:{y}:fv:{rk}:fv" in T and f"C:{y}:level_amort:{rk}:total" in T:
+                assert T[f"C:{y}:level_amort:{rk}:total"]["value"] == pytest.approx(T[f"C:{y}:fv:{rk}:fv"]["value"])
+        afs = sum(T[f"C:{y}:level_fv:afs:{k}:total"]["value"] for k in ("stock", "bond", "other"))
+        assert afs == pytest.approx(T[f"C:{y}:fv:securities:afs:fv"]["value"])
+
+
+def test_redemption_total_equals_book(calc):
+    """返済予定額の合計 ＝ 注記対象の借入金の計上額（消去後）"""
+    _, c = calc
+    T = c["trace"]
+    for y in ("prior", "cur"):
+        for rk in ("lt_debt", "lease", "bonds"):
+            tot = sum(T[f"C:{y}:repay:{rk}:{b}"]["value"] for b in ("y1", "y2", "y3", "y4", "y5", "over5"))
+            assert tot == pytest.approx(T[f"C:{y}:fv:{rk}:book"]["value"]), (y, rk)
+
+
+def test_afs_table_matches_tb(calc):
+    s, c = calc
+    T = c["trace"]
+    for y in ("prior", "cur"):
+        diff = T[f"C:{y}:afs:total:diff"]["value"]
+        tb = sum((s.get_cy(co, y)["tb"].get("afs_reserve") or 0) * (s.get_cy(co, y)["fx"]["rate"] or 1) for co in ("P01", "S01", "S02"))
+        assert diff == pytest.approx(tb)
+
+
+def test_display_rounding():
+    assert shown(126_079_999.99999997, {"unit": "thousand"}) == 126_080
+    assert shown(-1500, {"unit": "thousand"}) == -1
+    assert shown(-1500, {"unit": "thousand", "rounding": "round"}) == -2
+    assert shown(1499.999, {"unit": "thousand", "rounding": "round"}) == 1
+    assert shown(2_500_000, {"unit": "million", "rounding": "round"}) == 3
+
+
+def test_demo_warnings(calc):
+    """デモの確認事項は、意図して入れた前期の試算表の差（S01 売掛金）だけ"""
+    _, c = calc
+    assert c["notes"]["cur"]["warnings"] == []
+    ws = c["notes"]["prior"]["warnings"]
+    assert len(ws) == 1 and ws[0]["company"] == "S01" and ws[0]["tab"] == "tb"
+
+
+# ---- 5. レベルの判定 -----------------------------------------------------------------------
+def test_level_guess_and_override_reason():
+    a = new_item("securities", name="株", holding="afs", sec_type="stock", book=10, cost=5, fv_method="quoted")
+    b = new_item("securities", name="債券", holding="afs", sec_type="bond", book=10, cost=5, fv_method="quoted", level=1)
+    e = new_item("securities", name="ファンド", holding="afs", sec_type="other", book=10, cost=5, fv_method="manual", unobservable=True)
+    c = compute_all(_state([a, b, e]))
+    r = c["results"]["A"]["cur"]["items"]
+    assert (r[a["id"]]["level"], r[b["id"]]["level_guess"], r[b["id"]]["level"], r[e["id"]]["level"]) == (1, 2, 1, 3)
+    ws = " ".join(w["text"] for w in c["results"]["A"]["cur"]["warnings"])
+    assert "変えた理由が空欄" in ws and "レベル3ですが" in ws
+
+
+# ---- 6. 収集パッケージ ---------------------------------------------------------------------
+def test_package_roundtrip(calc):
+    s, _ = calc
+    co = next(c for c in s.companies() if c["code"] == "S02")
+    cy = s.get_cy("S02", "cur")
+    data = export_package(co, "cur", cy, s.group(), [c["code"] for c in s.companies()])
+    p = parse_package(data, "x.xlsx")
+    assert p["errors"] == []
+    assert (p["code"], p["year"], p["currency"], p["fx"]["rate"]) == ("S02", "cur", "USD", cy["fx"]["rate"])
+    strip = lambda it: {k: it[k] for k in ("id", "account", "name", "holding", "sec_type", "book", "fv", "cost", "level", "maturity", "terms", "ic")}  # noqa: E731
+    assert [strip(x) for x in p["items"]] == [strip(x) for x in cy["items"]]
+    assert p["dr"]["lt_debt"]["rate"] == pytest.approx(0.05)
+    # 出典は明細シートの行と列
+    loan = next(it for it in p["items"] if it["account"] == "lt_debt")
+    src = p["src"][f"items.{loan['id']}.book"]
+    ws = load_workbook(io.BytesIO(data))["明細"]
+    assert ws[f"{src['col']}{src['row']}"].value == loan["book"]
+
+
+def test_package_errors():
+    co = new_company("S9", "テスト", 0)
+    cy = new_cy("2027-03-31")
+    cy["items"] = [new_item("cash", name="現金", book=1)]
+    data = export_package(co, "cur", cy, new_group(), ["S9"])
+    wb = load_workbook(io.BytesIO(data))
+    ws = wb["明細"]
+    ws["B3"] = "架空の科目"
+    ws["C3"] = "誤り"
+    ws["B4"] = "長期借入金（1年内返済予定を含む）"
+    ws["F4"] = "百万"
+    ws["P4"] = "2030/13/40"
+    wb["返済予定表"]["A2"] = "存在しないID"
+    wb["返済予定表"]["C2"] = "2028-03-31"
+    buf = io.BytesIO()
+    wb.save(buf)
+    p = parse_package(buf.getvalue(), "x.xlsx")
+    text = " ".join(p["errors"])
+    assert "科目「架空の科目」" in text and "数値として読めません" in text and "日付として読めません" in text and "明細シートにありません" in text
+
+
+def test_package_cf_by_name():
+    co = new_company("S9", "テスト", 0)
+    cy = new_cy("2027-03-31")
+    data = export_package(co, "cur", cy, new_group(), ["S9"])
+    wb = load_workbook(io.BytesIO(data))
+    ws = wb["明細"]
+    ws["B2"], ws["C2"], ws["F2"], ws["J2"] = "長期借入金（1年内返済予定を含む）", "新規の借入", 200, "割引計算"
+    cf = wb["返済予定表"]
+    cf.append([None, "新規の借入", "2028-03-31", 100, 2])
+    cf.append([None, "新規の借入", "2029-03-31", 100, 1])
+    buf = io.BytesIO()
+    wb.save(buf)
+    p = parse_package(buf.getvalue(), "x.xlsx")
+    assert p["errors"] == []
+    assert len(p["items"][0]["cf"]) == 2 and p["items"][0]["fv_method"] == "dcf"
+
+
+# ---- 7. 年度の繰越 ------------------------------------------------------------------------
+def test_rollforward_keeps_prior_results(tmp_path):
+    s = Store(tmp_path / "data")
+    demo.load(s)
+    before = compute_all(s.state())
+    roll_forward(s)
+    after = compute_all(s.state())
+    for t0, t1 in zip(before["notes"]["cur"]["tables"], after["notes"]["prior"]["tables"]):
+        a = {(r["key"], k): c["shown"] for r in t0["rows"] for k, c in r["cells"].items()}
+        b = {(r["key"], k): c["shown"] for r in t1["rows"] for k, c in r["cells"].items()}
+        assert {k: v for k, v in a.items() if v} == {k: v for k, v in b.items() if v}, t0["title"]
+    cur = s.get_cy("S02", "cur")
+    assert cur["fy_end"] == "2028-03-31" and cur["fx"]["rate"] is None and all(it["book"] is None for it in cur["items"])
+    assert s.group()["fy_end"] == {"prior": "2027-03-31", "cur": "2028-03-31"}
+    # 取り込んだ資料の年度も付け替わる
+    years = {x["year"] for x in s.docs()}
+    assert years <= {"prior", "arch:2026-03-31"}
+
+
+# ---- 8. 境界条件 -------------------------------------------------------------------------
+def test_edge_cases():
+    st = _state([])
+    c = compute_all(st)
+    assert all(t["empty"] for t in c["notes"]["cur"]["tables"])
+    st = copy.deepcopy(st)
+    st["cy"]["A"]["cur"]["items"] = [new_item("securities", name="x", holding="afs", sec_type="stock", book=None, cost=None, fv_method="quoted"),
+                                     new_item("unknown", name="y", book=1), new_item("lt_loans", name="z", book=10, ic="ZZ", maturity="2030-03-31")]
+    c = compute_all(st)
+    ws = " ".join(w["text"] for w in c["results"]["A"]["cur"]["warnings"])
+    assert "計上額が空欄" in ws and "マスタにありません" in ws and "会社の一覧にありません" in ws and "割引率" in ws

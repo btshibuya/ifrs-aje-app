@@ -1,0 +1,32 @@
+{
+  "version": "2.0.0",
+  "tasks": [
+    {
+      "label": "1. 必要な部品を入れる（最初の1回）",
+      "type": "shell",
+      "command": "${command:python.interpreterPath} -m pip install -r requirements.txt",
+      "problemMatcher": []
+    },
+    {
+      "label": "2. ツールを起動する",
+      "type": "shell",
+      "command": "${command:python.interpreterPath} -m uvicorn finnote.app:app --host 127.0.0.1 --port 8001 --reload",
+      "isBackground": true,
+      "problemMatcher": [],
+      "group": { "kind": "build", "isDefault": true }
+    },
+    {
+      "label": "3. テストを実行する",
+      "type": "shell",
+      "command": "${command:python.interpreterPath} -m pytest -q",
+      "group": "test",
+      "problemMatcher": []
+    },
+    {
+      "label": "4. Excel出力の数式を検証する（LibreOffice が必要）",
+      "type": "shell",
+      "command": "${command:python.interpreterPath} scripts/check_excel.py",
+      "problemMatcher": []
+    }
+  ]
+}

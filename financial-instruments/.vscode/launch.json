@@ -1,0 +1,37 @@
+{
+  // VS Code の「実行とデバッグ」（Ctrl+Shift+D）から起動できます
+  "version": "0.2.0",
+  "configurations": [
+    {
+      "name": "連結金融商品注記ツールを起動（Windows・起動ファイルで入れた部品を使う）",
+      "type": "debugpy",
+      "request": "launch",
+      "python": "${userHome}\\AppData\\Local\\FinNoteTool\\venv\\Scripts\\python.exe",
+      "module": "uvicorn",
+      "args": ["finnote.app:app", "--host", "127.0.0.1", "--port", "8001", "--reload"],
+      "cwd": "${workspaceFolder}",
+      "env": { "FINNOTE_DATA": "${userHome}\\AppData\\Local\\FinNoteTool\\data" },
+      "justMyCode": true,
+      "serverReadyAction": { "pattern": "Uvicorn running on (https?://\\S+)", "uriFormat": "%s", "action": "openExternally" }
+    },
+    {
+      "name": "連結金融商品注記ツールを起動",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "uvicorn",
+      "args": ["finnote.app:app", "--host", "127.0.0.1", "--port", "8001", "--reload"],
+      "cwd": "${workspaceFolder}",
+      "jinja": false,
+      "justMyCode": true,
+      "serverReadyAction": { "pattern": "Uvicorn running on (https?://\\S+)", "uriFormat": "%s", "action": "openExternally" }
+    },
+    {
+      "name": "テストを実行（pytest）",
+      "type": "debugpy",
+      "request": "launch",
+      "module": "pytest",
+      "args": ["-q"],
+      "cwd": "${workspaceFolder}"
+    }
+  ]
+}
