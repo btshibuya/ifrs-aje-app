@@ -1,0 +1,85 @@
+"""Windows の起動ファイル（.bat）を Shift_JIS＋CRLF で作る。危ない文字（2バイト目が \\ の文字）がないかも確かめる
+
+使い方： python make_windows_launcher.py <出力先.bat> <ツール名（英数字）> <Pythonパッケージ名> <データの環境変数名>
+例：     python make_windows_launcher.py "起動する（Windows）.bat" FinNoteTool finnote FINNOTE_DATA
+"""
+from __future__ import annotations
+
+import sys
+
+TEMPLATE = r'''@echo off
+rem ============================================================
+rem  {tool} を起動します（Windows 用）。このファイルをダブルクリックしてください。
+rem  終了するときは、この黒い画面を閉じてください。
+rem ============================================================
+cd /d "%~dp0"
+
+set PY=
+where py >nul 2>nul && set PY=py
+if "%PY%"=="" (
+  where python >nul 2>nul && set PY=python
+)
+if "%PY%"=="" (
+  echo.
+  echo [エラー] Python が見つかりません。
+  echo   1. https://www.python.org/downloads/ から Python をインストールしてください。
+  echo   2. インストールの最初の画面で「Add python.exe to PATH」にチェックを入れてください。
+  echo   3. インストール後、もう一度このファイルをダブルクリックしてください。
+  echo.
+  pause
+  exit /b 1
+)
+
+rem 部品の置き場所は短いパスにする（Windows のパスの長さの上限 260 文字を超えないように）
+set VENV=%LOCALAPPDATA%\{tool}\venv
+set {data_env}=%LOCALAPPDATA%\{tool}\data
+if not exist "%VENV%\Scripts\python.exe" (
+  echo 初回の準備をしています（数分かかります）...
+  %PY% -m venv "%VENV%"
+  if errorlevel 1 (
+    echo [エラー] 準備に失敗しました。画面の内容を担当者に伝えてください。
+    pause
+    exit /b 1
+  )
+)
+
+echo 必要な部品を確認しています...
+"%VENV%\Scripts\python.exe" -m pip install -q --no-cache-dir --disable-pip-version-check -r requirements.txt
+if errorlevel 1 (
+  echo.
+  echo [エラー] 部品の準備に失敗しました。上に出ている英語のメッセージを担当者に伝えてください。
+  echo   ・"ProxyError" "SSL" "Could not fetch" などが出ている：社内ネットワークの制限が原因です。
+  echo   ・それ以外：もう一度ダブルクリックしてください。直らないときは %LOCALAPPDATA%\{tool} を削除してから試してください。
+  echo.
+  pause
+  exit /b 1
+)
+
+echo.
+echo ============================================================
+echo  起動しました。ブラウザで http://127.0.0.1:8000 が開きます。
+echo  使い終わったら、この黒い画面を閉じてください。
+echo  データの保存先：%{data_env}%
+echo ============================================================
+echo.
+start "" cmd /c "timeout /t 4 >nul & start http://127.0.0.1:8000"
+"%VENV%\Scripts\python.exe" -m uvicorn {pkg}.app:app --host 127.0.0.1 --port 8000
+pause
+'''
+
+
+def main() -> int:
+    out, tool, pkg, data_env = sys.argv[1:5]
+    text = TEMPLATE.format(tool=tool, pkg=pkg, data_env=data_env)
+    bad = sorted({ch for ch in text if len(ch.encode("cp932")) == 2 and ch.encode("cp932")[1] == 0x5C})
+    if bad:
+        print("使えない文字があります（.bat で誤作動します）：", "".join(bad))
+        return 1
+    with open(out, "wb") as f:
+        f.write(text.replace("\n", "\r\n").encode("cp932"))
+    print("作成しました：", out)
+    return 0
+
+
+if __name__ == "__main__":
+    raise SystemExit(main())
