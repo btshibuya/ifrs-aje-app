@@ -11,6 +11,10 @@
 
 ## 起動
 
+**はじめての方は [はじめての方へ（起動のしかた）.md](はじめての方へ（起動のしかた）.md) をご覧ください。** Windows は「起動する（Windows）.bat」、Mac は「起動する（Mac）.command」をダブルクリックすると、準備から起動まで自動で行います。
+
+開発者向け：
+
 ```bash
 cd tax-effect
 pip install -r requirements.txt

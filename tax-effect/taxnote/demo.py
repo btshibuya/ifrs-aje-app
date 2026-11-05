@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import copy
 import io
+from pathlib import Path
 
 from openpyxl import Workbook
 
@@ -216,6 +217,18 @@ def journal_xlsx() -> bytes:
     return buf.getvalue()
 
 
+SAMPLES = Path(__file__).resolve().parent.parent / "samples"
+
+
+def _sample_pdf(co: dict, d: dict, st: str, en: str) -> bytes:
+    """デモの申告書PDF。samples/ にあればそれを使い（日本語フォントのないパソコンでも動く）、なければ作る"""
+    f = SAMPLES / f"{co['code']}_{en[:4]}{en[5:7]}_法人税・地方税申告書（デモ）.pdf"
+    if f.exists():
+        return f.read_bytes()
+    pdf, _ = make_return_pdf(co, {**d, "start": st, "end": en})
+    return pdf
+
+
 def _apply_manual(cy: dict, m: dict, code: str, year: str) -> None:
     cy["profile"] = {**default_profile(), **copy.deepcopy(m["profile"])}
     if "large" in m:
@@ -260,7 +273,7 @@ def load(store) -> list[str]:
             cy = new_cy(st, en, "tokyo_large")
             d = RETURNS.get((co["code"], year))
             if d:
-                pdf, _ = make_return_pdf(co, {**d, "start": st, "end": en})
+                pdf = _sample_pdf(co, d, st, en)
                 ext = pdf_extract.extract(pdf, en)
                 doc_id = store.add_doc(co["code"], year, f"{co['code']}_{en[:4]}{en[5:7]}_法人税申告書.pdf", pdf, "return", ext)
                 msgs += [f"{co['code']} {year}: " + m for m in apply_extraction(cy, doc_id, ext)]

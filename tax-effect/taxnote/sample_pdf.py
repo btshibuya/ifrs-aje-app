@@ -16,6 +16,8 @@ FONT_CANDIDATES = [
     "/usr/share/fonts/opentype/ipafont-gothic/ipag.ttf",
     "/usr/share/fonts/truetype/fonts-japanese-gothic.ttf",
     "C:/Windows/Fonts/msgothic.ttc",
+    "C:/Windows/Fonts/meiryo.ttc",
+    "C:/Windows/Fonts/YuGothR.ttc",
     "/System/Library/Fonts/ヒラギノ角ゴシック W3.ttc",
 ]
 _font = None
