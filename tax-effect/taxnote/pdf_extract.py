@@ -12,15 +12,11 @@
 """
 from __future__ import annotations
 
-import io
 import re
-import unicodedata
 
-import pdfplumber
-
-from notekit.pdfkit import (  # noqa: F401  共通部品（行と列・値と座標・和暦）
-    AUTH_RE, CIRCLED, ERA, NUM_RE, TOTAL_WORDS, _bbox, _columns, _is_total, _lines, _nfkc, _rows, _val,
-    page_words, parse_amount, parse_era_date)
+# 共通部品（行と列・値と座標・和暦）。page_words・parse_amount は他のモジュール・試験から使うため、ここからも読めるようにしている
+from notekit.pdfkit import (  # noqa: F401
+    AUTH_RE, CIRCLED, _columns, _is_total, _nfkc, _rows, _val, page_words, parse_amount, parse_era_date, read_pages)
 from notekit.pdfkit import detect_form as _detect_form
 
 FORMS = [
@@ -37,28 +33,8 @@ FORMS = [
 REQUIRED_FORMS = ("beppyo4", "beppyo5_1", "beppyo5_2")  # 見つからないときに知らせる別表
 
 
-
-
-
-
-
-
-
-
-
-
-
-
 def detect_form(text: str) -> tuple[str, str] | None:
     return _detect_form(text, FORMS)
-
-
-
-
-
-
-
-
 
 
 def extract(pdf_bytes: bytes, fy_end: str | None = None) -> dict:
@@ -67,29 +43,25 @@ def extract(pdf_bytes: bytes, fy_end: str | None = None) -> dict:
     out = {"pages": 0, "forms": [], "taxable_income": None, "perm": [], "temp": [], "enterprise_tax": None,
            "nol": [], "pretax_profit": None, "nol_deduction": None,
            "tax_credits": None, "nol_ent": [], "nol_inh": [], "kintou": [], "per_capita": None, "messages": []}
-    with pdfplumber.open(io.BytesIO(pdf_bytes)) as pdf:
-        out["pages"] = len(pdf.pages)
-        for pno, pg in enumerate(pdf.pages, start=1):
-            text = pg.extract_text() or ""
-            if not text.strip():
-                out["messages"].append(f"{pno}ページ：文字が読み取れません（スキャン画像の可能性）")
-                continue
-            f = detect_form(text)
-            if not f:
-                continue
-            key, name = f
-            words = pg.extract_words(keep_blank_chars=False, use_text_flow=False)
-            lines = _lines(words)
-            cols = _columns(lines)
-            if not cols:
-                out["messages"].append(f"{pno}ページ（{name}）：列の見出し（①②…）が見つかりません")
-                continue
-            rows = _rows(lines, cols, cols[0]["top"])
-            out["forms"].append({"form": key, "name": name, "page": pno, "rows": len(rows)})
-            m = AUTH_RE.search(re.sub(r"\s", "", text))
-            out["_page_text_auth"] = m.group(1) if m else ""
-            getattr(_Parsers, key)(rows, pno, name, out, fy_end)
-            found.append(key)
+    for pno, text, lines in read_pages(pdf_bytes):   # 共通部品：ページごとに全文と行
+        out["pages"] = pno
+        if not text.strip():
+            out["messages"].append(f"{pno}ページ：文字が読み取れません（スキャン画像の可能性）")
+            continue
+        f = detect_form(text)
+        if not f:
+            continue
+        key, name = f
+        cols = _columns(lines)
+        if not cols:
+            out["messages"].append(f"{pno}ページ（{name}）：列の見出し（①②…）が見つかりません")
+            continue
+        rows = _rows(lines, cols, cols[0]["top"])
+        out["forms"].append({"form": key, "name": name, "page": pno, "rows": len(rows)})
+        m = AUTH_RE.search(re.sub(r"\s", "", text))
+        out["_page_text_auth"] = m.group(1) if m else ""
+        getattr(_Parsers, key)(rows, pno, name, out, fy_end)
+        found.append(key)
     for key, name, _ in FORMS:
         if key in REQUIRED_FORMS and key not in found and not any(k.startswith("local") for k in found):
             out["messages"].append(f"{name} が見つかりませんでした")

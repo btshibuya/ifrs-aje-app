@@ -17,7 +17,7 @@ from .models import new_group
 
 BASE = Path(__file__).resolve().parent
 DATA = Path(os.environ.get("{{DATA_ENV}}") or BASE.parent / "data")
-store = Store(DATA, new_group)
+store = Store(DATA, new_group, db_name="{{PKG}}.db")
 app = FastAPI(title="{{TITLE}}")
 register_common(app, store)   # 原資料の表示・ハッシュ値の確認・変更履歴、画面の共通部品（/kit）
 

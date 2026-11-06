@@ -50,12 +50,20 @@ def register_common(app: FastAPI, store) -> None:
         media = "application/pdf" if d["filename"].lower().endswith(".pdf") else "application/octet-stream"
         return Response(store.doc_bytes(doc_id), media_type=media, headers={"Content-Disposition": content_disposition(d["filename"])})
 
+    def _need(doc_id: int) -> dict:
+        d = store.doc(doc_id)
+        if not d:
+            raise HTTPException(404, "原資料が見つかりません（データを入れ直した後なら、画面を更新してください）")
+        return d
+
     @app.get("/api/docs/{doc_id}/verify")
     def doc_verify(doc_id: int):
+        _need(doc_id)
         return store.verify_doc(doc_id)
 
     @app.get("/api/docs/{doc_id}/page/{page}.png")
     def doc_page_png(doc_id: int, page: int, scale: float = 2.0):
+        _need(doc_id)
         pdf = pdfium.PdfDocument(store.doc_bytes(doc_id))
         if page < 1 or page > len(pdf):
             raise HTTPException(404)
@@ -66,10 +74,11 @@ def register_common(app: FastAPI, store) -> None:
 
     @app.get("/api/docs/{doc_id}/page/{page}/words")
     def doc_page_words(doc_id: int, page: int):
-        d = store.doc(doc_id)
-        w = page_words(store.doc_bytes(doc_id), page)
-        w["pages"] = (d.get("extraction") or {}).get("pages") or len(pdfium.PdfDocument(store.doc_bytes(doc_id)))
-        return w
+        _need(doc_id)
+        try:
+            return page_words(store.doc_bytes(doc_id), page)   # ページ数（pages）も入っている
+        except ValueError as e:
+            raise HTTPException(404, str(e)) from e
 
     @app.get("/api/audit")
     def audit(target: str | None = None, limit: int = 200):

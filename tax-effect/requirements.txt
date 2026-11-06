@@ -1,3 +1,5 @@
+# 注記アプリの共通部品（同じリポジトリの note-common。編集した内容がすぐ反映されるよう -e で入れる）
+-e ../note-common
 fastapi>=0.110
 uvicorn>=0.29
 python-multipart>=0.0.9

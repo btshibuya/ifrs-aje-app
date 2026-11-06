@@ -12,7 +12,7 @@ from {{PKG}}.models import new_group
 
 @pytest.fixture(scope="module")
 def calc(tmp_path_factory):
-    st = Store(tmp_path_factory.mktemp("data"), new_group)
+    st = Store(tmp_path_factory.mktemp("data"), new_group, db_name="{{PKG}}.db")
     demo.load(st)
     return compute_all(st.state())
 
@@ -37,3 +37,18 @@ def test_note_ties_to_trial_balance(calc):
         total = sum(T[r["total"]]["value"] for r in calc["notes"][y]["rows"])
         bs = sum(n["value"] for k, n in T.items() if k.endswith(tuple(f":bs:{a}" for a in ("短期借入金", "長期借入金", "社債", "リース債務"))) and f":{y}:" in k)
         assert total == pytest.approx(bs)
+
+
+def test_unknown_account_is_not_dropped(tmp_path):
+    """決まった科目にない科目（例：コマーシャルペーパー）も注記と照合から落ちないこと"""
+    st = Store(tmp_path, new_group, db_name="{{PKG}}.db")
+    demo.load(st)
+    cy = st.get_cy("P00", "cur")
+    cy["loans"].append({"id": "cp1", "lender": "CP", "account": "コマーシャルペーパー", "schedule": [{"date": "2027-05-31", "amount": 50_000_000}]})
+    cy["bs"]["コマーシャルペーパー"] = 40_000_000
+    st.set_cy("P00", "cur", cy)
+    c = compute_all(st.state())
+    labels = [r["label"] for r in c["notes"]["cur"]["rows"]]
+    assert "コマーシャルペーパー" in labels
+    texts = " ".join(w["text"] for w in c["notes"]["cur"]["warnings"])
+    assert "コマーシャルペーパー" in texts and "違います" in texts

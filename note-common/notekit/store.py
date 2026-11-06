@@ -28,12 +28,13 @@ create table if not exists audit (
 
 
 class Store:
-    def __init__(self, data_dir: str | os.PathLike, default_group: Callable[[], dict] | None = None) -> None:
+    def __init__(self, data_dir: str | os.PathLike, default_group: Callable[[], dict] | None = None,
+                 db_name: str = "notekit.db") -> None:
         self.default_group = default_group or dict
         self.dir = Path(data_dir)
         (self.dir / "files").mkdir(parents=True, exist_ok=True)
         self.lock = threading.RLock()
-        self.db = sqlite3.connect(self.dir / "taxnote.db", check_same_thread=False)
+        self.db = sqlite3.connect(self.dir / db_name, check_same_thread=False)
         self.db.row_factory = sqlite3.Row
         self.db.executescript(SCHEMA)
 
@@ -90,8 +91,8 @@ class Store:
         return out
 
     def state(self) -> dict:
-        return {"group": self.group(), "companies": self.companies(), "cy": self.all_cy(),
-                "journals": (self.get_kv("journals") or {}).get("lines", [])}
+        """計算に渡す全データ（アプリで項目を足すときは継承して上書きする）"""
+        return {"group": self.group(), "companies": self.companies(), "cy": self.all_cy()}
 
     # ---- 元資料 -------------------------------------------------------------
     def add_doc(self, code: str, year: str, filename: str, data: bytes, kind: str, extraction: dict | None) -> int:

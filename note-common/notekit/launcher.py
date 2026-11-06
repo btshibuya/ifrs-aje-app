@@ -79,6 +79,9 @@ def windows_bat(tool: str, pkg: str, data_env: str) -> bytes:
 MAC = """#!/bin/sh
 # {tool} を起動します（Mac 用）。このファイルをダブルクリックしてください。終了するときは、この画面を閉じてください。
 cd "$(dirname "$0")"
+# 入力したデータの保存先（ツールのフォルダを新しい版に入れ替えてもデータが残る。Windows の %LOCALAPPDATA% に相当）
+export {data_env}="$HOME/Library/Application Support/{tool}/data"
+mkdir -p "${data_env}"
 if ! command -v python3 >/dev/null 2>&1; then
   echo "[エラー] Python が見つかりません。https://www.python.org/downloads/ からインストールしてください。"; read -r _; exit 1
 fi
@@ -86,24 +89,29 @@ fi
 echo "必要な部品を確認しています..."
 .venv/bin/python -m pip install -q --disable-pip-version-check -r requirements.txt || {{ echo "[エラー] 部品の準備に失敗しました。"; read -r _; exit 1; }}
 echo "起動しました。ブラウザで http://127.0.0.1:8000 が開きます。使い終わったら、この画面を閉じてください。"
+echo "データの保存先：${data_env}"
 ( sleep 4; open http://127.0.0.1:8000 2>/dev/null || xdg-open http://127.0.0.1:8000 2>/dev/null ) &
 .venv/bin/python -m uvicorn {pkg}.app:app --host 127.0.0.1 --port 8000
 """
 
 
-def mac_command(tool: str, pkg: str) -> str:
-    return MAC.format(tool=tool, pkg=pkg)
+def mac_command(tool: str, pkg: str, data_env: str) -> bytes:
+    """Mac の .command（改行は LF。Windows で作っても CRLF にしない）"""
+    return MAC.format(tool=tool, pkg=pkg, data_env=data_env).encode("utf-8")
 
 
 def main() -> int:
+    if len(sys.argv) < 5:
+        print(__doc__)
+        return 1
     out, tool, pkg, data_env = sys.argv[1:5]
-    text = TEMPLATE.format(tool=tool, pkg=pkg, data_env=data_env)
-    bad = sorted({ch for ch in text if len(ch.encode("cp932")) == 2 and ch.encode("cp932")[1] == 0x5C})
-    if bad:
-        print("使えない文字があります（.bat で誤作動します）：", "".join(bad))
+    try:
+        data = windows_bat(tool, pkg, data_env)
+    except ValueError as e:
+        print(e)
         return 1
     with open(out, "wb") as f:
-        f.write(text.replace("\n", "\r\n").encode("cp932"))
+        f.write(data)
     print("作成しました：", out)
     return 0
 

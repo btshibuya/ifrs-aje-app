@@ -52,15 +52,27 @@ def main() -> int:
                 text = data.decode("utf-8")
                 for k, v in rep.items():
                     text = text.replace(k, v)
-                (out_dir / f).write_text(text, encoding="utf-8")
+                # 改行は LF のまま書く（Windows で作っても CRLF にしない。Mac の .command・Python で困らないように）
+                (out_dir / f).write_bytes(text.encode("utf-8"))
             except UnicodeDecodeError:
                 (out_dir / f).write_bytes(data)
     (dest / "起動する（Windows）.bat").write_bytes(windows_bat(tool, pkg, data_env))
     mac = dest / "起動する（Mac）.command"
-    mac.write_text(mac_command(tool, pkg), encoding="utf-8")
+    mac.write_bytes(mac_command(tool, pkg, data_env))
     mac.chmod(0o755)
+    # 共通部品の場所を requirements.txt に書く（起動ファイルの pip install で入る）
+    rel = Path(os.path.relpath(HERE, dest.resolve())).as_posix()
+    req = dest / "requirements.txt"
+    req.write_bytes((f"# 注記アプリの共通部品（note-common）。-e で入れるので、共通部品を直すとすぐ反映される\n-e {rel}\n"
+                     + req.read_text(encoding="utf-8")).encode("utf-8"))
+    inside = any((p / "note-common" / "notekit").exists() for p in dest.resolve().parents)
     print(f"作成しました：{dest}（パッケージ {pkg}、データの保存先の環境変数 {data_env}）")
-    print(f"次に：cd {dest} && python -m pytest -q")
+    if not inside:
+        print(f"注意：{dest} は note-common と同じリポジトリの中にありません。共通部品は requirements.txt の -e {rel} で入れます。")
+        print("      note-common の場所が変わると動かなくなるので、できればリポジトリの中に作ってください。")
+        print(f"次に：cd {dest} && python -m pip install -r requirements.txt && python -m pytest -q")
+    else:
+        print(f"次に：cd {dest} && python -m pytest -q")
     return 0
 
 

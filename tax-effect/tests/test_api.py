@@ -52,3 +52,15 @@ def test_demo_and_journal(client):
     r = client.post("/api/journals", files={"file": ("j.xlsx", demo.journal_xlsx(), "application/octet-stream")})
     assert r.json()["count"] == 44 and not r.json()["errors"]
     assert client.get("/").status_code == 200
+
+
+def test_doc_routes_404(client):
+    """存在しない原資料・範囲外のページは 404（500 や別のページを返さない）"""
+    for url in ("/api/docs/999/verify", "/api/docs/999/page/1.png", "/api/docs/999/page/1/words", "/api/docs/999/file"):
+        assert client.get(url).status_code == 404, url
+    assert client.post("/api/demo").status_code == 200
+    doc = client.get("/api/docs").json()[0]["id"]
+    assert client.get(f"/api/docs/{doc}/page/0/words").status_code == 404
+    assert client.get(f"/api/docs/{doc}/page/99/words").status_code == 404
+    w = client.get(f"/api/docs/{doc}/page/1/words").json()
+    assert w["pages"] >= 1 and w["words"]

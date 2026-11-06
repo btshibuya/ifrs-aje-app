@@ -47,7 +47,7 @@ def compute_company(code: str, year: str, cy: dict, tr: Trace) -> dict:
         tr.sum(f"{p}:loan:{lid}:total", f"{ln['lender']}（{ln['account']}）の残高（返済予定の合計）",
                [f"{p}:loan:{lid}:pay:{k}" for k in range(len(ln.get("schedule") or []))])
     out = {}
-    for acc in ACCOUNTS:
+    for acc in accounts_of(cy):
         for b in range(len(BUCKETS)):
             ids = cells.get((acc, b), [])
             if ids:
@@ -64,6 +64,15 @@ def compute_company(code: str, year: str, cy: dict, tr: Trace) -> dict:
     return {"p": p, "cells": {f"{a}|{b}": v for (a, b), v in out.items()}, "warnings": warnings}
 
 
+def accounts_of(cy: dict) -> list[str]:
+    """注記に出す科目：決まった並び（ACCOUNTS）＋明細・試算表にあるそれ以外の科目（落とさない）"""
+    out = list(ACCOUNTS)
+    for a in [ln["account"] for ln in cy.get("loans") or []] + list((cy.get("bs") or {}).keys()):
+        if a not in out:
+            out.append(a)
+    return out
+
+
 def compute_all(state: dict) -> dict:
     tr = Trace()
     companies = sorted(state["companies"], key=lambda c: (not c.get("is_parent"), c.get("order", 0), c["code"]))
@@ -76,7 +85,12 @@ def compute_all(state: dict) -> dict:
     notes = {}
     for y in YEARS:
         rows = []
-        for acc in ACCOUNTS:
+        accs = list(ACCOUNTS)
+        for c in companies:
+            for a in accounts_of(state["cy"].get(c["code"], {}).get(y) or {}):
+                if a not in accs:
+                    accs.append(a)
+        for acc in accs:
             row = {"label": acc, "cells": []}
             for b in range(len(BUCKETS)):
                 refs = [f"{c['code']}:{y}:cell:{acc}:{b}" for c in companies if f"{c['code']}:{y}:cell:{acc}:{b}" in tr.nodes]
@@ -88,6 +102,9 @@ def compute_all(state: dict) -> dict:
             if any(tr.get(x) for x in row["cells"]):
                 rows.append(row)
         warnings = [{"company": c["code"], "text": w} for c in companies for w in (results[c["code"]].get(y) or {}).get("warnings", [])]
+        extra = [a for a in accs if a not in ACCOUNTS]
+        if extra:
+            warnings.append({"company": "連結", "text": "注記の決まった科目にない科目があります（行を追加して表示しています）：" + "、".join(extra)})
         notes[y] = {"rows": rows, "buckets": BUCKETS, "warnings": warnings}
     return {"trace": tr.nodes, "results": results, "notes": notes,
             "companies": [{k: c.get(k) for k in ("code", "name", "is_parent")} for c in companies]}

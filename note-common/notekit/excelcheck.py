@@ -25,6 +25,9 @@ def recalc(path: Path):
     if not exe:
         raise RuntimeError("LibreOffice が見つかりません（https://ja.libreoffice.org/ からインストールしてください）")
     out = Path(tempfile.mkdtemp())
-    subprocess.run([exe, "--headless", "--calc", "--convert-to", "xlsx", "--outdir", str(out), str(path)],
-                   check=True, capture_output=True, timeout=300)
-    return load_workbook(out / Path(path).name, data_only=True)
+    try:
+        subprocess.run([exe, "--headless", "--calc", "--convert-to", "xlsx", "--outdir", str(out), str(path)],
+                       check=True, capture_output=True, timeout=300)
+        return load_workbook(out / Path(path).name, data_only=True)   # 読み込んだら一時フォルダは不要
+    finally:
+        shutil.rmtree(out, ignore_errors=True)

@@ -66,10 +66,13 @@ def _bbox(ws: list[dict]) -> list[float]:
 
 
 def page_words(pdf_bytes: bytes, page_no: int) -> dict:
+    """ページの文字と座標。page_no は1から。範囲外は ValueError（0 で最後のページを返したりしない）"""
     with pdfplumber.open(io.BytesIO(pdf_bytes)) as pdf:
+        if page_no < 1 or page_no > len(pdf.pages):
+            raise ValueError(f"ページ {page_no} はありません（全 {len(pdf.pages)} ページ）")
         pg = pdf.pages[page_no - 1]
         ws = pg.extract_words(keep_blank_chars=False, use_text_flow=False)
-        return {"width": float(pg.width), "height": float(pg.height),
+        return {"width": float(pg.width), "height": float(pg.height), "pages": len(pdf.pages),
                 "words": [{"text": w["text"], "bbox": [w["x0"], w["top"], w["x1"], w["bottom"]],
                            "amount": parse_amount(w["text"])} for w in ws]}
 
