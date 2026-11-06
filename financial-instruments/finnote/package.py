@@ -8,6 +8,7 @@
 from __future__ import annotations
 
 import io
+import re
 from datetime import date, datetime
 
 from openpyxl import Workbook, load_workbook
@@ -206,7 +207,8 @@ def _date(v, errors, where):
 def _pct_value(cell, errors, where):
     """率のセル：％の数（1.5）で記入する様式。Excel で「1.5%」と打つと 0.015 と％書式で保存されるので、その場合は100倍に戻す"""
     v = _num(cell.value, errors, where)
-    if v is not None and isinstance(cell.value, (int, float)) and "%" in (cell.number_format or ""):
+    fmt = re.sub(r'"[^"]*"|\\.', "", cell.number_format or "")   # 0.00"%" のような文字としての％は除く
+    if v is not None and isinstance(cell.value, (int, float)) and "%" in fmt:
         v = v * 100
     return v
 

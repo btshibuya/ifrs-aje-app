@@ -9,7 +9,7 @@ import threading
 from datetime import datetime
 from pathlib import Path
 
-from .models import new_group
+from .models import new_group, normalize_ids
 
 SCHEMA = """
 create table if not exists kv (key text primary key, json text not null);
@@ -67,6 +67,8 @@ class Store:
         return json.loads(r[0]) if r else None
 
     def set_cy(self, code: str, year: str, data: dict, who: str = "", action: str = "update") -> None:
+        if not str(year).startswith("arch:"):
+            normalize_ids(data)
         with self.lock:
             before = self.get_cy(code, year)
             self.db.execute("insert or replace into cy (code, year, json, updated_at) values (?,?,?,?)",

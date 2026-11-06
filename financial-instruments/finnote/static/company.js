@@ -272,7 +272,8 @@ function itemsTab(group) {
 
 // 返済予定表の行を削除：後ろの行の出典（items.X.cf.<番号>.*）を1つずつ前に詰める
 function removeCf(it, k) {
-  const src = CO.data.src || {}
+  CO.data.src = CO.data.src || {}
+  const src = CO.data.src
   const pre = `items.${it.id}.cf.`
   const moved = {}
   for (const [path, s] of Object.entries(src)) {

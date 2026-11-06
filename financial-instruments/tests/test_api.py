@@ -75,3 +75,14 @@ def test_demo_and_rollforward(client):
     st = client.get("/api/state").json()
     assert st["group"]["fy_end"]["cur"] == "2028-03-31"
     assert client.get("/api/calc").status_code == 200
+
+
+def test_put_with_empty_src_keeps_it_empty(client):
+    """画面が src を空で送ったら空のまま（以前は古い出典に戻っていた）"""
+    client.post("/api/companies", json={"code": "P", "name": "親"})
+    cy = client.get("/api/cy/P/cur").json()
+    cy["src"] = {"items.x.cf.0.principal": {"type": "excel", "row": 2}}
+    client.put("/api/cy/P/cur", json=cy)
+    cy["src"] = {}
+    client.put("/api/cy/P/cur", json=cy)
+    assert client.get("/api/cy/P/cur").json()["src"] == {}

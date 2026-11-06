@@ -40,6 +40,13 @@ def add_edge_cases(st: Store) -> None:
                     new_item("lt_loans", name="満期経過", book=5000, fv_method="dcf", dr=0.01, maturity="2026-03-31",
                              terms={"method": "bullet", "rate": 0.0, "freq": 12})]
     st.set_cy("P01", "cur", cy)
+    # グループ内取引だけの行：P01 の差入保証金を S01 向けにする（両年度とも外部の明細がなくなり、注記の行から消える）
+    for y in ("prior", "cur"):
+        c2 = st.get_cy("P01", y)
+        for it in c2["items"]:
+            if it["account"] == "deposits":
+                it["ic"] = "S01"
+        st.set_cy("P01", y, c2)
 
 
 def main(settings: dict | None = None, edge: bool = False) -> int:

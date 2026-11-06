@@ -344,7 +344,8 @@ def test_edge_cases():
                                      new_item("unknown", name="y", book=1), new_item("lt_loans", name="z", book=10, ic="ZZ", maturity="2030-03-31")]
     c = compute_all(st)
     ws = " ".join(w["text"] for w in c["results"]["A"]["cur"]["warnings"])
-    assert "計上額が空欄" in ws and "マスタにありません" in ws and "会社の一覧にありません" in ws and "割引率" in ws
+    # 返済条件のない割引計算の明細は、割引率ではなく「暫定的に計上額」の確認事項を出す
+    assert "計上額が空欄" in ws and "マスタにありません" in ws and "会社の一覧にありません" in ws and "暫定的に計上額" in ws
 
 
 # ---- 9. 独立レビューで見つかった不具合の再発防止 ----------------------------------------------------
@@ -446,3 +447,64 @@ def test_duplicate_item_ids_not_double_counted():
     c = compute_all(_state([a, b]))
     assert c["trace"]["C:cur:fv:lt_loans:book"]["value"] == 300
     assert any("重複" in w["text"] for w in c["results"]["A"]["cur"]["warnings"])
+
+
+# ---- 10. コードレビュー（/code-review）の指摘の再発防止 ------------------------------------------------
+def test_no_market_without_type_no_warning():
+    it = new_item("securities", name="非上場", holding="no_market", sec_type=None, book=100)
+    c = compute_all(_state([it]))
+    assert not any("種類" in w["text"] for w in c["results"]["A"]["cur"]["warnings"])
+
+
+def test_regular_period_after_month_end_not_treated_as_stub():
+    """期末日 1/30・毎月：2/28 の次の 3/30 は本来の約定日なので1期間分の利息（月末の扱いで端数期間と誤認しない）"""
+    it = new_item("lt_loans", name="毎月", book=1200, fv_method="dcf", dr=0.0, maturity="2026-03-30",
+                  terms={"method": "bullet", "rate": 0.12, "freq": 1})
+    c = compute_all(_state([it], fy="2026-01-30"))
+    T = c["trace"]
+    I = f"A:cur:it:{it['id']}"
+    assert [s["date"] for s in c["results"]["A"]["cur"]["items"][it["id"]]["sched"]] == ["2026-02-28", "2026-03-30"]
+    assert T[f"{I}:cf:1:i"]["value"] == pytest.approx(1200 * 0.12 / 12)
+    assert f"{I}:cf:1:pdays" not in T
+
+
+def test_stub_interest_uses_days_basis():
+    it = new_item("lt_loans", name="端数", book=1_000_000, fv_method="dcf", dr=0.0, maturity="2027-06-30",
+                  terms={"method": "bullet", "rate": 0.12, "freq": 12})
+    st = _state([it])
+    st["group"]["days_basis"] = 360
+    T = compute_all(st)["trace"]
+    assert T[f"A:cur:it:{it['id']}:cf:0:i"]["value"] == pytest.approx(1_000_000 * 0.12 * 91 / 360)
+
+
+def test_fallback_skips_rate_and_level_checks():
+    it = new_item("lt_debt", name="期末日なし", book=100, fv_method="dcf", unobservable=True, level=3)
+    c = compute_all(_state([it], fy=None))
+    ws = " ".join(w["text"] for w in c["results"]["A"]["cur"]["warnings"])
+    assert "暫定的に計上額" in ws and "割引率" not in ws and "レベル" not in ws
+    assert "A:cur:dr:lt_debt" not in c["trace"]
+    assert all(t["levels"] is not None for t in c["notes"]["cur"]["techniques"])
+    assert not any("割り引いた" in t["text"] for t in c["notes"]["cur"]["techniques"])
+
+
+def test_store_normalizes_duplicate_ids(tmp_path):
+    s = Store(tmp_path / "d")
+    cy = new_cy("2027-03-31")
+    a = new_item("cash", name="a", book=1)
+    cy["items"] = [a, {**new_item("cash", name="b", book=2), "id": a["id"]}, {**new_item("cash", name="c", book=3), "id": ""}]
+    s.set_cy("A", "cur", cy)
+    ids = [it["id"] for it in s.get_cy("A", "cur")["items"]]
+    assert ids[0] == a["id"] and len(set(ids)) == 3 and all(ids)
+
+
+def test_quoted_percent_format_not_scaled():
+    co = new_company("S9", "テスト", 0)
+    data = export_package(co, "cur", new_cy("2027-03-31"), new_group(), ["S9"])
+    wb = load_workbook(io.BytesIO(data))
+    m = wb["明細"]
+    m["B2"], m["C2"], m["F2"], m["N2"] = "長期貸付金", "x", 100, 1.5
+    m["N2"].number_format = '0.00"%"'
+    buf = io.BytesIO()
+    wb.save(buf)
+    p = parse_package(buf.getvalue(), "x.xlsx")
+    assert p["items"][0]["dr"] == pytest.approx(0.015)

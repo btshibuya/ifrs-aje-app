@@ -43,6 +43,16 @@ def new_cy(fy_end: str, currency: str = "JPY") -> dict:
     }
 
 
+def normalize_ids(cy: dict) -> dict:
+    """明細IDが空欄・重複の行に新しいIDを振る（二重計上を防ぐ）。保存の入口（store.set_cy）で必ず通す"""
+    seen: set = set()
+    for it in cy.get("items") or []:
+        if not it.get("id") or it["id"] in seen:
+            it["id"] = new_id()
+        seen.add(it["id"])
+    return cy
+
+
 def new_item(account: str, **kw) -> dict:
     it = {
         "id": new_id(), "account": account, "name": "", "holding": "afs" if account == "securities" else None,

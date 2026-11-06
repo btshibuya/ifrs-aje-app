@@ -154,6 +154,7 @@ class Company:
             if not rate:
                 self.warn(f"期末レート（{self.cur}→円）が入力されていません", "basic")
             tr.input(f"{P}:fx", f"期末レート（1{self.cur}あたり円）", rate or 0.0, self.src("fx.rate", (cy.get("fx") or {}).get("basis")), unit="fx")
+        # 明細IDの重複・空欄は保存時（store.set_cy → models.normalize_ids）に直している。ここは保存を経ない状態のための予備の検査
         seen: set = set()
         for n, it in enumerate(cy.get("items") or []):
             if it.get("id") in seen or not it.get("id"):
@@ -207,7 +208,9 @@ class Company:
         # ---- 時価
         if meas in ("fv", "amort"):
             if meth == "dcf":
-                self.discount(it, I, nm, sched, tab)
+                if not self.discount(it, I, nm, sched, tab):
+                    meth = "dcf_fallback"   # 暫定値：評価技法の文例・レベルの確認の対象にしない
+                    info["method"] = meth
             elif meth == "book" or (num(it.get("fv")) is None and meas == "fv"):
                 tr.add(f"{I}:fv", f"{nm} 時価", tr.get(f"{I}:book"), "{0}", [f"{I}:book"],
                        note="時価は帳簿価額と近似（計上額をそのまま用いる）" if meth == "book" else "時価で計上しているため計上額＝時価",
@@ -226,12 +229,14 @@ class Company:
             lv, steps = guess_level(it, meth)
             final = int(it["level"]) if it.get("level") in (1, 2, 3, "1", "2", "3") else lv
             info.update(level=final, level_guess=lv, level_steps=steps, level_override=final != lv)
-            if final != lv and not (it.get("level_reason") or "").strip():
+            if meth == "dcf_fallback":
+                pass   # 時価が暫定値のため、レベルの理由は確認しない（割引計算の確認事項を先に解消する）
+            elif final != lv and not (it.get("level_reason") or "").strip():
                 self.warn(f"「{nm}」のレベルを自動判定（レベル{lv}）からレベル{final}に変えた理由が空欄です", tab, iid)
-            if final == 3 and not (it.get("level_reason") or "").strip():
+            if final == 3 and meth != "dcf_fallback" and not (it.get("level_reason") or "").strip():
                 self.warn(f"「{nm}」はレベル3ですが、観察できないインプットの説明（レベルの理由）が空欄です", tab, iid)
 
-        if acct["key"] == "securities" and it.get("sec_type") not in ("stock", "bond", "other"):
+        if acct["key"] == "securities" and it.get("holding") != "no_market" and it.get("sec_type") not in ("stock", "bond", "other"):
             self.warn(f"「{nm}」の種類（株式・債券・その他）が空欄のため、レベル別内訳・その他有価証券の表に入りません", tab, iid)
 
         # ---- 取得原価（その他有価証券）
@@ -327,7 +332,8 @@ class Company:
                 tr.add(p, f"{nm} 第{k + 1}回 元本（{x}・満期一括）", tr.get(bal), "{0}", [bal], unit=self.u)
             else:
                 tr.add(p, f"{nm} 第{k + 1}回 元本（{x}）", 0.0, "0（満期一括返済のため）", [], unit=self.u)
-            if x == add_months(prev, freq):
+            basis = int(self.group.get("days_basis") or 365)
+            if x == add_months(self.fy_end, freq * (k + 1)):   # 本来の約定日どおり＝1期間
                 tr.add(i, f"{nm} 第{k + 1}回 利息（{x}）", tr.get(bal) * tr.get(f"{I}:crate") * freq / 12,
                        "{0} × {1} × %d ÷ 12" % freq, [bal, f"{I}:crate"], unit=self.u,
                        note=f"利息 ＝ 期首元本 × 契約利率 × {freq}か月 ÷ 12か月")
@@ -336,9 +342,9 @@ class Company:
                 dd = (x - prev).days
                 tr.add(pd, f"{nm} 第{k + 1}回 利息の計算日数", dd, None, [], unit="days", kind="input",
                        src={"type": "calc", "note": f"前回 {prev} から {x} まで：{dd}日（1期間 {freq}か月より短い端数期間）"})
-                tr.add(i, f"{nm} 第{k + 1}回 利息（{x}・端数期間）", tr.get(bal) * tr.get(f"{I}:crate") * dd / 365,
-                       "{0} × {1} × {2} ÷ 365", [bal, f"{I}:crate", pd], unit=self.u,
-                       note="端数期間の利息 ＝ 期首元本 × 契約利率 × 日数 ÷ 365")
+                tr.add(i, f"{nm} 第{k + 1}回 利息（{x}・端数期間）", tr.get(bal) * tr.get(f"{I}:crate") * dd / basis,
+                       "{0} × {1} × {2} ÷ %d" % basis, [bal, f"{I}:crate", pd], unit=self.u,
+                       note=f"端数期間の利息 ＝ 期首元本 × 契約利率 × 日数 ÷ {basis}（割引計算と同じ日数の基準）")
             prev = x
             out.append({"k": k, "date": x, "p": p, "i": i, "gen": True})
             if k < n - 1:
@@ -348,9 +354,16 @@ class Company:
         return out
 
     # ---- 割引計算 ------------------------------------------------------------------
-    def discount(self, it: dict, I: str, nm: str, sched: list[dict], tab: str) -> None:
+    def discount(self, it: dict, I: str, nm: str, sched: list[dict], tab: str) -> bool:
+        """割引計算。キャッシュ・フローがなく計算できないときは暫定的に計上額を時価とし、False を返す"""
         tr, iid, acct = self.tr, it["id"], it["account"]
         basis = self.group.get("days_basis") or 365
+        if not sched:
+            self.warn(f"「{nm}」は割引計算で時価を算定しますが、キャッシュ・フロー（期末日と、返済予定表または返済条件・最終期日）がないため、暫定的に計上額を時価としています", "dcf", iid)
+            self.items[iid]["dr_basis"] = ""
+            tr.add(f"{I}:fv", f"{nm} 時価（暫定：計上額）", tr.get(f"{I}:book"), "{0}", [f"{I}:book"], unit=self.u,
+                   note="割引計算に必要なキャッシュ・フローがないため、暫定的に計上額を用いています（確認事項を参照）")
+            return False
         if num(it.get("dr")) is not None:
             dr = tr.input(f"{I}:dr", f"{nm} 割引率", num(it["dr"]), self.src(f"items.{iid}.dr", it.get("dr_basis")), unit="rate")
             drid = f"{I}:dr"
@@ -364,12 +377,6 @@ class Company:
                 tr.input(drid, f"{ACC[acct]['label']}の割引率（既定値）", num(dd.get("rate")) or 0.0,
                          self.src(f"dr.{acct}.rate", dd.get("basis")), unit="rate")
             dr = tr.get(drid)
-        if not sched:
-            self.warn(f"「{nm}」は割引計算で時価を算定しますが、キャッシュ・フロー（期末日と、返済予定表または返済条件・最終期日）がないため、暫定的に計上額を時価としています", "dcf", iid)
-            self.items[iid]["dr_basis"] = ""
-            tr.add(f"{I}:fv", f"{nm} 時価（暫定：計上額）", tr.get(f"{I}:book"), "{0}", [f"{I}:book"], unit=self.u,
-                   note="割引計算に必要なキャッシュ・フローがないため、暫定的に計上額を用いています（確認事項を参照）")
-            return
         self.items[iid]["dr_basis"] = (it.get("dr_basis") or "").strip()
         pvs = []
         for r in sched:
@@ -391,6 +398,7 @@ class Company:
                                 "fy_end": self.fy_end.isoformat() if self.fy_end else "", "p": r["p"], "i": r["i"], "dr": drid,
                                 "df": f"{C}:df", "pv": f"{C}:pv", "basis": basis, "currency": self.cur})
         tr.sum(f"{I}:fv", f"{nm} 時価（割引現在価値）", pvs, unit=self.u, note="各回の元利金の現在価値の合計")
+        return True
 
     # ---- 期日区分 ------------------------------------------------------------------
     def buckets(self, it, I, nm, acct, meas, sched, tab, info) -> None:
@@ -641,7 +649,7 @@ def _techniques(y: str, recs: list[dict], cos: dict, items_by_co: dict) -> tuple
         if not rs:
             continue
         texts = []
-        for m in sorted({r["method"] for r in rs if r["method"]}, key=list(FV_METHODS).index):
+        for m in sorted({r["method"] for r in rs if r["method"] in FV_METHODS}, key=list(FV_METHODS).index):
             sub = [r for r in rs if r["method"] == m]
             if m == "dcf":
                 bases = sorted({r.get("dr_basis") or "" for r in sub} - {""})
@@ -649,7 +657,7 @@ def _techniques(y: str, recs: list[dict], cos: dict, items_by_co: dict) -> tuple
             else:
                 t = TECHNIQUE_TEXT[m]
             lv = sorted({r["level"] for r in sub})
-            names = "、".join(sorted({r["name"] for r in sub})) if len({r["method"] for r in rs}) > 1 else ""
+            names = "、".join(sorted({r["name"] for r in sub})) if len({r["method"] for r in rs if r["method"] in FV_METHODS}) > 1 else ""
             t = (f"{names}は、" if names else "") + t + "・".join(f"レベル{k}" for k in lv) + "の時価に分類しております。"
             texts.append(t)
         out.append({"label": label, "text": "".join(texts), "levels": sorted({r["level"] for r in rs})})

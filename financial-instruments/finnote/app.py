@@ -20,7 +20,7 @@ from . import demo
 from .calc import compute_all
 from .excel_export import export_xlsx
 from .masters import (ACCOUNTS, BUCKETS, FV_METHODS, GROUPS, HOLDINGS, MEASURES, QUAL_QUESTIONS, ROW_LABELS, SEC_TYPES, TB_KEYS)
-from .models import YEAR_LABELS, YEARS, new_company, new_cy, new_id
+from .models import YEAR_LABELS, YEARS, new_company, new_cy
 from .package import apply_package, export_package, parse_package
 from .rollover import roll_forward
 from .store import Store
@@ -116,16 +116,11 @@ def put_cy(code: str, year: str, body: dict = Body(...)):
     body.pop("_who", None)
     old = store.get_cy(code, year) or {}
     # 画面で値を変えた欄は、出典を「手入力」に置き換える（取込み時の出典が残って誤解されないように）
-    src = dict(body.get("src") or old.get("src") or {})
+    src = dict(body["src"] if isinstance(body.get("src"), dict) else (old.get("src") or {}))
     changed = body.pop("_changed", None) or []
     for p in changed:
         src[p] = {"type": "manual", "path": p, "who": who}
     body["src"] = src
-    seen = set()
-    for it in body.get("items") or []:
-        if not it.get("id") or it["id"] in seen:   # IDが空欄・重複なら新しいIDにする（二重計上を防ぐ）
-            it["id"] = new_id()
-        seen.add(it["id"])
     store.set_cy(code, year, body, who)
     return {"ok": True}
 
