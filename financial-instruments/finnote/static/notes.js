@@ -1,5 +1,5 @@
 // 連結注記の画面：前期・当期の表を並べ、数値を押すと会社別・銘柄別・割引計算・収集パッケージの行までたどれる
-import { S, h, VC, toast, periodName, unitLabel } from './util.js'
+import { S, h, VC, toast, periodName, unitLabel, dl } from './util.js'
 
 function tableEl(t, y) {
   const fmt = (v) => (v < 0 ? '△' : '') + Math.abs(v).toLocaleString('ja-JP')
@@ -31,7 +31,7 @@ export function notesPage(main) {
   main.replaceChildren(
     h('div', { class: 'crumb' }, '連結'),
     h('div', { class: 'page-head' }, h('h1', null, '連結注記（金融商品関係）'),
-      h('div', { class: 'tools' }, h('a', { class: 'btn btn-primary', href: '/api/export.xlsx' }, 'Excelに出力（数式つき）'), h('button', { class: 'btn', onclick: () => window.print() }, '印刷'))),
+      h('div', { class: 'tools' }, dl('/api/export.xlsx', 'Excelに出力（数式つき）', { class: 'btn btn-primary' }), S.web ? null : h('button', { class: 'btn', onclick: () => window.print() }, '印刷'))),
     h('div', { class: 'small sub' }, `単位：${unitLabel()}（${g.rounding === 'round' ? '四捨五入' : '切捨て'}）。数値を押すと右に計算の確認欄が開き、会社別の内訳・グループ内取引の消去・銘柄別の明細・割引計算・収集パッケージの行までたどれます。合計・差額は表示額どうしで計算しています。`),
     ws ? h('a', { class: 'alert alert-warn', href: '#/checks', style: 'display:block' }, `確認事項が ${ws}件 あります（押すと一覧）`) : h('div', { class: 'alert alert-ok' }, '確認事項はありません'),
     h('div', { class: 'note-block', id: 'note-text' },

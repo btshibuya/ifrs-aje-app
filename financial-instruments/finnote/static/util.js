@@ -1,6 +1,6 @@
 // 共通の部品：DOM の組立て、API、数値の表示、グローバルな状態
 
-export const S = { meta: null, state: null, calc: null, who: '', panelStack: [] }
+export const S = { meta: null, state: null, calc: null, who: '', panelStack: [], web: !!window.FINNOTE_WEB, route: '#/' }
 
 export function h(tag, attrs, ...kids) {
   const el = document.createElement(tag)
@@ -30,6 +30,7 @@ async function req(method, url, body) {
     opt.headers['Content-Type'] = 'application/json'
     opt.body = JSON.stringify({ ...body, _who: S.who })
   }
+  if (S.web) return window.FINNOTE_API(method, url, body instanceof FormData ? body : (body === undefined ? undefined : { ...body, _who: S.who }))
   const r = await fetch(url, opt)
   if (!r.ok) {
     let msg = r.statusText
@@ -148,4 +149,41 @@ export const periodName = (y) => S.state?.group?.period_names?.[y] || yearLabel(
 for (const name of ['replaceChildren', 'append']) {
   const orig = Element.prototype[name]
   Element.prototype[name] = function (...k) { return orig.apply(this, k.flat(Infinity).filter((x) => x !== null && x !== undefined && x !== false)) }
+}
+
+// ---- 画面の切替え：PC版は #/... のアドレス、Web版（claude.ai のページ）はページの中だけで切り替える ----
+export function curPath() { return S.web ? S.route : (location.hash || '#/') }
+export function go(hash) {
+  if (S.web) { S.route = hash; window.dispatchEvent(new Event('finnote:route')) } else location.hash = hash
+}
+// <a href="#/..."> を押したとき（Web版はアドレスを変えずに切り替える）
+document.addEventListener('click', (e) => {
+  const a = e.target.closest?.('a[href^="#/"]')
+  if (!a || !S.web) return
+  e.preventDefault()
+  go(a.getAttribute('href'))
+})
+
+// ---- 確認ボックス（ブラウザの confirm／alert は claude.ai のページでは出ないため、アプリ内に出す） ----
+export function ask(message, { ok = 'OK', cancel = 'キャンセル', danger = false } = {}) {
+  return new Promise((resolve) => {
+    const done = (v) => { bg.remove(); document.removeEventListener('keydown', key); resolve(v) }
+    const key = (e) => { if (e.key === 'Escape') done(false) }
+    const okBtn = h('button', { class: 'btn ' + (danger ? 'btn-danger' : 'btn-primary'), onclick: () => done(true) }, ok)
+    const bg = h('div', { class: 'modal-bg ask-bg', onclick: (e) => { if (e.target === bg) done(false) } },
+      h('div', { class: 'modal ask', role: 'dialog', 'aria-modal': 'true' },
+        h('div', { class: 'ask-msg' }, message),
+        h('div', { class: 'row ask-btns' }, cancel ? h('button', { class: 'btn', onclick: () => done(false) }, cancel) : null, okBtn)))
+    document.body.append(bg)
+    document.addEventListener('keydown', key)
+    okBtn.focus()
+  })
+}
+export const say = (message) => ask(message, { cancel: null })
+
+// ---- ダウンロード（Web版では使えないので、PC版での利用を案内する） ----
+export function dl(href, label, attrs = {}) {
+  if (!S.web) return h('a', { ...attrs, href }, label)
+  return h('button', { ...attrs, class: (attrs.class || 'btn') + ' web-off', title: 'ファイルのダウンロードは PC版（ローカル起動）で利用できます',
+    onclick: () => say('ファイルのダウンロード（Excel出力・収集パッケージの出力・原本のダウンロード）は、PC版（パソコンで起動する版）で利用できます。\nこのページでは、画面での確認・入力・計算と、収集パッケージの取込みができます。') }, label)
 }

@@ -3,7 +3,10 @@
 連結財務諸表の「金融商品関係」注記を作るWebアプリです（日本基準の典型的な様式）。
 手本は同じリポジトリの連結税効果注記ツール（`tax-effect/`）で、**利用者が計算結果を自分で確かめられること**を最優先にしています。
 
-- 起動のしかた：[はじめての方へ（起動のしかた）.md](はじめての方へ（起動のしかた）.md)
+- **Web版（確認用・PC／iPhone のブラウザで開くだけ）**：https://claude.ai/artifact/WkALfE4xitpFnQpHwbQVVz
+  - 共有されたアカウントで claude.ai にログインしていると開けます（共有は claude.ai のページの「共有」から）
+  - 入力したデータはその端末のブラウザにだけ保存されます。Excel出力・収集パッケージの出力などのダウンロードは PC版で
+- 起動のしかた（PC版）：[はじめての方へ（起動のしかた）.md](はじめての方へ（起動のしかた）.md)
 - VS Code で開く・直す：[VSコードでの開き方.md](VSコードでの開き方.md)
 - 暫定の扱いとご判断いただきたいこと：[docs/未決定事項.md](docs/未決定事項.md)
 - 確認したこと・直したこと：[docs/改善記録.md](docs/改善記録.md)
@@ -38,6 +41,13 @@ financial-instruments/
   scripts/check_excel.py   Excel を LibreOffice で再計算して照合
   samples/           デモの記入済み収集パッケージ
 ```
+
+### Web版の作り
+- 画面のコード（`finnote/static/*.js`）は PC版と共通。サーバーの代わりに `finnote/static/engine/webapi.js` がブラウザの中で同じ API に答える
+- 計算は `finnote/static/engine/calc.js`（`calc.py` を JavaScript に移したもの）。**`tests/test_web_parity.py` で Python 版と全ノード（値・式・参照先・出典）・注記の表・確認事項を照合**しているので、計算を直すときは両方を直してテストを通す
+- 収集パッケージ（Excel）の読み取りは `engine/xlsx.js`（外部の部品を使わない）。PC版（openpyxl）と同じ結果になることも同じテストで照合
+- マスタは `scripts/gen_masters_js.py` で Python から `engine/masters.js` を作る
+- 組み立て：`python scripts/build_web.py`（`web/index.html` ができる）→ claude.ai のページとして公開
 
 開発者向け：`pip install -r requirements.txt` → `./run.sh`（http://127.0.0.1:8001）→ `python -m pytest -q` → `python scripts/check_excel.py`。
 データの保存先は環境変数 `FINNOTE_DATA`（起動ファイルでは `%LOCALAPPDATA%\FinNoteTool\data`）。

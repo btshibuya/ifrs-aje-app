@@ -1,5 +1,5 @@
 // 検証パネル：数値を押すと、計算式・参照元・出典（申告書PDFの該当箇所）を表示する
-import { S, h, api, node, fmtNode, yen, pct, modal, companyName, toast } from './util.js'
+import { S, h, api, node, fmtNode, yen, pct, modal, companyName, toast, dl } from './util.js'
 
 const panel = () => document.getElementById('panel')
 const wordCache = {}
@@ -58,7 +58,7 @@ function srcBlock(n) {
     box.append(h('div', null, h('b', null, '出典：'), `${s.file || '収集パッケージ'}　シート「${s.sheet}」${s.row}行目${s.col ? '　' + s.col + '列' : ''}`),
       h('div', { class: 'small' }, `読み取った内容「${s.text || ''}」`),
       s.doc ? h('div', { class: 'row', style: 'margin:6px 0' },
-        h('a', { class: 'btn btn-sm', href: `/api/docs/${s.doc}/file` }, '原本をダウンロード'),
+        dl(`/api/docs/${s.doc}/file`, '原本をダウンロード', { class: 'btn btn-sm' }),
         h('button', { class: 'btn btn-sm', onclick: async () => { const r = await api.get(`/api/docs/${s.doc}/verify`); toast(r.ok ? '原本のハッシュ値（SHA-256）が取込み時と一致しました（書換えなし）' : '原本のハッシュ値が一致しません！', 3500) } }, '原本の確認（ハッシュ値）')) : null)
     if (s.doc) {
       const holder = h('div', { class: 'small muted' }, '原本の行を読み込み中…')
@@ -233,7 +233,7 @@ export async function openSrc(s) {
   if (!s.doc) { body.replaceChildren('原本がありません'); return }
   const el = await excelRow(s)
   body.replaceChildren(h('div', { class: 'small sub' }, `読み取った内容「${s.text || ''}」　黄色が取り込んだ列です`), el,
-    h('div', { class: 'row', style: 'margin-top:8px' }, h('a', { class: 'btn btn-sm', href: `/api/docs/${s.doc}/file` }, '原本をダウンロード')))
+    h('div', { class: 'row', style: 'margin-top:8px' }, dl(`/api/docs/${s.doc}/file`, '原本をダウンロード', { class: 'btn btn-sm' })))
 }
 
 window.openNode = openNode

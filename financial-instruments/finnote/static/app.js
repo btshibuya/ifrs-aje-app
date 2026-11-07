@@ -1,5 +1,5 @@
 // 画面の切替え（#/...）と、ホーム・連結消去・確認事項・設定・変更履歴の画面
-import { S, h, api, yen, loadState, loadCalc, toast, VC, node, periodName } from './util.js'
+import { S, h, api, yen, loadState, loadCalc, toast, VC, node, periodName, curPath, go, ask, say, dl } from './util.js'
 import './panel.js'
 import { highlight } from './panel.js'
 import { companyPage, invalidateCompany, hasUnsaved, TABS } from './company.js'
@@ -9,26 +9,31 @@ import { renderSidebar, scrollToId } from './sidebar.js'
 const main = document.getElementById('main')
 window.scrollToRow = scrollToId
 
-let lastHash = location.hash
+let lastHash = curPath()
 async function route() {
   const sameCompany = (a, b) => a.split('?')[0].split('/').slice(0, 3).join('/') === b.split('?')[0].split('/').slice(0, 3).join('/') && (a.split('?')[1] || '') === (b.split('?')[1] || '')
-  if (hasUnsaved() && !sameCompany(location.hash, lastHash)) {
-    if (!confirm('保存していない変更があります。破棄して移動しますか？（「保存して再計算」で保存できます）')) { history.replaceState(null, '', lastHash); return }
+  if (hasUnsaved() && !sameCompany(curPath(), lastHash)) {
+    if (!(await ask('保存していない変更があります。破棄して移動しますか？（「保存して再計算」で保存できます）', { ok: '破棄して移動', danger: true }))) {
+      if (S.web) S.route = lastHash; else history.replaceState(null, '', lastHash)
+      renderSidebar()
+      return
+    }
     invalidateCompany()
   }
-  if (location.hash !== lastHash) {   // メニューを切り替えたら、計算の確認欄を閉じる
+  document.body.classList.remove('nav-open')   // スマートフォンでは、移動したらメニューを閉じる
+  if (curPath() !== lastHash) {   // メニューを切り替えたら、計算の確認欄を閉じる
     document.getElementById('panel').classList.remove('open')
     S.panelStack = []
     highlight(null)
   }
-  lastHash = location.hash
+  lastHash = curPath()
   renderSidebar()
   await routeInner()
   renderSidebar()
   window.scrollTo(0, 0)
 }
 async function routeInner() {
-  const [path, query] = location.hash.replace(/^#/, '').split('?')
+  const [path, query] = curPath().replace(/^#/, '').split('?')
   const parts = path.split('/').filter(Boolean)
   const q = new URLSearchParams(query || '')
   try {
@@ -63,11 +68,11 @@ function homePage() {
   main.replaceChildren(
     h('div', { class: 'page-head' }, h('div', null, h('div', { class: 'crumb' }, '連結金融商品注記ツール'), h('h1', null, st.group.name)),
       h('div', { class: 'tools' },
-        h('button', { class: 'btn', onclick: async () => { if (!confirm('デモデータ（架空の3社：親会社・国内子会社・米国子会社）を入れます。今のデータはすべて消えます。よろしいですか？')) return; await api.post('/api/demo'); await refresh(); toast('デモデータを入れました'); homePage(); renderSidebar() } }, 'デモデータを入れる'),
+        h('button', { class: 'btn', onclick: async () => { if (!(await ask('デモデータ（架空の3社：親会社・国内子会社・米国子会社）を入れます。今のデータはすべて消えます。よろしいですか？', { ok: 'デモデータを入れる', danger: true }))) return; await api.post('/api/demo'); await refresh(); toast('デモデータを入れました'); homePage(); renderSidebar() } }, 'デモデータを入れる'),
         h('button', { class: 'btn', onclick: async () => {
-          if (!confirm('年度を繰り越します。\n・当期 → 前期、前期 → 保管\n・新しい当期を作り、明細の行・返済条件・最終期日・取得原価・割引率を引き継ぎます\n・金額（計上額・時価）・返済予定表・試算表・期末レートは引き継ぎません\nよろしいですか？')) return
+          if (!(await ask('年度を繰り越します。\n・当期 → 前期、前期 → 保管\n・新しい当期を作り、明細の行・返済条件・最終期日・取得原価・割引率を引き継ぎます\n・金額（計上額・時価）・返済予定表・試算表・期末レートは引き継ぎません\nよろしいですか？', { ok: '繰り越す' }))) return
           const r = await api.post('/api/rollforward'); await refresh(); toast(r.messages.length + '社の年度を繰り越しました', 3500); homePage(); renderSidebar() } }, '年度を繰り越す'),
-        h('button', { class: 'btn btn-danger', onclick: async () => { if (!confirm('すべてのデータを消します。よろしいですか？')) return; await api.post('/api/reset'); await refresh(); homePage(); renderSidebar() } }, 'すべて消す'))),
+        h('button', { class: 'btn btn-danger', onclick: async () => { if (!(await ask('すべてのデータを消します。よろしいですか？', { ok: 'すべて消す', danger: true }))) return; await api.post('/api/reset'); await refresh(); homePage(); renderSidebar() } }, 'すべて消す'))),
     h('h2', null, '作業の流れ'),
     h('ol', { class: 'small', style: 'line-height:1.9' },
       h('li', null, h('a', { href: '#/settings' }, '設定'), '：グループ名・単位・期末日・会社（在外子会社は通貨）を決める'),
@@ -75,8 +80,8 @@ function homePage() {
       h('li', null, '取り込む・直接入力する：会社ごとの画面で、記入済みの Excel を取り込むか、明細を直接入力する（当期・前期）'),
       h('li', null, h('a', { href: '#/notes' }, '連結注記'), '：数値を押して、会社別・銘柄別・割引計算・収集パッケージの行までたどって検証する。Excel に出力する')),
     h('div', { class: 'row', style: 'margin:6px 0 4px' },
-      h('a', { class: 'btn', href: '/api/packages.zip?year=cur&blank=true' }, '子会社の収集パッケージを一括出力（当期・金額は空欄）'),
-      h('a', { class: 'btn', href: '/api/packages.zip?year=cur&blank=false' }, '一括出力（当期・今の入力内容）')),
+      dl('/api/packages.zip?year=cur&blank=true', '子会社の収集パッケージを一括出力（当期・金額は空欄）', { class: 'btn' }),
+      dl('/api/packages.zip?year=cur&blank=false', '一括出力（当期・今の入力内容）', { class: 'btn' })),
     h('h2', null, '会社の状況'),
     st.companies.length ? h('table', { class: 'tbl' }, h('thead', null, h('tr', null, ['会社', '通貨', periodName('prior'), periodName('cur'), ''].map((t) => h('th', null, t)))),
       h('tbody', null, st.companies.map((c) => h('tr', null,
@@ -119,7 +124,7 @@ function checksPage() {
     h('h2', { class: 'step-title' }, h('span', { class: 'nav-no' }, '4'), `確認事項（${ws.length}件）`),
     h('div', { class: 'small sub', style: 'margin-bottom:8px' }, '計算のたびに自動で点検した結果です（試算表との照合・償還予定額の合計・割引計算の前提・レベルの理由・グループ内取引の一致など）。行を押すと該当の画面を開きます。'),
     ws.length ? h('table', { class: 'tbl' }, h('thead', null, h('tr', null, ['会社', '年度', '画面', '内容'].map((t) => h('th', null, t)))),
-      h('tbody', null, ws.map((w) => h('tr', { class: 'vcell', onclick: () => { if (w.company === '連結') { location.hash = '#/elim'; return } location.hash = `#/co/${w.company}/${w.tab}?y=${w.y}`; if (w.item) setTimeout(() => scrollToId('it-' + w.item), 500) } },
+      h('tbody', null, ws.map((w) => h('tr', { class: 'vcell', onclick: () => { if (w.company === '連結') { go('#/elim'); return } go(`#/co/${w.company}/${w.tab}?y=${w.y}`); if (w.item) setTimeout(() => scrollToId('it-' + w.item), 500) } },
         h('td', { class: 'nowrap' }, w.company === '連結' ? '連結' : `${w.company} ${cos[w.company] || ''}`), h('td', { class: 'nowrap' }, w.y === 'cur' ? '当期' : '前期'),
         h('td', { class: 'nowrap' }, tabName[w.tab] || ''), h('td', null, w.text))))) :
       h('div', { class: 'alert alert-ok' }, '確認事項はありません'))
@@ -157,12 +162,12 @@ function settingsPage() {
         h('td', null, h('input', { value: c.currency, style: 'width:70px', onchange: (e) => { c.currency = e.target.value.toUpperCase() } })),
         h('td', { style: 'text-align:center' }, h('input', { type: 'radio', name: 'parent', checked: !!c.is_parent, onchange: () => cos.forEach((x) => { x.is_parent = x === c }) })),
         h('td', null, h('button', { class: 'btn btn-sm', onclick: async () => { await api.put(`/api/companies/${c.code}`, c); await refresh(); toast('保存しました') } }, '保存'), ' ',
-          h('button', { class: 'btn btn-sm btn-danger', onclick: async () => { if (!confirm(`${c.code} を削除しますか？入力したデータも消えます`)) return; await api.del(`/api/companies/${c.code}`); await refresh(); settingsPage() } }, '削除')))))),
+          h('button', { class: 'btn btn-sm btn-danger', onclick: async () => { if (!(await ask(`${c.code} を削除しますか？入力したデータも消えます`, { ok: '削除する', danger: true }))) return; await api.del(`/api/companies/${c.code}`); await refresh(); settingsPage() } }, '削除')))))),
     h('div', { class: 'small muted' }, '通貨を変えた場合、既にある年度のデータの通貨は変わりません（新しく作る年度から使います）。'),
     h('div', { class: 'card', style: 'margin-top:12px' }, h('h3', null, '会社を追加'),
       h('div', { class: 'row' }, 'コード', inp(newCo, 'code'), '会社名', inp(newCo, 'name'), '通貨', h('input', { value: 'JPY', style: 'width:70px', onchange: (e) => { newCo.currency = e.target.value.toUpperCase() } }),
         h('span', { class: 'small muted' }, '在外子会社は USD・EUR など'),
-        h('button', { class: 'btn btn-primary', onclick: async () => { try { await api.post('/api/companies', newCo); await refresh(); settingsPage(); toast('追加しました') } catch (e) { alert(e.message) } } }, '追加'))))
+        h('button', { class: 'btn btn-primary', onclick: async () => { try { await api.post('/api/companies', newCo); await refresh(); settingsPage(); toast('追加しました') } catch (e) { say(e.message) } } }, '追加'))))
 }
 
 // ---- 変更履歴 ----------------------------------------------------------------------------
@@ -186,6 +191,18 @@ async function auditPage() {
 
 // ---- 起動 -------------------------------------------------------------------------------
 async function start() {
+  const menu = document.getElementById('menuBtn')
+  const setNav = (open) => { document.body.classList.toggle('nav-open', open); menu?.setAttribute('aria-expanded', String(open)) }
+  menu?.addEventListener('click', () => setNav(!document.body.classList.contains('nav-open')))
+  document.addEventListener('click', (e) => {   // メニューの外側（暗い部分）や、メニューの中の移動先を押したら閉じる
+    if (!document.body.classList.contains('nav-open') || e.target.closest('#menuBtn')) return
+    if (!e.target.closest('#sidebar') || e.target.closest('.nav-sub a, .nav-close')) setNav(false)
+  })
+  document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setNav(false) })
+  if (S.web) {
+    document.querySelector('.app-header')?.after(h('div', { class: 'web-note' }, h('b', null, 'Web版（確認用）'),
+      'パソコン・スマートフォンのブラウザだけで動きます。入力したデータはこの端末のブラウザにだけ保存されます。Excel出力・収集パッケージの出力などのダウンロードは PC版（パソコンで起動する版）で利用できます。'))
+  }
   const who = document.getElementById('who')
   try { who.value = localStorage.getItem('finnote.who') || '' } catch { /* noop */ }
   S.who = who.value
@@ -194,6 +211,7 @@ async function start() {
   await loadState()
   await loadCalc()
   window.addEventListener('hashchange', route)
+  window.addEventListener('finnote:route', route)
   route()
 }
 start()

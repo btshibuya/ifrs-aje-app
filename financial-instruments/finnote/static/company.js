@@ -1,5 +1,5 @@
 // 単体（会社別）の画面：基本情報・収集パッケージ／試算表／明細（有価証券・債権・債務・デリバティブ）／割引計算／計算結果
-import { S, h, api, yen, num2, pct, parseNum, toast, V, VC, node, srcBadge, modal, companyName, loadState, loadCalc, fmtNode, periodName } from './util.js'
+import { S, h, api, yen, num2, pct, parseNum, toast, V, VC, node, srcBadge, modal, companyName, loadState, loadCalc, fmtNode, periodName, go, ask, say, dl } from './util.js'
 
 export const TABS = [
   ['basic', '基本情報・収集パッケージ'], ['tb', '試算表（BS残高）'], ['sec', '有価証券'], ['recv', '債権・貸付金'],
@@ -98,7 +98,7 @@ let barEl = null
 function saveBar() {
   barEl = h('div', { class: 'save-bar' },
     h('button', { class: 'btn btn-primary', onclick: save }, '保存して再計算'),
-    h('button', { class: 'btn', onclick: async () => { if (!confirm('保存していない変更を破棄しますか？')) return; invalidateCompany(); await companyPage(MAIN, CO.code, CO.tab, CO.year) } }, '変更を破棄'),
+    h('button', { class: 'btn', onclick: async () => { if (!(await ask('保存していない変更を破棄しますか？', { ok: '破棄する', danger: true }))) return; invalidateCompany(); await companyPage(MAIN, CO.code, CO.tab, CO.year) } }, '変更を破棄'),
     h('span', { class: 'dirty', id: 'dirty' }),
     h('span', { class: 'spacer' }),
     (() => { const i = TABS.findIndex(([k]) => k === CO.tab); return i < TABS.length - 1 ? h('a', { class: 'btn', href: `#/co/${CO.code}/${TABS[i + 1][0]}?y=${CO.year}` }, `次へ：${TABS[i + 1][1]} →`) : null })())
@@ -109,7 +109,7 @@ function updateBar() { const d = document.getElementById('dirty'); if (d) d.text
 async function save() {
   try {
     await api.put(`/api/cy/${CO.code}/${CO.year}`, { ...CO.data, _changed: [...CO.changed] })
-  } catch (e) { alert('保存できませんでした：' + e.message); return }
+  } catch (e) { say('保存できませんでした：' + e.message); return }
   CO.dirty = false; CO.changed = new Set()
   CO.data = await api.get(`/api/cy/${CO.code}/${CO.year}`)
   await loadState(); await loadCalc()
@@ -138,8 +138,8 @@ function basicTab() {
           h('li', null, '記入済みの Excel を「取り込む」で読み込みます。反映する前に、エラーと増減を確かめられます。'),
           h('li', null, '取り込んだ値には「Excel ○行」の出典が付き、原本（ハッシュ値で書換えを確認）までたどれます。')),
         h('div', { class: 'row' },
-          h('a', { class: 'btn', href: `/api/package/${CO.code}/${CO.year}.xlsx` }, '出力（今の入力内容）'),
-          h('a', { class: 'btn', href: `/api/package/${CO.code}/${CO.year}.xlsx?blank=true`, title: '明細の行・返済条件・割引率は残し、金額を空欄にします' }, '出力（行だけ・金額は空欄）'),
+          dl(`/api/package/${CO.code}/${CO.year}.xlsx`, '出力（今の入力内容）', { class: 'btn' }),
+          dl(`/api/package/${CO.code}/${CO.year}.xlsx?blank=true`, '出力（行だけ・金額は空欄）'),
           h('button', { class: 'btn btn-primary', onclick: () => fileIn.click() }, '記入済みを取り込む'), fileIn),
         h('div', { class: 'small muted', style: 'margin-top:6px' }, 'アプリに直接入力する場合は、左の ③〜⑥ の画面で明細を入力してください。'))),
     h('div', { class: 'card' }, h('h3', null, `取り込んだ収集パッケージ（${docs.length}件）`),
@@ -147,7 +147,7 @@ function basicTab() {
         h('tbody', null, docs.slice().reverse().map((x) => h('tr', null, h('td', null, x.id), h('td', null, x.filename), h('td', { class: 'small' }, x.uploaded_at),
           h('td', { class: 'small muted' }, x.sha256.slice(0, 16) + '…'),
           h('td', null, d.status?.package === x.id ? h('span', { class: 'badge ok' }, '反映中') : ''),
-          h('td', null, h('a', { class: 'btn btn-sm', href: `/api/docs/${x.id}/file` }, '原本'), ' ',
+          h('td', null, dl(`/api/docs/${x.id}/file`, '原本', { class: 'btn btn-sm' }), ' ',
             h('button', { class: 'btn btn-sm', onclick: async () => { const r = await api.get(`/api/docs/${x.id}/verify`); toast(r.ok ? 'ハッシュ値が取込み時と一致しました（書換えなし）' : 'ハッシュ値が一致しません！', 3500) } }, '書換えの確認')))))) :
         h('div', { class: 'small muted' }, 'まだありません')),
     h('div', { class: 'card' }, h('h3', null, '定性情報（収集パッケージの回答）'),
@@ -159,7 +159,7 @@ function basicTab() {
 
 async function uploadPackage(file) {
   let r
-  try { r = await api.upload(`/api/package/upload?code=${CO.code}&year=${CO.year}`, file) } catch (e) { alert(e.message); return }
+  try { r = await api.upload(`/api/package/upload?code=${CO.code}&year=${CO.year}`, file) } catch (e) { say(e.message); return }
   const body = h('div', { class: 'stack' },
     h('div', null, `会社 ${r.code}・${r.year === 'cur' ? '当期' : '前期'}・通貨 ${r.currency}${r.currency !== 'JPY' ? `・期末レート ${r.fx?.rate ?? '空欄'}` : ''}　明細 ${r.count}行・返済予定表 ${r.cf}行`),
     r.errors.length ? h('div', { class: 'alert alert-err' }, h('b', null, `エラー ${r.errors.length}件（該当の行は取り込まれません）`), h('ul', null, r.errors.map((e) => h('li', null, e)))) : h('div', { class: 'alert alert-ok' }, 'エラーはありません'),
@@ -173,7 +173,7 @@ async function uploadPackage(file) {
   const blocked = r.errors.some((e) => e.startsWith('このファイルは') || e.startsWith('会社コード'))
   body.append(h('div', { class: 'row' },
     h('button', { class: 'btn btn-primary', disabled: blocked, onclick: async () => {
-      if (r.errors.length && !confirm(`エラーが ${r.errors.length}件 あります。エラーの行・値は取り込まれず、今の明細はこのファイルの内容に置き換わります。反映しますか？`)) return
+      if (r.errors.length && !(await ask(`エラーが ${r.errors.length}件 あります。エラーの行・値は取り込まれず、今の明細はこのファイルの内容に置き換わります。反映しますか？`, { ok: '反映する' }))) return
       await api.post(`/api/docs/${r.doc}/apply`); m.close(); invalidateCompany(); await loadState(); await loadCalc(); toast('取り込んで再計算しました')
       await companyPage(MAIN, CO.code, CO.tab, CO.year); window.renderSidebar?.()
     } }, '反映する'),
@@ -254,7 +254,7 @@ function itemsTab(group) {
       group === 'recv' || group === 'debt' ? h('td', null, selIn(it, 'ic', `items.${it.id}.ic`, [['', '—（外部）'], ...codes.map((c) => [c, `${c} ${companyName(c)}`])])) : null,
       ...calcCells(it),
       h('td', { class: 'nowrap' }, h('button', { class: 'btn btn-sm', onclick: () => detail(it) }, '詳細'), ' ',
-        h('button', { class: 'btn btn-sm btn-danger', title: '行を削除', onclick: () => { if (!confirm(`「${it.name || a?.label}」を削除しますか？`)) return; d.items.splice(d.items.indexOf(it), 1); mark(`items.${it.id}`); render() } }, '×')))
+        h('button', { class: 'btn btn-sm btn-danger', title: '行を削除', onclick: async () => { if (!(await ask(`「${it.name || a?.label}」を削除しますか？`, { ok: '削除する', danger: true }))) return; d.items.splice(d.items.indexOf(it), 1); mark(`items.${it.id}`); render() } }, '×')))
   })
   const sums = Object.fromEntries(S.meta.accounts.filter((a) => a.group === group).map((a) => [a.key, `${P()}:acct:${a.key}:book`]))
   return h('div', { class: 'stack' },
@@ -306,7 +306,7 @@ function detail(it) {
           h('td', null, numIn(r, 'interest', p(`cf.${k}.interest`))), h('td', null, src(p(`cf.${k}.principal`))),
           h('td', null, h('button', { class: 'btn btn-sm', onclick: () => { removeCf(it, k); mark(p('cf')); draw() } }, '×')))))),
       h('div', { class: 'row', style: 'margin-top:4px' }, h('button', { class: 'btn btn-sm', onclick: () => { it.cf.push({ date: null, principal: null, interest: null }); mark(p('cf')); draw() } }, '＋ 行を追加'),
-        it.cf.length ? h('button', { class: 'btn btn-sm', onclick: () => { if (confirm('返済予定表をすべて消し、返済条件から作る方法に戻しますか？')) { it.cf = []; mark(p('cf')); draw() } } }, 'すべて消す') : null))
+        it.cf.length ? h('button', { class: 'btn btn-sm', onclick: async () => { if (await ask('返済予定表をすべて消し、返済条件から作る方法に戻しますか？', { ok: 'すべて消す', danger: true })) { it.cf = []; mark(p('cf')); draw() } } }, 'すべて消す') : null))
   }
   function draw() {
     const isSec = it.account === 'securities'
@@ -386,7 +386,7 @@ function resultTab() {
   const tabName = Object.fromEntries(TABS)
   return h('div', { class: 'stack' },
     h('h3', null, `確認事項（${r.warnings.length}件）`),
-    r.warnings.length ? h('table', { class: 'tbl' }, h('tbody', null, r.warnings.map((w) => h('tr', { class: 'vcell', onclick: () => { location.hash = `#/co/${CO.code}/${w.tab}?y=${CO.year}`; if (w.item) setTimeout(() => window.scrollToRow?.('it-' + w.item), 400) } },
+    r.warnings.length ? h('table', { class: 'tbl' }, h('tbody', null, r.warnings.map((w) => h('tr', { class: 'vcell', onclick: () => { go(`#/co/${CO.code}/${w.tab}?y=${CO.year}`); if (w.item) setTimeout(() => window.scrollToRow?.('it-' + w.item), 400) } },
       h('td', { class: 'nowrap small' }, tabName[w.tab] || ''), h('td', null, w.text))))) : h('div', { class: 'alert alert-ok' }, '確認事項はありません'),
     h('h3', null, '明細ごとの結果（円換算後）'),
     h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' },

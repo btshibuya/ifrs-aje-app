@@ -197,8 +197,11 @@ def _date(v, errors, where):
     if isinstance(v, date):
         return v.isoformat()
     s = str(v).strip().replace("/", "-").replace(".", "-")
+    m = re.fullmatch(r"(\d{4})-(\d{1,2})-(\d{1,2})", s)   # 2027/3/31・2027-03-31・2027.3.31（月・日は1桁でも可）
     try:
-        return date.fromisoformat(s).isoformat()
+        if not m:
+            raise ValueError
+        return date(int(m[1]), int(m[2]), int(m[3])).isoformat()
     except ValueError:
         errors.append(f"{where}：日付として読めません「{v}」（2027/3/31 の形で記入してください）")
         return None

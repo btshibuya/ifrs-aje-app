@@ -508,3 +508,12 @@ def test_quoted_percent_format_not_scaled():
     wb.save(buf)
     p = parse_package(buf.getvalue(), "x.xlsx")
     assert p["items"][0]["dr"] == pytest.approx(0.015)
+
+
+def test_package_date_with_single_digit_month():
+    """案内どおり「2027/3/31」の形（月・日が1桁）で書いた日付も読める"""
+    from finnote.package import _date
+    errs = []
+    assert [_date(s, errs, "x") for s in ("2031/9/30", "2031-09-30", "2031.9.3", " 2031/12/1 ")] == ["2031-09-30", "2031-09-30", "2031-09-03", "2031-12-01"]
+    assert errs == []
+    assert _date("2031/2/30", errs, "x") is None and _date("31/9/2031", errs, "x") is None and len(errs) == 2
