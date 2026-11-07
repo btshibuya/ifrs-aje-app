@@ -244,3 +244,38 @@ tr.flash td { background: #fff3c4 !important; transition: background .3s; }
 .save-bar { margin: 14px -20px -60px; }
 @media (max-width: 1100px) { .sidebar { width: 200px; } }
 @media print { .sidebar { display: none !important; } }
+
+/* ===== 閲覧用（サーバーなし）のとき ===== */
+.static-banner { background: var(--cyan-soft); color: var(--navy); border-bottom: 1px solid #bfe6f8; padding: 6px 16px; font-size: 12.5px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; text-align: center; }
+.static-mode .page-head .tools .btn, .static-mode .save-bar { display: none !important; }
+.static-mode main { padding-bottom: 50px; }
+
+/* ===== スマートフォン・幅の狭い画面 ===== */
+.nav-toggle { display: none; }
+.nav-backdrop { display: none; }
+@media (max-width: 900px) {
+  .app-header { gap: 10px; padding: 0 12px; min-height: 52px; flex-wrap: nowrap; }
+  .nav-toggle { display: inline-flex; align-items: center; gap: 4px; font: inherit; font-size: 13px; border: 1px solid var(--corporate); color: var(--navy-2); background: #fff; border-radius: 6px; padding: 6px 10px; cursor: pointer; flex: none; }
+  .brand { gap: 8px; min-width: 0; }
+  .brand-logo { height: 22px; }
+  .brand-name { font-size: 13px; padding-left: 8px; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .who { display: none; }
+  .layout { display: block; }
+  /* 左のツリーは「メニュー」ボタンで左から出す */
+  .sidebar { position: fixed; left: 0; top: 0; bottom: 0; height: 100%; width: min(300px, 86vw); z-index: 70; transform: translateX(-105%); transition: transform .2s; margin-top: 0; box-shadow: 4px 0 20px rgba(20, 37, 74, .2); padding-top: max(12px, env(safe-area-inset-top, 0px)); }
+  .sidebar.open { transform: none; }
+  .nav-backdrop.open { display: block; position: fixed; inset: 0; background: rgba(20, 37, 74, .35); z-index: 65; }
+  main { padding: 12px 12px 70px; }
+  h1 { font-size: 17px; }
+  .page-head .tools { margin-left: 0; }
+  /* 表は横にスクロール（ページ全体は横に動かない） */
+  main table.tbl { display: block; overflow-x: auto; max-width: 100%; }
+  .note-tbl td:first-child { width: auto; min-width: 140px; }
+  .form-grid { grid-template-columns: 1fr; }
+  .form-grid > div:nth-child(odd) { font-weight: 700; margin-top: 6px; }
+  /* 計算の確認欄は画面いっぱいに */
+  .panel, .panel.open { position: fixed; inset: 0; width: 100%; height: 100%; margin-top: 0; z-index: 80; padding: max(12px, env(safe-area-inset-top, 0px)) 14px 40px; }
+  .save-bar { margin: 14px -12px -70px; flex-wrap: wrap; }
+  .kpi .k { min-width: 0; flex: 1 1 140px; }
+}
+@media (prefers-reduced-motion: reduce) { .sidebar { transition: none; } }

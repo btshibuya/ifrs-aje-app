@@ -38,7 +38,23 @@ function step(no, s) {
   return li
 }
 
+// 幅の狭い画面：ヘッダーに「メニュー」ボタンを置き、左のツリーを左から出す。画面を移ったら閉じる
+function initMobileNav() {
+  if (document.querySelector('.nav-toggle')) return
+  const side = document.getElementById('sidebar')
+  const header = document.querySelector('.app-header')
+  if (!side || !header) return
+  const back = h('div', { class: 'nav-backdrop' })
+  const close = () => { side.classList.remove('open'); back.classList.remove('open') }
+  back.onclick = close
+  document.body.append(back)
+  header.prepend(h('button', { class: 'nav-toggle', 'aria-label': 'メニューを開く', onclick: () => { side.classList.add('open'); back.classList.add('open') } }, '☰ メニュー'))
+  window.addEventListener('hashchange', close)
+  side.addEventListener('click', (e) => { if (e.target.closest('a[href]')) close() })
+}
+
 export function renderSidebar() {
+  initMobileNav()
   const el = document.getElementById('sidebar')
   if (!el || !S.state || !CFG.modes.length) return
   const [path] = location.hash.replace(/^#/, '').split('?')

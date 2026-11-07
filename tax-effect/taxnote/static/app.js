@@ -1,5 +1,5 @@
 // 画面の切替え（#/...）と、ホーム・連結仕訳・設定・変更履歴の画面
-import { S, h, api, yen, unitVal, loadState, loadCalc, toast, V, VC, node, yearLabel } from '/kit/util.js'
+import { S, h, api, yen, unitVal, loadState, loadCalc, toast, V, VC, node, yearLabel, STATIC, STATIC_MSG } from '/kit/util.js'
 import '/kit/panel.js'
 import { companyPage, invalidateCompany, hasUnsaved, warnTab } from './company.js'
 import { highlight } from '/kit/panel.js'
@@ -145,7 +145,7 @@ async function journalsPage() {
   const render = () => journalsPage()
   main.replaceChildren(
     h('div', { class: 'page-head' }, h('div', null, h('h1', null, '連結仕訳の取込み')),
-      h('div', { class: 'tools' }, h('a', { class: 'btn', href: '/api/journals/template.xlsx' }, '暫定レイアウトのひな形（デモ入り）'), h('button', { class: 'btn btn-primary', onclick: () => input.click() }, 'Excelを取り込む'), input)),
+      h('div', { class: 'tools' }, STATIC ? null : h('a', { class: 'btn', href: '/api/journals/template.xlsx' }, '暫定レイアウトのひな形（デモ入り）'), STATIC ? null : h('button', { class: 'btn btn-primary', onclick: () => input.click() }, 'Excelを取り込む'), input)),
     h('div', { class: 'alert alert-warn' }, 'レイアウトは暫定です。正式なレイアウトが決まりしだい、列の対応（設定画面）と取込み処理を差し替えます。'),
     h('div', { class: 'grid2' },
       h('div', { class: 'card' }, h('h2', null, '暫定レイアウト'),
@@ -279,6 +279,12 @@ async function start() {
   try { who.value = localStorage.getItem('taxnote.who') || '' } catch { /* noop */ }
   S.who = who.value
   who.addEventListener('change', () => { S.who = who.value; try { localStorage.setItem('taxnote.who', who.value) } catch { /* noop */ } })
+  // 押したボタンの処理が失敗したら（閲覧用で保存できない等）、理由を表示する
+  window.addEventListener('unhandledrejection', (e) => { toast(e.reason?.message || String(e.reason), 3500) })
+  if (STATIC) {
+    document.body.classList.add('static-mode')
+    document.querySelector('main').before(h('div', { class: 'static-banner' }, '閲覧用のデモ（架空の4社）です。数値を押すと計算過程を確認できます。保存・取込みはできません。'))
+  }
   S.meta = await api.get('/api/meta')
   await loadState()
   await loadCalc()

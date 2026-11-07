@@ -23,7 +23,34 @@ export function h(tag, attrs, ...kids) {
   return el
 }
 
+// 閲覧用（サーバーなし）：window.STATIC_DATA_BASE があれば、保存したデータのファイルを読む。保存・取込みはできない
+export const STATIC = typeof window !== 'undefined' && !!window.STATIC_DATA_BASE
+export const STATIC_MSG = '閲覧用のページのため、保存・取込み・変更はできません。お使いのパソコンでツールを起動すると使えます。'
+export function staticPath(u) {
+  const p = u.split('?')[0]
+  const base = window.STATIC_DATA_BASE
+  let m
+  if ((m = p.match(/^\/api\/(meta|state|calc|journals|audit)$/))) return `${base}${m[1]}.json`
+  if ((m = p.match(/^\/api\/cy\/([^/]+)\/([^/]+)$/))) return `${base}cy/${m[1]}_${m[2]}.json`
+  if ((m = p.match(/^\/api\/docs\/(\d+)$/))) return `${base}docs/${m[1]}.json`
+  if ((m = p.match(/^\/api\/docs\/(\d+)\/verify$/))) return `${base}docs/${m[1]}_verify.json`
+  if ((m = p.match(/^\/api\/docs\/(\d+)\/page\/(\d+)\/words$/))) return `${base}docs/${m[1]}_p${m[2]}.json`
+  if ((m = p.match(/^\/api\/docs\/(\d+)\/page\/(\d+)\.png$/))) return `${base}docs/${m[1]}_p${m[2]}.png`
+  if ((m = p.match(/^\/api\/docs\/(\d+)\/file$/))) return `${base}docs/${m[1]}.pdf`
+  return null
+}
+// 画像・原本のURL（閲覧用では保存したファイル）
+export const fileUrl = (u) => (STATIC ? staticPath(u) || u : u)
+
 async function req(method, url, body) {
+  if (STATIC) {
+    if (method !== 'GET') throw new Error(STATIC_MSG)
+    const sp = staticPath(url)
+    if (!sp) throw new Error('閲覧用のページでは使えない機能です')
+    const r = await fetch(sp)
+    if (!r.ok) throw new Error('データが見つかりません：' + sp)
+    return r.json()
+  }
   const opt = { method, headers: {} }
   if (body instanceof FormData) opt.body = body
   else if (body !== undefined) {

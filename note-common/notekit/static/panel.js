@@ -1,5 +1,5 @@
 // 検証パネル：数値を押すと、計算式・参照元・出典（申告書PDFの該当箇所）を表示する
-import { S, h, api, node, fmtNode, yen, pct, modal, companyName, toast } from './util.js'
+import { S, h, api, node, fmtNode, yen, pct, modal, companyName, toast, fileUrl, STATIC } from './util.js'
 
 const panel = () => document.getElementById('panel')
 const wordCache = {}
@@ -50,7 +50,7 @@ async function pdfSnippet(src, big = false) {
   const info = await pageInfo(src.doc, src.page)
   const box = (bb, cls) => bb && h('div', { class: cls, style: `left:${bb[0] / info.width * 100}%;top:${bb[1] / info.height * 100}%;width:${(bb[2] - bb[0]) / info.width * 100}%;height:${(bb[3] - bb[1]) / info.height * 100}%` })
   // パネルでは2倍に拡大し、該当箇所が真ん中に来るようにスクロールする
-  const wrap = h('div', { class: 'pdfbox', style: big ? '' : 'width:220%' }, h('img', { src: `/api/docs/${src.doc}/page/${src.page}.png`, alt: 'PDF' }), box(src.row_bbox, 'rowbox'), box(src.bbox, 'box'))
+  const wrap = h('div', { class: 'pdfbox', style: big ? '' : 'width:220%' }, h('img', { src: fileUrl(`/api/docs/${src.doc}/page/${src.page}.png`), alt: 'PDF' }), box(src.row_bbox, 'rowbox'), box(src.bbox, 'box'))
   const scroller = h('div', { class: big ? 'pdfwrap' : '', style: big ? '' : 'max-height:300px;overflow:auto' }, wrap)
   const img = wrap.querySelector('img')
   img.onload = () => {
@@ -71,7 +71,7 @@ function srcBlock(n) {
       h('div', { class: 'small' }, `行「${s.row_label || ''}」　列 ${s.column || ''}　読み取った文字「${s.text || ''}」`),
       h('div', { class: 'row', style: 'margin:6px 0' },
         h('button', { class: 'btn btn-sm', onclick: () => openPdf(s) }, '大きく表示'),
-        h('a', { class: 'btn btn-sm', href: `/api/docs/${s.doc}/file`, target: '_blank' }, '原本を開く'),
+        STATIC ? null : h('a', { class: 'btn btn-sm', href: `/api/docs/${s.doc}/file`, target: '_blank' }, '原本を開く'),
         h('button', { class: 'btn btn-sm', onclick: async () => { const r = await api.get(`/api/docs/${s.doc}/verify`); toast(r.ok ? '原本のハッシュ値が取込み時と一致しました（書換えなし）' : '原本のハッシュ値が一致しません！', 3500) } }, '原本の確認（ハッシュ値）')))
     const holder = h('div', null, '読込み中…')
     box.append(holder)
@@ -242,7 +242,7 @@ export async function openPdf(src, assign) {
   async function draw() {
     const info = await pageInfo(src.doc, page)
     const pct = (bb) => `left:${bb[0] / info.width * 100}%;top:${bb[1] / info.height * 100}%;width:${(bb[2] - bb[0]) / info.width * 100}%;height:${(bb[3] - bb[1]) / info.height * 100}%`
-    const wrap = h('div', { class: 'pdfbox' }, h('img', { src: `/api/docs/${src.doc}/page/${page}.png` }))
+    const wrap = h('div', { class: 'pdfbox' }, h('img', { src: fileUrl(`/api/docs/${src.doc}/page/${page}.png`) }))
     if (page === src.page && src.row_bbox) wrap.append(h('div', { class: 'rowbox', style: pct(src.row_bbox) }))
     if (page === src.page && src.bbox) wrap.append(h('div', { class: 'box', style: pct(src.bbox) }))
     if (assign) {
@@ -264,7 +264,7 @@ export async function openPdf(src, assign) {
         h('button', { class: 'btn btn-sm', disabled: page >= n, onclick: () => { page++; draw() } }, '次のページ'),
         assign ? h('span', { class: 'alert alert-info', style: 'margin:0' }, '数字（枠が出る所）を押すと割り当てます') : null,
         h('span', { class: 'spacer' }),
-        h('a', { class: 'btn btn-sm', href: `/api/docs/${src.doc}/file`, target: '_blank' }, '原本を開く')),
+        STATIC ? null : h('a', { class: 'btn btn-sm', href: `/api/docs/${src.doc}/file`, target: '_blank' }, '原本を開く')),
       h('div', { class: 'pdfwrap' }, wrap))
     const img = wrap.querySelector('img')
     img.onload = () => { if (src.bbox && page === src.page) body.querySelector('.pdfwrap').scrollTop = Math.max(0, src.bbox[1] / info.height * img.clientHeight - 200) }

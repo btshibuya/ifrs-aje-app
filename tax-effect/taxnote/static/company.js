@@ -1,5 +1,5 @@
 // 会社別の入力画面（申告書の取込み・税率・一時差異・欠損金・損益・会社区分・回収可能性・計算結果）
-import { S, h, api, yen, pct, V, VC, node, srcBadge, seg, toast, parseNum, loadCalc, loadState, yearLabel, modal } from '/kit/util.js'
+import { S, h, api, yen, pct, V, VC, node, srcBadge, seg, toast, parseNum, loadCalc, loadState, yearLabel, modal, STATIC } from '/kit/util.js'
 import { openPdf, highlight } from '/kit/panel.js'
 import { recDetailTable } from './recview.js'
 
@@ -17,7 +17,7 @@ const nYears = (y) => Math.max(5, Number(CO.data[y]?.recover?.horizon || 5))
 const yrs = (y) => [...Array(nYears(y)).keys()]
 const P = (y) => `${CO.code}:${y}`
 const company = () => S.state.companies.find((c) => c.code === CO.code)
-const dirty = (y) => { CO.dirty[y] = true; updateSaveBar() }
+const dirty = (y) => { if (STATIC) return; CO.dirty[y] = true; updateSaveBar() }
 
 function updateSaveBar() {
   const el = document.getElementById('savebar-status')
@@ -80,7 +80,7 @@ async function save() {
 }
 
 export function invalidateCompany() { CO.code = null; CO.dirty = {} }
-export const hasUnsaved = () => Object.values(CO.dirty).some(Boolean)
+export const hasUnsaved = () => !STATIC && Object.values(CO.dirty).some(Boolean)
 window.addEventListener('beforeunload', (e) => { if (hasUnsaved()) { e.preventDefault(); e.returnValue = '' } })
 
 // 確認事項の文言から、対応するタブを決める（確認事項の一覧・タブの状態に使う）
@@ -188,7 +188,7 @@ function tabPdf(y) {
   } })
   const wrap = h('div', { class: 'stack' },
     h('div', { class: 'grid2' },
-      h('div', { class: 'card' },
+      STATIC ? null : h('div', { class: 'card' },
         h('h2', null, `法人税申告書（PDF）のアップロード　${yearLabel(y)}`),
         h('div', { class: 'drop', ondragover: (e) => e.preventDefault(), ondrop: (e) => { e.preventDefault(); input.files = e.dataTransfer.files; input.dispatchEvent(new Event('change')) } },
           'PDFをここにドロップ、または ', h('button', { class: 'btn btn-primary btn-sm', onclick: () => input.click() }, 'ファイルを選ぶ'), input),
@@ -199,7 +199,7 @@ function tabPdf(y) {
         h('h2', null, '取り込んだ申告書'),
         docs.length ? h('table', { class: 'tbl' }, h('thead', null, h('tr', null, h('th', null, 'ファイル'), h('th', null, '取込日時'), h('th', null, ''))),
           h('tbody', null, docs.map((d) => h('tr', null,
-            h('td', null, h('a', { href: `/api/docs/${d.id}/file`, target: '_blank' }, d.filename), h('div', { class: 'small muted mono', title: 'SHA-256' }, d.sha256.slice(0, 16) + '…')),
+            h('td', null, STATIC ? d.filename : h('a', { href: `/api/docs/${d.id}/file`, target: '_blank' }, d.filename), h('div', { class: 'small muted mono', title: 'SHA-256' }, d.sha256.slice(0, 16) + '…')),
             h('td', { class: 'small' }, d.uploaded_at),
             h('td', null, h('button', { class: 'btn btn-sm', onclick: async () => { const dd = await api.get(`/api/docs/${d.id}`); CO.ext = { doc: d.id, ext: dd.extraction }; rerender() } }, '読み取り結果')))))) : h('div', { class: 'muted' }, 'まだありません'))))
   if (CO.ext) wrap.append(extractionView(y, CO.ext.doc, CO.ext.ext))
@@ -223,7 +223,7 @@ function extractionView(y, doc, ext) {
   for (const n of ext.nol || []) rows.push(vrow('別表七（一）', `${n.vintage_start || ''}〜${n.vintage_end} ${n.kind}`, n.amount, '翌期繰越額'))
   return h('div', { class: 'card' },
     h('div', { class: 'row' }, h('h2', { style: 'margin:0' }, '読み取り結果'), h('span', { class: 'spacer' }),
-      h('button', { class: 'btn btn-primary', onclick: async () => {
+      STATIC ? null : h('button', { class: 'btn btn-primary', onclick: async () => {
         if (CO.dirty[y] && !confirm('未保存の変更は失われます。反映しますか？')) return
         const r = await api.post(`/api/docs/${doc}/apply`)
         await reload()
