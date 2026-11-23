@@ -188,7 +188,9 @@ export function notesPage(main) {
   const render = () => notesPage(main)
   main.replaceChildren(
     h('div', { class: 'page-head' }, h('div', null, h('div', { class: 'crumb' }, S.state.group.name), h('h1', null, '連結注記（税効果会計関係）')),
-      h('div', { class: 'tools' }, STATIC ? h('span', { class: 'small muted' }, 'Excel出力・印刷はパソコンで起動したときに使えます') : [h('a', { class: 'btn btn-primary', href: '/api/export.xlsx' }, 'Excelに出力（数式つき）'), h('button', { class: 'btn', onclick: () => window.print() }, '印刷')])),
+      h('div', { class: 'tools' }, STATIC ? h('span', { class: 'small muted' }, 'Excel出力・印刷はパソコンで起動したときに使えます') : [h('a', { class: 'btn btn-primary', href: '/api/export.xlsx' }, 'Excelに出力（数式つき）'),
+        h('a', { class: 'btn', href: '/api/export.html', title: 'いまのデータを、ブラウザで開くだけで見られる1つのファイル（HTML）にします。レビュー担当者・監査人に渡すときに。保存・取込みはできません' }, '閲覧用HTML（1ファイル）'),
+        h('button', { class: 'btn', onclick: () => window.print() }, '印刷')])),
     h('div', { class: 'alert alert-info' }, '金額・率を押すと、右の欄に計算式と参照元が出ます。参照元をたどると、会社別 → 項目別 → 申告書PDFの該当箇所まで確認できます。参照している箇所は画面上で黄色く表示されます。'),
     warn.length ? h('details', { class: 'alert alert-warn', open: warn.length < 6 }, h('summary', null, `確認事項 ${warn.length}件`), h('ul', null, warn.map((w) => h('li', null, `［${w.y}・${w.company}］${w.text}`)))) : null,
     h('h2', null, '1. 繰延税金資産及び繰延税金負債の発生の主な原因別の内訳'),

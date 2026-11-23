@@ -281,9 +281,11 @@ async function start() {
   who.addEventListener('change', () => { S.who = who.value; try { localStorage.setItem('taxnote.who', who.value) } catch { /* noop */ } })
   // 押したボタンの処理が失敗したら（閲覧用で保存できない等）、理由を表示する
   window.addEventListener('unhandledrejection', (e) => { toast(e.reason?.message || String(e.reason), 3500) })
+  // パソコンのアプリとして動かしているとき：画面が開いていることをツールに知らせる（画面を閉じるとツールも終わる）
+  if (!STATIC) setInterval(() => { fetch('/api/ping').catch(() => {}) }, 20000)
   if (STATIC) {
     document.body.classList.add('static-mode')
-    document.querySelector('main').before(h('div', { class: 'static-banner' }, '閲覧用のデモ（架空の4社）です。数値を押すと計算過程を確認できます。保存・取込みはできません。'))
+    document.querySelector('main').before(h('div', { class: 'static-banner' }, window.STATIC_BANNER || '閲覧用のページです。数値を押すと計算過程を確認できます。保存・取込みはできません。'))
   }
   S.meta = await api.get('/api/meta')
   await loadState()

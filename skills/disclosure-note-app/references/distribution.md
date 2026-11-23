@@ -30,6 +30,24 @@
 - extensions.json：ms-python.python・ms-python.debugpy・ms-python.vscode-pylance
 - ルートの .gitignore に `.vscode/*` があると無視されるので、サブフォルダの .gitignore で `!.vscode/` `!.vscode/*`
 
+## Windows のインストーラー（Setup.exe）— 配布の本命
+手本：`tax-effect/installer/build_windows.py`、`tax-effect/taxnote/desktop.py`
+- Windows 用の Python（python-build-standalone の install_only_stripped）を同梱し、部品は
+  `pip install --target … --platform win_amd64 --only-binary=:all:` で Windows 用を入れる（Linux からでも作れる）
+- ツール本体と notekit は `app\` に置き、`site-packages\<名前>.pth` に `../../../app` と書く（起動フォルダに依存しない）
+- NSIS（`makensis`）で Setup.exe。`RequestExecutionLevel user`・入れ先 `%LOCALAPPDATA%\Programs\<ツール名>`・
+  スタートメニューとデスクトップにショートカット（`pythonw.exe -m <pkg>.desktop`）・アンインストール情報は HKCU。データは消さない
+- 起動（desktop.py）：既に動いていれば画面を開くだけ／空いている番号で uvicorn／Edge の `--app=` 表示（専用の `--user-data-dir`）／
+  画面から `/api/ping` が途絶えたら終了／pythonw は画面に何も出ないので、失敗はメッセージ箱と log.txt
+- 電子署名がないと SmartScreen の警告が出る →「詳細情報」→「実行」を手順書に書く
+- ロゴのマーク部分からアイコン（.ico）を作る
+
+## 閲覧用HTML（1つのファイル）・URL で見る版
+手本：`note-common/notekit/viewer.py`、`tax-effect/taxnote/viewer.py`
+- 画面が API から読むものを全部保存し（collect）、`util.js` の `STATIC_FILES`（埋め込み）/`STATIC_DATA_BASE`（ファイル）で読み替える
+- `bundle_js` が ES モジュールを1つにつなぐ（モジュールごとに関数で包むので名前は重ならない。import は `{ a, b as c }` の形だけ）
+- 閲覧用では保存・取込み・Excel 出力のボタンを出さない（`STATIC`）。スマートフォンでは左のツリーを「☰ メニュー」から出す
+
 ## 手順書に書くこと（はじめての方へ）
 1. Python のインストール（チェック1か所を強調）
 2. GitHub からの ZIP（ブランチ名つきの直リンクも）→ 右クリック「すべて展開」→ フォルダを開く

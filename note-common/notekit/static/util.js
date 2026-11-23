@@ -23,12 +23,14 @@ export function h(tag, attrs, ...kids) {
   return el
 }
 
-// 閲覧用（サーバーなし）：window.STATIC_DATA_BASE があれば、保存したデータのファイルを読む。保存・取込みはできない
-export const STATIC = typeof window !== 'undefined' && !!window.STATIC_DATA_BASE
+// 閲覧用（サーバーなし）：保存したデータを読む。保存・取込みはできない
+//  - window.STATIC_DATA_BASE：データのファイルの置き場所（URLで公開する版）
+//  - window.STATIC_FILES：データをページの中に埋め込んだもの（単一HTMLの版。{ 'data/xxx.json': 中身, 'data/xxx.png': 'data:image/png;base64,…' }）
+export const STATIC = typeof window !== 'undefined' && !!(window.STATIC_DATA_BASE || window.STATIC_FILES)
 export const STATIC_MSG = '閲覧用のページのため、保存・取込み・変更はできません。お使いのパソコンでツールを起動すると使えます。'
 export function staticPath(u) {
   const p = u.split('?')[0]
-  const base = window.STATIC_DATA_BASE
+  const base = window.STATIC_FILES ? 'data/' : window.STATIC_DATA_BASE
   let m
   if ((m = p.match(/^\/api\/(meta|state|calc|journals|audit)$/))) return `${base}${m[1]}.json`
   if ((m = p.match(/^\/api\/cy\/([^/]+)\/([^/]+)$/))) return `${base}cy/${m[1]}_${m[2]}.json`
@@ -39,14 +41,23 @@ export function staticPath(u) {
   if ((m = p.match(/^\/api\/docs\/(\d+)\/file$/))) return `${base}docs/${m[1]}.pdf`
   return null
 }
-// 画像・原本のURL（閲覧用では保存したファイル）
-export const fileUrl = (u) => (STATIC ? staticPath(u) || u : u)
+// 画像・原本のURL（閲覧用では保存したファイル、単一HTMLでは埋め込んだ画像）
+export function fileUrl(u) {
+  if (!STATIC) return u
+  const sp = staticPath(u)
+  if (sp && window.STATIC_FILES) return window.STATIC_FILES[sp] || ''
+  return sp || u
+}
 
 async function req(method, url, body) {
   if (STATIC) {
     if (method !== 'GET') throw new Error(STATIC_MSG)
     const sp = staticPath(url)
     if (!sp) throw new Error('閲覧用のページでは使えない機能です')
+    if (window.STATIC_FILES) {
+      if (!(sp in window.STATIC_FILES)) throw new Error('このデータは閲覧用HTMLに入っていません：' + sp)
+      return structuredClone(window.STATIC_FILES[sp])
+    }
     const r = await fetch(sp)
     if (!r.ok) throw new Error('データが見つかりません：' + sp)
     return r.json()

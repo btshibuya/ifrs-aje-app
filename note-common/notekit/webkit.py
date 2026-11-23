@@ -27,7 +27,9 @@ KIT_STATIC = Path(__file__).resolve().parent / "static"
 
 
 def content_disposition(name: str) -> str:
-    return "attachment; filename*=UTF-8''" + quote(name)
+    """日本語のファイル名で保存させる。filename* を読まないブラウザ向けに、英数字だけの名前も添える"""
+    ext = name.rsplit(".", 1)[-1] if "." in name else "bin"
+    return f'attachment; filename="download.{ext}"; filename*=UTF-8\'\'' + quote(name)
 
 
 def register_common(app: FastAPI, store) -> None:

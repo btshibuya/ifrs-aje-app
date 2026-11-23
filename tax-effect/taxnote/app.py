@@ -225,6 +225,31 @@ def export():
                     headers={"Content-Disposition": _content_disposition("連結税効果注記.xlsx")})
 
 
+@app.get("/api/export.html")
+def export_html():
+    """いまのデータを、ブラウザで開くだけで見られる1つのHTMLにする（閲覧用：保存・取込みはできない）"""
+    from datetime import datetime
+
+    from fastapi.testclient import TestClient
+
+    from .viewer import collect, single_html
+    files = collect(TestClient(app))
+    html = single_html(files)
+    return Response(html.encode("utf-8"), media_type="text/html; charset=utf-8",
+                    headers={"Content-Disposition": _content_disposition(f"連結税効果注記_閲覧用_{datetime.now():%Y%m%d}.html")})
+
+
+LAST_SEEN = {"t": 0.0}
+
+
+@app.get("/api/ping")
+def ping():
+    """画面が開いていることの知らせ（パソコンのアプリとして動かすとき、画面を閉じたらツールを終わらせるため）"""
+    import time
+    LAST_SEEN["t"] = time.time()
+    return {"ok": True}
+
+
 @app.post("/api/demo")
 def load_demo():
     msgs = demo.load(store)

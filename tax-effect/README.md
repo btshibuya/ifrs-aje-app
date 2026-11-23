@@ -123,3 +123,17 @@ python scripts/build_static.py            # site/ にできる（index.html と 
 python -m http.server -d site 8765        # 手元で確かめるとき http://127.0.0.1:8765/
 ```
 公開中の閲覧用ページ：https://claude.ai/artifact/KuGGuu1MRoxtqxUuUDNcTf （claude.ai にログインして開く。共有は画面右上の「共有」から）
+
+## Windows 用のインストーラー（Setup.exe）
+```bash
+python installer/build_windows.py   # → installer/dist/TaxEffectTool_Setup_<版>.exe（約35MB）
+```
+- Windows 用の Python（python-build-standalone）と部品を同梱。利用者ごとに入れる（管理者権限不要）。データは `%LOCALAPPDATA%\TaxEffectTool\data`
+- 起動は `pythonw -m taxnote.desktop`（`taxnote/desktop.py`）：空いている番号でツールを動かし、Edge のアプリ表示で開く。窓を閉じると終了
+- 作る側には NSIS（`makensis`）が必要。版を上げるときは `installer/build_windows.py` の `VERSION`
+- 利用者向けの説明：`Windowsにインストールして使う.md`
+
+## 1つのファイルの閲覧用HTML
+- ツールの「連結注記」→「閲覧用HTML（1ファイル）」（`/api/export.html`）で、いまのデータを1つの .html にする
+- デモの版は `python scripts/build_static.py` で `site/連結税効果注記_閲覧用デモ.html` にできる
+- 仕組み：`notekit/viewer.py` が画面の JavaScript を1つにつなぎ（`bundle_js`）、データと申告書のページ画像を埋め込む

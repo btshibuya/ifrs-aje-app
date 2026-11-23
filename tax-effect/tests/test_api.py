@@ -11,14 +11,6 @@ from taxnote import demo
 from taxnote.sample_pdf import make_return_pdf
 
 
-@pytest.fixture()
-def client(tmp_path):
-    os.environ["TAXNOTE_DATA"] = str(tmp_path)
-    import taxnote.app as appmod
-    importlib.reload(appmod)
-    return TestClient(appmod.app)
-
-
 def test_flow(client):
     assert client.post("/api/companies", json={"code": "A01", "name": "テスト", "is_parent": True}).status_code == 200
     pdf, _ = make_return_pdf({"name": "テスト"}, {**demo.RETURNS[("S01", "cur")], "start": "2026-04-01", "end": "2027-03-31"})
