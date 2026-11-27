@@ -20,7 +20,8 @@ from .models import YEAR_LABELS, new_id
 
 FORMAT_VERSION = "FINNOTE-PKG-1"
 METHOD_SHORT = {"quoted": "相場価格", "dcf": "割引計算", "book": "帳簿価額", "manual": "その他"}
-REPAY = {"equal": "元金均等", "bullet": "満期一括"}
+REPAY = {"equal": "元金均等", "bullet": "満期一括", "annuity": "元利均等"}
+YES = ("○", "〇", "1", "TRUE", "True", "はい")
 
 ITEM_COLS = [
     ("id", "ID（変更しない・新しい行は空欄）", 14), ("account", "科目", 28), ("name", "銘柄・相手先・内容", 26),
@@ -32,6 +33,9 @@ ITEM_COLS = [
     ("ic", "グループ内の相手先（会社コード）", 12), ("memo", "備考", 24),
     ("lender", "借入先・貸付先（金融機関名など）", 24), ("branch", "支店", 14), ("start", "実行日（借入日・貸付日・発行日）", 14),
     ("anchor", "利払・返済の基準日（約定の支払日の1つ）", 14), ("collateral", "担保（社債・借入金）", 14),
+    ("currency", "通貨（国内会社の外貨建て。円は空欄）", 10), ("prepay", "利息の前払い・前取り（○）", 10),
+    ("yint_actual", "当期の受取・支払利息（実際・元帳の額・会社の通貨）", 16), ("yint_override", "当期の利息は実際の額を優先（○）", 10),
+    ("acc_actual", "期末の未収・未払（前受・前払）利息（実際・会社の通貨）", 16), ("acc_override", "未収・未払利息は実際の額を優先（○）", 10),
 ]
 HEAD_FILL = PatternFill("solid", fgColor="EEF3FB")
 INPUT_FILL = PatternFill("solid", fgColor="FFFDE7")
@@ -99,11 +103,13 @@ def export_package(company: dict, year: str, cy: dict, group: dict, group_codes:
     rate = (cy.get("fx") or {}).get("rate")
     rows = [("会社コード", company["code"]), ("会社名", company["name"]), ("年度", YEAR_LABELS.get(year, year)), ("年度コード", year),
             ("期末日", cy.get("fy_end")), ("通貨", cur), ("期末レート（1通貨あたり円・円の会社は1）", rate if cur != "JPY" else 1),
-            ("レートの根拠", (cy.get("fx") or {}).get("basis") or ""), ("様式の版", FORMAT_VERSION)]
+            ("レートの根拠", (cy.get("fx") or {}).get("basis") or ""),
+            ("期中平均レート（在外子会社：利息の換算）", (cy.get("fx") or {}).get("avg") if cur != "JPY" else None),
+            ("期中平均レートの根拠", (cy.get("fx") or {}).get("avg_basis") or ""), ("様式の版", FORMAT_VERSION)]
     for i, (k, v) in enumerate(rows, 1):
         b.cell(row=i, column=1, value=k).font = BOLD
         c = b.cell(row=i, column=2, value=v)
-        if k in ("期末レート（1通貨あたり円・円の会社は1）", "レートの根拠"):
+        if k in ("期末レート（1通貨あたり円・円の会社は1）", "レートの根拠", "期中平均レート（在外子会社：利息の換算）", "期中平均レートの根拠"):
             c.fill = INPUT_FILL
     b.column_dimensions["A"].width = 40
     b.column_dimensions["B"].width = 40
@@ -142,6 +148,9 @@ def export_package(company: dict, year: str, cy: dict, group: dict, group_codes:
             "ic": it.get("ic") or None, "memo": it.get("memo"),
             "lender": it.get("lender") or None, "branch": it.get("branch") or None, "start": it.get("start"), "anchor": it.get("anchor"),
             "collateral": it.get("collateral") or None,
+            "currency": it.get("currency") or None, "prepay": "○" if (it.get("terms") or {}).get("prepay") else None,
+            "yint_actual": it.get("yint_actual"), "yint_override": "○" if it.get("yint_override") else None,
+            "acc_actual": it.get("acc_actual"), "acc_override": "○" if it.get("acc_override") else None,
         }
         for k, v in vals.items():
             m.cell(row=i, column=col[k], value=v)
@@ -167,6 +176,20 @@ def export_package(company: dict, year: str, cy: dict, group: dict, group_codes:
             for j, v in enumerate([it["id"], it.get("name"), row.get("date"), row.get("principal"), row.get("interest")], 1):
                 c.cell(row=i, column=j, value=v)
             i += 1
+
+    fr = wb.create_sheet("為替レート")
+    _head(fr, [("currency", "通貨", 10), ("date", "日付（期末日・利払日）", 16), ("rate", "レート（1通貨あたり円）", 18), ("basis", "根拠", 40)])
+    rates = list(cy.get("fx_rates") or [])
+    have = {((e.get("currency") or "").upper(), e.get("date")) for e in rates}
+    for c_ in sorted({(it.get("currency") or "").upper() for it in cy.get("items") or [] if (it.get("currency") or "").upper() not in ("", "JPY")}):
+        if (c_, cy.get("fy_end")) not in have:
+            rates.append({"currency": c_, "date": cy.get("fy_end"), "rate": None, "basis": "期末日の為替相場（TTM）"})
+    for i, e in enumerate(rates, 2):
+        for j, k in enumerate(("currency", "date", "rate", "basis"), 1):
+            c = fr.cell(row=i, column=j, value=e.get(k))
+            if k in ("rate", "basis"):
+                c.fill = INPUT_FILL
+    fr.cell(row=1, column=6, value="国内会社の外貨建ての借入金・貸付金：期末日のレートと、当期の利払日のレートを記入してください（利息は利払日のレートで円に換算します）")
 
     q = wb.create_sheet("定性情報")
     _head(q, [("key", "キー", 18), ("q", "質問", 60), ("a", "回答", 80)])
@@ -259,6 +282,10 @@ def parse_package(data: bytes, filename: str) -> dict:
     if rate_row and cur != "JPY":
         S("fx.rate", "基本情報", rate_row, f"期末レート {rate}", "B")
     fx = {"rate": rate, "basis": basic.get("レートの根拠") or ""}
+    avg = _num(basic.get("期中平均レート（在外子会社：利息の換算）"), errors, "基本情報 期中平均レート") if cur != "JPY" else None
+    if avg is not None:
+        fx["avg"], fx["avg_basis"] = avg, basic.get("期中平均レートの根拠") or ""
+        S("fx.avg", "基本情報", list(basic).index("期中平均レート（在外子会社：利息の換算）") + 1, f"期中平均レート {avg}", "B")
 
     tb = {}
     for i, row in enumerate(wb["試算表"].iter_rows(min_row=2, values_only=True), 2):
@@ -319,7 +346,9 @@ def parse_package(data: bytes, filename: str) -> dict:
               "terms": None, "cf": [], "ic": str(v["ic"] or "").strip(), "memo": str(v["memo"] or "").strip(),
               "lender": str(v["lender"] or "").strip(), "branch": str(v["branch"] or "").strip(),
               "start": _date(v["start"], errors, w + " 実行日"), "anchor": _date(v["anchor"], errors, w + " 利払・返済の基準日"),
-              "collateral": str(v["collateral"] or "").strip()}
+              "collateral": str(v["collateral"] or "").strip(), "currency": str(v["currency"] or "").strip().upper(),
+              "yint_actual": _num(v["yint_actual"], errors, w + " 当期の利息（実際）"), "yint_override": str(v["yint_override"] or "").strip() in YES,
+              "acc_actual": _num(v["acc_actual"], errors, w + " 未収・未払利息（実際）"), "acc_override": str(v["acc_override"] or "").strip() in YES}
         if v["fv_method"] and not it["fv_method"]:
             errors.append(f"{w}：時価の算定方法「{v['fv_method']}」が選択肢にありません")
         if acc == "securities" and v["holding"] and str(v["holding"]).strip() not in hold:
@@ -346,10 +375,14 @@ def parse_package(data: bytes, filename: str) -> dict:
                 if fq is not None and not (1 <= fq <= 12 and float(fq).is_integer()):
                     errors.append(f"{w}：返済・利払の間隔は 1〜12 の整数（か月）で記入してください")
                     fq = None
-                it["terms"] = {"method": mm, "rate": (r_ or 0) / 100, "freq": int(fq) if fq else (12 if mm == "bullet" else 6)}
-        elif v["rate"] not in (None, "") or v["freq"] not in (None, ""):
+                it["terms"] = {"method": mm, "rate": (r_ or 0) / 100, "freq": int(fq) if fq else (12 if mm == "bullet" else 6),
+                               "prepay": str(v["prepay"] or "").strip() in YES}
+        elif v["rate"] not in (None, "") or v["freq"] not in (None, "") or v["prepay"] not in (None, ""):
             errors.append(f"{w}：返済方法が空欄のため、契約利率・間隔を使いません（返済予定表を入力した借入金も、返済方法を選んでください）")
         txt = f"{v['account']}／{v['name'] or ''}"
+        for k in ("yint_actual", "acc_actual"):
+            if it[k] is not None:
+                S(f"items.{iid}.{k}", "明細", i, f"{txt}　{dict((a, b) for a, b, _ in ITEM_COLS)[k]}：{v[k]}", letters[k])
         for k in ("book", "fv", "cost", "redemption", "dr"):
             if it.get(k) is not None:
                 shownv = f"{it[k] * 100:g}％" if k == "dr" else v[k]
@@ -392,19 +425,36 @@ def parse_package(data: bytes, filename: str) -> dict:
             S(f"items.{it['id']}.cf.{k}.principal", "返済予定表", i, f"{it['name']} {dt} 元本：{row[3]}", "D")
             S(f"items.{it['id']}.cf.{k}.interest", "返済予定表", i, f"{it['name']} {dt} 利息：{row[4] if len(row) > 4 else ''}", "E")
 
+    fx_rates = []
+    if "為替レート" in wb.sheetnames:
+        for i, row in enumerate(wb["為替レート"].iter_rows(min_row=2, max_col=4, values_only=True), 2):
+            if not row or not any(x not in (None, "") for x in row):
+                continue
+            w = f"為替レート {i}行"
+            c_ = str(row[0] or "").strip().upper()
+            dt = _date(row[1], errors, w + " 日付")
+            rt = _num(row[2] if len(row) > 2 else None, errors, w + " レート")
+            if not c_ or not dt:
+                errors.append(f"{w}：通貨と日付を記入してください")
+                continue
+            if rt is None:
+                continue
+            fx_rates.append({"currency": c_, "date": dt, "rate": rt, "basis": str(row[3] or "").strip() if len(row) > 3 else ""})
+            S(f"fx_rates.{c_}.{dt}", "為替レート", i, f"{c_} {dt}：{row[2]}", "C")
+
     qual = {}
     if "定性情報" in wb.sheetnames:
         for row in wb["定性情報"].iter_rows(min_row=2, values_only=True):
             if row and row[0] and len(row) > 2 and row[2]:
                 qual[str(row[0])] = str(row[2])
     return {"code": code, "year": year, "fy_end": fy_end, "currency": cur, "fx": fx, "tb": tb, "dr": dr, "items": items,
-            "qual": qual, "src": src, "errors": errors, "warnings": warnings}
+            "fx_rates": fx_rates, "qual": qual, "src": src, "errors": errors, "warnings": warnings}
 
 
 def apply_package(cy: dict, parsed: dict, doc_id: int) -> dict:
     """取り込んだ内容で会社×年度を置き換える（出典にファイルの番号を付ける）"""
     cy = dict(cy)
-    for k in ("fy_end", "currency", "fx", "tb", "dr", "items", "qual"):
+    for k in ("fy_end", "currency", "fx", "tb", "dr", "items", "fx_rates", "qual"):
         if parsed.get(k) is not None:
             cy[k] = parsed[k]
     cy["src"] = {p: {**s, "doc": doc_id} for p, s in parsed["src"].items()}

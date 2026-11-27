@@ -5,7 +5,7 @@ import { computeAll, addMonths, d } from './calc.js'
 import * as M from './masters.js'
 import { readWorkbook, sheetRows, colLetter, pyStr, pyFloatRepr, pyTruthy, isPyNum, pyNum } from './xlsx.js'
 
-const KEY = 'finnote.web.v1'
+const KEY = 'finnote.web.v2'   // 版を上げると、前の版のデータ（古いデモ）ではなく新しいデモから始まる
 const now = () => { const t = new Date(); const p = (n) => String(n).padStart(2, '0'); return `${t.getFullYear()}-${p(t.getMonth() + 1)}-${p(t.getDate())}T${p(t.getHours())}:${p(t.getMinutes())}:${p(t.getSeconds())}` }
 const clone = (x) => (x === undefined ? undefined : JSON.parse(JSON.stringify(x)))
 const newId = () => [...crypto.getRandomValues(new Uint8Array(5))].map((b) => b.toString(16).padStart(2, '0')).join('')
@@ -60,10 +60,13 @@ async function docBytes(doc) {
 
 // ---- 収集パッケージの取込み（finnote/package.py の parse_package と同じ規則。Excel は xlsx.js で読む） ----------------
 const ITEM_KEYS = ['id', 'account', 'name', 'holding', 'sec_type', 'book', 'fv', 'cost', 'redemption', 'fv_method', 'level', 'level_reason',
-  'unobservable', 'dr', 'dr_basis', 'maturity', 'method', 'rate', 'freq', 'ic', 'memo', 'lender', 'branch', 'start', 'anchor', 'collateral']
-const ITEM_LABELS = { book: '計上額', fv: '時価', cost: '取得原価（その他有価証券）', redemption: '償還・返済予定額（計上額と異なる場合）', dr: '割引率（％）' }
+  'unobservable', 'dr', 'dr_basis', 'maturity', 'method', 'rate', 'freq', 'ic', 'memo', 'lender', 'branch', 'start', 'anchor', 'collateral',
+  'currency', 'prepay', 'yint_actual', 'yint_override', 'acc_actual', 'acc_override']
+const ITEM_LABELS = { book: '計上額', fv: '時価', cost: '取得原価（その他有価証券）', redemption: '償還・返済予定額（計上額と異なる場合）', dr: '割引率（％）',
+  yint_actual: '当期の受取・支払利息（実際・元帳の額・会社の通貨）', acc_actual: '期末の未収・未払（前受・前払）利息（実際・会社の通貨）' }
 const METHOD_SHORT = { quoted: '相場価格', dcf: '割引計算', book: '帳簿価額', manual: 'その他' }
-const REPAY = { equal: '元金均等', bullet: '満期一括' }
+const REPAY = { equal: '元金均等', bullet: '満期一括', annuity: '元利均等' }
+const YES = ['○', '〇', '1', 'TRUE', 'True', 'はい']
 const inv = (o) => Object.fromEntries(Object.entries(o).map(([k, v]) => [v, k]))
 // Python の f"{x:g}"（有効数字6桁）
 function gfmt(x) {
@@ -127,6 +130,13 @@ export async function parsePackage(buf, filename) {
   const rateRow = rateKey ? [...basic.keys()].indexOf(rateKey) + 1 : null
   if (rateRow && cur !== 'JPY') S('fx.rate', '基本情報', rateRow, `期末レート ${rate === null ? 'None' : pyFloatRepr(rate)}`, 'B')
   const fx = { rate, basis: pyTruthy(bget('レートの根拠')) ? bget('レートの根拠') : '' }
+  const avgKey = '期中平均レート（在外子会社：利息の換算）'
+  const avg = cur !== 'JPY' ? pnum(bget(avgKey), errors, '基本情報 期中平均レート') : null
+  if (avg !== null) {
+    fx.avg = avg
+    fx.avg_basis = pyTruthy(bget('期中平均レートの根拠')) ? bget('期中平均レートの根拠') : ''
+    S('fx.avg', '基本情報', [...basic.keys()].indexOf(avgKey) + 1, `期中平均レート ${pyFloatRepr(avg)}`, 'B')
+  }
 
   const tb = {}
   for (const row of await sheetRows(wb, '試算表', 2)) {
@@ -171,7 +181,9 @@ export async function parsePackage(buf, filename) {
       level_reason: sv(v.level_reason), unobservable: ['○', '〇', '1', 'TRUE', 'True', 'はい'].includes(sv(v.unobservable)),
       dr: null, dr_basis: sv(v.dr_basis), maturity: pdate(v.maturity, errors, w + ' 最終期日'), terms: null, cf: [], ic: sv(v.ic), memo: sv(v.memo),
       lender: sv(v.lender), branch: sv(v.branch), start: pdate(v.start, errors, w + ' 実行日'), anchor: pdate(v.anchor, errors, w + ' 利払・返済の基準日'),
-      collateral: sv(v.collateral) }
+      collateral: sv(v.collateral), currency: sv(v.currency).toUpperCase(),
+      yint_actual: pnum(v.yint_actual, errors, w + ' 当期の利息（実際）'), yint_override: YES.includes(sv(v.yint_override)),
+      acc_actual: pnum(v.acc_actual, errors, w + ' 未収・未払利息（実際）'), acc_override: YES.includes(sv(v.acc_override)) }
     if (pyTruthy(v.fv_method) && !it.fv_method) errors.push(`${w}：時価の算定方法「${pyStr(v.fv_method)}」が選択肢にありません`)
     if (acc === 'securities' && pyTruthy(v.holding) && !(pyStr(v.holding).trim() in hold)) errors.push(`${w}：保有区分「${pyStr(v.holding)}」が選択肢にありません`)
     const lv = pnum(v.level, errors, w + ' レベル')
@@ -187,12 +199,13 @@ export async function parsePackage(buf, filename) {
         let fq = pnum(v.freq, errors, w + ' 間隔')
         if (r_ === null && (v.rate === null || v.rate === '')) errors.push(`${w}：契約利率が空欄です（無利息なら 0 と記入してください。空欄のままでは 0% として計算します）`)
         if (fq !== null && !(fq >= 1 && fq <= 12 && Number.isInteger(fq))) { errors.push(`${w}：返済・利払の間隔は 1〜12 の整数（か月）で記入してください`); fq = null }
-        it.terms = { method: mm, rate: (r_ || 0) / 100, freq: fq ? Math.trunc(fq) : (mm === 'bullet' ? 12 : 6) }
+        it.terms = { method: mm, rate: (r_ || 0) / 100, freq: fq ? Math.trunc(fq) : (mm === 'bullet' ? 12 : 6), prepay: YES.includes(sv(v.prepay)) }
       }
-    } else if (!(v.rate === null || v.rate === '') || !(v.freq === null || v.freq === '')) {
+    } else if (!(v.rate === null || v.rate === '') || !(v.freq === null || v.freq === '') || !(v.prepay === null || v.prepay === '')) {
       errors.push(`${w}：返済方法が空欄のため、契約利率・間隔を使いません（返済予定表を入力した借入金も、返済方法を選んでください）`)
     }
     const txt = `${pyStr(v.account)}／${pyTruthy(v.name) ? pyStr(v.name) : ''}`
+    for (const k of ['yint_actual', 'acc_actual']) if (it[k] !== null) S(`items.${iid}.${k}`, '明細', i, `${txt}　${ITEM_LABELS[k]}：${pyStr(v[k])}`, letters[k])
     for (const k of ['book', 'fv', 'cost', 'redemption', 'dr']) {
       if (it[k] !== null && it[k] !== undefined) {
         const shownv = k === 'dr' ? `${gfmt(it[k] * 100)}％` : pyStr(v[k])
@@ -230,16 +243,33 @@ export async function parsePackage(buf, filename) {
       S(`items.${it.id}.cf.${k}.interest`, '返済予定表', i, `${it.name} ${dt} 利息：${vals.length > 4 ? pyStr(vals[4]) : ''}`, 'E')
     }
   }
+  const fxRates = []
+  if (wb.SheetNames.includes('為替レート')) {
+    for (const row0 of await sheetRows(wb, '為替レート', 2)) {
+      const row = row0.slice(0, 4)
+      const vals = row.map((c) => c.value)
+      if (!vals.length || !vals.some((x) => x !== null && x !== '')) continue
+      const i = row0[0].row
+      const w = `為替レート ${i}行`
+      const c_ = sv(vals[0]).toUpperCase()
+      const dt = pdate(vals[1] ?? null, errors, w + ' 日付')
+      const rt = pnum(vals.length > 2 ? vals[2] : null, errors, w + ' レート')
+      if (!c_ || !dt) { errors.push(`${w}：通貨と日付を記入してください`); continue }
+      if (rt === null) continue
+      fxRates.push({ currency: c_, date: dt, rate: rt, basis: vals.length > 3 ? sv(vals[3]) : '' })
+      S(`fx_rates.${c_}.${dt}`, '為替レート', i, `${c_} ${dt}：${pyStr(vals[2])}`, 'C')
+    }
+  }
   const qual = {}
   if (wb.SheetNames.includes('定性情報')) {
     for (const row of await sheetRows(wb, '定性情報', 2)) if (row.length && pyTruthy(vv(row, 0)) && row.length > 2 && pyTruthy(vv(row, 2))) qual[pyStr(vv(row, 0))] = pyStr(vv(row, 2))
   }
-  return { code, year, fy_end: fyEnd, currency: cur, fx, tb, dr, items, qual, src, errors, warnings }
+  return { code, year, fy_end: fyEnd, currency: cur, fx, tb, dr, items, fx_rates: fxRates, qual, src, errors, warnings }
 }
 
 function applyPackage(cy, p, docId) {
   cy = { ...cy }
-  for (const k of ['fy_end', 'currency', 'fx', 'tb', 'dr', 'items', 'qual']) if (p[k] !== null && p[k] !== undefined) cy[k] = clone(p[k])
+  for (const k of ['fy_end', 'currency', 'fx', 'tb', 'dr', 'items', 'fx_rates', 'qual']) if (p[k] !== null && p[k] !== undefined) cy[k] = clone(p[k])
   cy.src = Object.fromEntries(Object.entries(p.src).map(([k, s]) => [k, { ...s, doc: docId }]))
   cy.status = { ...(cy.status || {}), package: docId }
   return cy
@@ -260,11 +290,13 @@ function rollForward(who) {
     const carry = { type: 'carry', note: `前期（${cur.fy_end}）から繰越` }
     nw.fy_end = end ? addMonths(end, 12) : null
     nw.tb = {}
-    nw.fx = { rate: (cur.currency || 'JPY') === 'JPY' ? 1.0 : null, basis: (cur.fx || {}).basis || '' }
+    nw.fx = { rate: (cur.currency || 'JPY') === 'JPY' ? 1.0 : null, basis: (cur.fx || {}).basis || '', avg: null, avg_basis: (cur.fx || {}).avg_basis || '' }
+    nw.fx_rates = []
     nw.status = {}
     const src = {}
     for (const it of nw.items || []) {
-      for (const k of ['book', 'fv', 'redemption']) it[k] = null
+      for (const k of ['book', 'fv', 'redemption', 'yint_actual', 'acc_actual']) it[k] = null
+      it.yint_override = false; it.acc_override = false
       it.cf = []
       if (it.cost !== null && it.cost !== undefined) src[`items.${it.id}.cost`] = clone(carry)
       if ((it.terms || {}).rate !== undefined && (it.terms || {}).rate !== null) src[`items.${it.id}.terms.rate`] = clone(carry)

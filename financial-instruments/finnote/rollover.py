@@ -34,12 +34,15 @@ def roll_forward(store, who: str = "") -> list[str]:
         end = d(cur.get("fy_end"))
         new["fy_end"] = add_months(end, 12).isoformat() if end else None
         new["tb"] = {}
-        new["fx"] = {"rate": 1.0 if (cur.get("currency") or "JPY") == "JPY" else None, "basis": (cur.get("fx") or {}).get("basis", "")}
+        new["fx"] = {"rate": 1.0 if (cur.get("currency") or "JPY") == "JPY" else None, "basis": (cur.get("fx") or {}).get("basis", ""),
+                     "avg": None, "avg_basis": (cur.get("fx") or {}).get("avg_basis", "")}
+        new["fx_rates"] = []   # 期末日・利払日のレートは新しい年度で入れ直す
         new["status"] = {}
         src = {}
         for it in new.get("items") or []:
-            for k in ("book", "fv", "redemption"):
+            for k in ("book", "fv", "redemption", "yint_actual", "acc_actual"):
                 it[k] = None
+            it["yint_override"] = it["acc_override"] = False
             it["cf"] = []
             for k in KEEP_SRC:
                 if it.get(k) is not None:

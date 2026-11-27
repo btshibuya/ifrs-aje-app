@@ -20,9 +20,9 @@ def _sec(name, holding, sec_type, book, cost=None, fv=None, **kw):
                     fv_method=None if holding == "no_market" else "quoted", **kw)
 
 
-def _loan(acct, name, book, method, rate, freq, maturity, **kw):
+def _loan(acct, name, book, method, rate, freq, maturity, prepay=False, **kw):
     return new_item(acct, name=name, book=book, fv_method=kw.pop("fv_method", "dcf"),
-                    terms={"method": method, "rate": rate, "freq": freq}, maturity=maturity, **kw)
+                    terms={"method": method, "rate": rate, "freq": freq, **({"prepay": True} if prepay else {})}, maturity=maturity, **kw)
 
 
 def _cf(start_year, n, principal, rate, balance, fy_end):
@@ -57,8 +57,8 @@ def p01(y: str) -> dict:
         _sec("非上場株式（イプシロン株式会社）", "no_market", "stock", 15_000_000),
         _loan("lt_loans", "S01 国内子会社への貸付金", 270_000_000 if y == "cur" else 330_000_000, "equal", 0.010, 6, "2031-06-30", ic="S01",
               start="2022-06-30", anchor="2031-06-30", memo="毎年6月末・12月末に元金均等で返済（親子間の金銭消費貸借契約）"),
-        _loan("lt_loans", "従業員貸付金", 20_000_000 if y == "cur" else 24_000_000, "equal", 0.005, 12, "2032-03-31",
-              lender="従業員（住宅資金貸付制度）", start="2022-04-01", anchor="2032-03-31"),
+        _loan("lt_loans", "従業員貸付金", 20_000_000 if y == "cur" else 23_920_000, "annuity", 0.005, 1, "2032-03-31",
+              lender="従業員（住宅資金貸付制度）", start="2022-04-01", anchor="2032-03-31", memo="毎月末に元利均等で返済"),
         _loan("deposits", "本社事務所の敷金", 85_000_000, "bullet", 0.0, 12, "2036-03-31", dr=0.009,
               dr_basis="国債の利回り等の適切な指標", lender="丸の内ビルディング株式会社", start="2016-04-01"),
         new_item("payables", name="支払手形及び買掛金", book=round(640_000_000 / s)),
@@ -69,15 +69,24 @@ def p01(y: str) -> dict:
               fv=496_500_000 if y == "cur" else 497_800_000, level_reason="日本証券業協会が公表する参考値（観察可能）",
               start="2023-09-29", anchor="2030-09-30", collateral="無担保", lender="（公募・振替社債）"),
         _loan("lt_debt", "長期借入金（A銀行・固定金利）", 1_200_000_000 if y == "cur" else 1_440_000_000, "equal", 0.009, 6, "2031-12-31",
-              lender="A銀行", branch="本店営業部", start="2021-12-30", anchor="2031-12-31", memo="毎年6月末・12月末に元金均等で返済"),
+              lender="A銀行", branch="本店営業部", start="2021-12-30", anchor="2031-12-31", memo="毎年6月末・12月末に元金均等で返済",
+              yint_actual=11_882_959 if y == "cur" else None),
         new_item("lt_debt", name="長期借入金（B銀行・変動金利）", book=sum(r["principal"] for r in var_cf), fv_method="book", cf=var_cf,
-                 memo="変動金利（TIBOR＋0.3%）。返済予定表は銀行の返済予定表から転記", lender="B銀行", branch="丸の内支店", start="2025-09-30"),
+                 memo="変動金利（TIBOR＋0.3%）。返済予定表は銀行の返済予定表から転記。利息は元帳の実際の額", lender="B銀行", branch="丸の内支店", start="2025-09-30",
+                 yint_actual=9_180_000 if y == "cur" else 4_590_000, yint_override=True, acc_actual=1_500_000 if y == "cur" else 1_875_000, acc_override=True),
         _loan("lease", "リース債務", 60_000_000 if y == "cur" else 80_000_000, "equal", 0.0, 12, "2030-03-31",
               lender="Dリース株式会社", start="2025-04-01", anchor="2030-03-31"),
         new_item("derivatives", name="為替予約（米ドル買）", book=-3_200_000 if y == "cur" else 1_100_000, fv_method="manual",
                  level_reason="取引先金融機関から提示された価格（観察可能なインプット）"),
         new_item("derivatives", name="金利スワップ（変動受・固定払）", book=1_800_000 if y == "cur" else -900_000, fv_method="manual"),
+        _loan("lt_debt", "長期借入金（E銀行・米ドル建て）", 2_000_000 if y == "cur" else 2_500_000, "equal", 0.048, 6, "2031-01-31", currency="USD",
+              lender="E銀行", branch="ニューヨーク支店", start="2025-07-31", anchor="2031-01-31", memo="米ドル建て。毎年1月末・7月末に元金均等で返済。利息は利払日のレートで円に換算"),
     ]
+    cy["fx_rates"] = ([{"currency": "USD", "date": "2027-03-31", "rate": 150.25, "basis": "期末日の為替相場（TTM）"},
+                       {"currency": "USD", "date": "2026-07-31", "rate": 147.80, "basis": "利払日の為替相場（TTM）"},
+                       {"currency": "USD", "date": "2027-01-31", "rate": 153.40, "basis": "利払日の為替相場（TTM）"}] if y == "cur" else
+                      [{"currency": "USD", "date": "2026-03-31", "rate": 145.10, "basis": "期末日の為替相場（TTM）"},
+                       {"currency": "USD", "date": "2026-01-31", "rate": 151.90, "basis": "利払日の為替相場（TTM）"}])
     cy["dr"] = {"lt_loans": {"rate": 0.010, "basis": "同様の新規貸付を行った場合に想定される利率"},
                 "lt_debt": {"rate": 0.0105, "basis": "同様の新規借入を行った場合に想定される利率"},
                 "lease": {"rate": 0.013, "basis": "同様の新規リース取引を行った場合に想定される利率"}}
@@ -101,6 +110,9 @@ def s01(y: str) -> dict:
               lender="C信用金庫", branch="横浜支店", start="2024-03-29", anchor="2029-03-31"),
         _loan("lease", "リース債務", 12_000_000 if y == "cur" else 16_000_000, "equal", 0.0, 12, "2030-03-31",
               lender="Dリース株式会社", start="2025-04-01", anchor="2030-03-31"),
+        _loan("st_loans", "短期借入金（C信用金庫・手形借入）", 100_000_000, "bullet", 0.012, 3, "2027-05-31" if y == "cur" else "2026-05-29", fv_method=None,
+              prepay=True, lender="C信用金庫", branch="横浜支店", start="2026-05-29" if y == "cur" else "2025-05-30", anchor="2027-05-31" if y == "cur" else "2026-05-29",
+              memo="手形借入（3か月ごとに利息を前取り、期日一括返済）"),
     ]
     cy["dr"] = {"lt_debt": {"rate": 0.0115, "basis": "同様の新規借入を行った場合に想定される利率"},
                 "lease": {"rate": 0.014, "basis": "同様の新規リース取引を行った場合に想定される利率"}}
@@ -114,7 +126,8 @@ def s01(y: str) -> dict:
 def s02(y: str) -> dict:
     fy = FY[y]
     cy = new_cy(fy, "USD")
-    cy["fx"] = {"rate": 150.25 if y == "cur" else 145.10, "basis": "期末日の為替相場（TTM・三菱UFJ銀行公表）"}
+    cy["fx"] = {"rate": 150.25 if y == "cur" else 145.10, "basis": "期末日の為替相場（TTM・三菱UFJ銀行公表）",
+                "avg": 148.60 if y == "cur" else 143.20, "avg_basis": "期中平均相場（各月末TTMの平均）"}
     cy["items"] = [
         new_item("cash", name="Cash and deposits", book=3_200_000 if y == "cur" else 2_900_000),
         new_item("notes_ar", name="Accounts receivable", book=2_750_000 if y == "cur" else 2_480_000),
@@ -122,7 +135,8 @@ def s02(y: str) -> dict:
                  cost=1_020_000, fv_method="quoted", maturity="2030-05-15", level=1, level_reason="米国債は活発な市場の相場価格のためレベル1"),
         new_item("payables", name="Accounts payable", book=1_900_000 if y == "cur" else 1_750_000),
         _loan("lt_debt", "Term loan（US Bank）", 5_000_000 if y == "cur" else 6_250_000, "equal", 0.052, 6, "2031-01-31",
-              lender="US Bank", branch="Los Angeles Branch", start="2026-01-30", anchor="2031-01-31", memo="毎年1月末・7月末に元金均等で返済"),
+              lender="US Bank", branch="Los Angeles Branch", start="2026-01-30", anchor="2031-01-31", memo="毎年1月末・7月末に元金均等で返済。利息は元帳の実際の額を優先",
+              yint_actual=298_250 if y == "cur" else None, yint_override=y == "cur"),
         new_item("derivatives", name="Interest rate swap", book=25_000 if y == "cur" else 12_000, fv_method="manual"),
     ]
     cy["dr"] = {"lt_debt": {"rate": 0.050, "basis": "同様の新規借入を行った場合に想定される利率（米ドル）"}}
@@ -139,12 +153,15 @@ def _ids(code: str, cy: dict) -> dict:
 
 
 def _tb(cy: dict) -> None:
+    """デモの試算表：明細の計上額の合計（国内会社の外貨建ては期末レートで円に換算）"""
+    close = {e["currency"]: e["rate"] for e in cy.get("fx_rates") or [] if e["date"] == cy["fy_end"]}
+    yen = lambda it, v: (v or 0) * close.get((it.get("currency") or "").upper(), 1)  # noqa: E731
     tb: dict = {}
     for it in cy["items"]:
-        tb[it["account"]] = tb.get(it["account"], 0) + (it["book"] or 0)
+        tb[it["account"]] = tb.get(it["account"], 0) + yen(it, it["book"])
     afs = [it for it in cy["items"] if it["account"] == "securities" and it.get("holding") == "afs"]
     if afs:
-        tb["afs_reserve"] = sum(it["book"] - (it["cost"] or 0) for it in afs)
+        tb["afs_reserve"] = sum(yen(it, it["book"]) - yen(it, it["cost"]) for it in afs)
     cy["tb"] = tb
 
 

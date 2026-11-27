@@ -106,6 +106,36 @@ def main(settings: dict | None = None, edge: bool = False) -> int:
             errors.append(f"割引計算 {r['name']} 第{r['k']}回 割引額：Excel {xr[cx['割引額']]} ≠ アプリ {T[r['pv'].replace(':pv', ':disc')]['value']}")
         if abs(xr[cx["現在価値"]] - T[r["pv"]]["value"]) > 0.01:
             errors.append(f"割引計算 {r['name']} 第{r['k']}回 現在価値：Excel {xr[cx['現在価値']]} ≠ アプリ {T[r['pv']]['value']}")
+    # 4) 借入金・貸付金：返済予定の集計と注記の照合、付属明細表と貸借対照表の照合、明細の円換算・割引額
+    for row in wb["返済・回収予定の集計"].iter_rows(values_only=True):
+        if row[0] == "照合":
+            checked += 1
+            if any(v not in (None, "一致") for v in row[1:]):
+                errors.append(f"返済・回収予定の集計：注記の金額と一致しない区分があります {row}")
+    for row in wb["付属明細表"].iter_rows(values_only=True):
+        if row[0] in ("当期首（前期末）", "当期末"):
+            checked += 1
+            if row[3] != "一致":
+                errors.append(f"付属明細表：借入金等明細表の合計が貸借対照表と一致しません {row}")
+    lw = wb["借入金・貸付金の明細"]
+    head = [c.value for c in lw[1]]
+    for row in lw.iter_rows(min_row=2, values_only=True):
+        r = dict(zip(head, row))
+        checked += 1
+        if abs((r["計上額（円）"] or 0) - T[r["ノードID（計上額）"]]["value"]) > 0.01:   # ノードIDは円換算後の計上額
+            errors.append(f"借入金・貸付金の明細 {r['会社']} {r['明細']}：計上額（円）{r['計上額（円）']} ≠ アプリ {T[r['ノードID（計上額）']]['value']}")
+    sw = wb["返済予定（明細別）"]
+    head = [c.value for c in sw[1]]
+    for row in sw.iter_rows(min_row=2, values_only=True):
+        r = dict(zip(head, row))
+        pv_id = r["ノードID（元本）"].replace(":p", ":pv")
+        if r["現在価値"] is not None and pv_id in T:
+            checked += 2
+            if abs(r["現在価値"] - T[pv_id]["value"]) > 0.01 or abs(r["割引額"] - T[pv_id.replace(":pv", ":disc")]["value"]) > 0.01:
+                errors.append(f"返済予定（明細別）{r['明細']} 第{r['回']}回：現在価値・割引額が一致しません")
+    n_chk = sum(1 for row in wb["返済・回収予定の集計"].iter_rows(values_only=True) if row[0] == "照合")
+    if n_chk < 4:
+        errors.append(f"返済・回収予定の集計の照合の行が少なすぎます（{n_chk}行）")
     label = (settings or "既定（千円・切捨て）") if not edge else "境界ケースを追加"
     print(f"[{label}] 照合したセル {checked}件：" + ("OK（Excel の数式で再計算した値はアプリの計算と一致しました）" if not errors else f"不一致 {len(errors)}件"))
     for e in errors[:40]:

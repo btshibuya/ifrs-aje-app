@@ -644,3 +644,80 @@ def test_package_terms_validation():
     text = " ".join(p["errors"])
     assert "契約利率が空欄" in text and "返済方法が空欄のため" in text and "1〜12 の整数" in text
     assert p["items"][2]["terms"]["freq"] == 6
+
+
+# ---- 13. 実際の利息・元利均等・利息の前払い・外貨建ての利息の換算 ----------------------------------------------
+def test_annuity_schedule():
+    """元利均等：毎回の元利金 A ＝ 残高 × r ÷（1 −（1 ＋ r）^−n）、元本 ＝ A − 利息、元本の合計 ＝ 残高"""
+    it = new_item("lt_loans", name="元利均等", book=1_200_000, fv_method="dcf", dr=0.0, maturity="2028-03-31", anchor="2028-03-31",
+                  terms={"method": "annuity", "rate": 0.06, "freq": 6})
+    c = compute_all(_state([it]))
+    T = c["trace"]
+    I = f"A:cur:it:{it['id']}"
+    r, n = 0.03, 2
+    A = 1_200_000 * r / (1 - (1 + r) ** -n)
+    assert T[f"{I}:annuity"]["value"] == pytest.approx(A)
+    assert T[f"{I}:cf:0:i"]["value"] == pytest.approx(36_000) and T[f"{I}:cf:0:p"]["value"] == pytest.approx(A - 36_000)
+    assert T[f"{I}:cf:0:p"]["value"] + T[f"{I}:cf:1:p"]["value"] == pytest.approx(1_200_000)
+    assert T[f"{I}:cf:1:amt"]["value"] == pytest.approx(A)
+    # 当期の利息：過去の残高は（後の残高 ＋ A）÷（1 ＋ r）でさかのぼる
+    b1 = (1_200_000 + A) / 1.03
+    b2 = (b1 + A) / 1.03
+    want = (b2 * 183 + b1 * 182) * 0.06 / 365
+    assert T[f"{I}:yint"]["value"] == pytest.approx(want)
+
+
+def test_prepaid_interest():
+    """利息の前払い：各回には次の期間の利息を払い、期末には翌期分を前払（前受）利息とし、時価に足す"""
+    it = new_item("lt_debt", name="前取り", book=100_000_000, fv_method="dcf", dr=0.0, maturity="2027-08-31", anchor="2027-05-31",
+                  terms={"method": "bullet", "rate": 0.012, "freq": 3, "prepay": True})
+    c = compute_all(_state([it]))
+    T = c["trace"]
+    I = f"A:cur:it:{it['id']}"
+    assert T[f"{I}:accdays"]["value"] == 61
+    assert T[f"{I}:acc"]["value"] == pytest.approx(100_000_000 * 0.012 * 61 / 365)
+    assert T[f"{I}:cf:0:i"]["value"] == pytest.approx(T[f"{I}:cf:1:pi"]["value"]) and T[f"{I}:cf:1:i"]["value"] == 0
+    assert T[f"{I}:fv"]["value"] == pytest.approx(T[f"{I}:pvsum"]["value"] + T[f"{I}:acc"]["value"])
+    assert "前払利息" in T[f"{I}:acc"]["label"]
+
+
+def test_actual_interest_compare_and_override():
+    base = dict(book=1_000_000, fv_method="dcf", dr=0.0, maturity="2030-03-31", anchor="2030-03-31", terms={"method": "bullet", "rate": 0.02, "freq": 12})
+    a = new_item("lt_debt", name="差あり", yint_actual=21_000, **base)
+    b = new_item("lt_debt", name="優先", yint_actual=21_000, yint_override=True, acc_actual=5, acc_override=True, **base)
+    c = compute_all(_state([a, b]))
+    T = c["trace"]
+    ws = " ".join(w["text"] for w in c["results"]["A"]["cur"]["warnings"])
+    assert "「差あり」の当期の支払利息：自動計算 20,000.00 と実際（元帳）21,000.00 が一致しません" in ws and "「優先」の当期" not in ws
+    A, B = f"A:cur:it:{a['id']}", f"A:cur:it:{b['id']}"
+    assert T[f"{A}:yint"]["value"] == pytest.approx(20_000) and T[f"{A}:yint_cmp"]["value"] == pytest.approx(1_000)
+    assert T[f"{B}:yint"]["value"] == 21_000 and T[f"{B}:acc"]["value"] == 5
+    assert T[f"{B}:fv"]["value"] == pytest.approx(T[f"{B}:pvsum"]["value"] - 5)
+
+
+def test_foreign_currency_interest_rates(calc):
+    """国内会社の外貨建て：利息は利払日のレート、経過利息・残高は期末レート。在外子会社の利息は期中平均レート"""
+    s, c = calc
+    T = c["trace"]
+    p01 = s.get_cy("P01", "cur")
+    usd = next(it for it in p01["items"] if it.get("currency") == "USD")
+    I = f"P01:cur:it:{usd['id']}"
+    want = (2_500_000 * 122 * 147.80 + 2_250_000 * 184 * 153.40 + 2_000_000 * 59 * 150.25) * 0.048 / 365
+    assert T[f"{I}:yint"]["value"] == pytest.approx(want)
+    assert T[f"{I}:book_j"]["value"] == pytest.approx(2_000_000 * 150.25)
+    assert T[f"{I}:acc_c"]["value"] == pytest.approx(2_000_000 * 0.048 * 59 / 365 * 150.25)
+    assert T["P01:cur:tb:lt_debt"]["value"] == pytest.approx(T["P01:cur:acct:lt_debt:book"]["value"])
+    s02 = s.get_cy("S02", "cur")
+    loan = next(it for it in s02["items"] if it["account"] == "lt_debt")
+    J = f"S02:cur:it:{loan['id']}"
+    assert T[f"{J}:yint"]["value"] == 298_250 and T[f"{J}:yint_j"]["value"] == pytest.approx(298_250 * 148.60)
+
+
+def test_missing_payment_date_rate_warns():
+    st = _state([new_item("lt_debt", name="ドル", currency="USD", book=1000, fv_method="book", maturity="2030-01-31", anchor="2030-01-31",
+                          terms={"method": "bullet", "rate": 0.05, "freq": 6})])
+    st["cy"]["A"]["cur"]["fx_rates"] = [{"currency": "USD", "date": "2027-03-31", "rate": 150}]
+    c = compute_all(st)
+    ws = " ".join(w["text"] for w in c["results"]["A"]["cur"]["warnings"])
+    assert "利払日のレート（USD 2026-07-31、USD 2027-01-31）が未入力" in ws
+    assert c["results"]["A"]["cur"]["fx_needed"] == [{"currency": "USD", "date": d_} for d_ in ("2026-07-31", "2027-01-31", "2027-03-31")]

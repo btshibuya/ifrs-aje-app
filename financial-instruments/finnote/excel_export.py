@@ -14,6 +14,7 @@ from openpyxl import Workbook
 from openpyxl.styles import Alignment, Font, PatternFill
 from openpyxl.utils import get_column_letter
 
+from .excel_loans import write_loan_sheets
 from .masters import ACC, FV_METHODS, MEASURES, ROW_LABELS
 
 HEAD = PatternFill("solid", fgColor="EEF3FB")
@@ -229,6 +230,8 @@ def export_xlsx(state: dict, calc: dict) -> bytes:
             r += 1
 
     # ---- 確認事項 -----------------------------------------------------------------
+    write_loan_sheets(wb, state, calc, unit, rnd)
+
     ww = wb.create_sheet("確認事項")
     _head(ww, ["年度", "会社", "内容"], {"内容": 110})
     i = 2

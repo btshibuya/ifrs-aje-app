@@ -133,7 +133,9 @@ function basicTab() {
           h('div', null, '期末日'), textIn(d, 'fy_end', 'fy_end', { type: 'date' }),
           h('div', null, '通貨'), h('div', null, h('b', null, cur()), h('span', { class: 'small muted' }, '　（会社の通貨は設定で変更）')),
           foreign() ? [h('div', null, `期末レート（1${cur()}あたり円）`), h('div', { class: 'row' }, numIn(d.fx, 'rate', 'fx.rate', { fc: true }), src('fx.rate'), node(`${P()}:fx`) ? V(`${P()}:fx`) : null),
-            h('div', null, 'レートの根拠'), textIn(d.fx, 'basis', 'fx.basis', { placeholder: '例：期末日の為替相場（TTM）' })] : null),
+            h('div', null, 'レートの根拠'), textIn(d.fx, 'basis', 'fx.basis', { placeholder: '例：期末日の為替相場（TTM）' }),
+            h('div', null, `期中平均レート（利息の換算）`), h('div', { class: 'row' }, numIn(d.fx, 'avg', 'fx.avg', { fc: true }), src('fx.avg'), node(`${P()}:fxavg`) ? V(`${P()}:fxavg`) : null),
+            h('div', null, '期中平均レートの根拠'), textIn(d.fx, 'avg_basis', 'fx.avg_basis', { placeholder: '例：期中平均相場（各月末TTMの平均）' })] : null),
         foreign() ? h('div', { class: 'small sub', style: 'margin-top:8px' }, `この会社の金額はすべて ${cur()} で入力・収集します。注記には「${cur()}の金額 × 期末レート」で円に換算した額を集計します（計算の確認欄で換算の式を確かめられます）。`) : null),
       h('div', { class: 'card' }, h('h3', null, '収集パッケージ（子会社に配る Excel）'),
         h('ol', { class: 'small', style: 'line-height:1.9;margin:0 0 8px;padding-left:18px' },
@@ -153,6 +155,7 @@ function basicTab() {
           h('td', null, dl(`/api/docs/${x.id}/file`, '原本', { class: 'btn btn-sm' }), ' ',
             h('button', { class: 'btn btn-sm', onclick: async () => { const r = await api.get(`/api/docs/${x.id}/verify`); toast(r.ok ? 'ハッシュ値が取込み時と一致しました（書換えなし）' : 'ハッシュ値が一致しません！', 3500) } }, '書換えの確認')))))) :
         h('div', { class: 'small muted' }, 'まだありません')),
+    foreign() ? null : fxRatesCard(d),
     h('div', { class: 'card' }, h('h3', null, '定性情報（収集パッケージの回答）'),
       h('div', { class: 'form-grid', style: 'grid-template-columns: 300px 1fr;max-width:none' }, S.meta.qual.map(([k, q]) => {
         d.qual = d.qual || {}
@@ -300,7 +303,7 @@ function detail(it) {
   const p = (k) => `items.${it.id}.${k}`
   it.cf = it.cf || []
   const termsSel = h('select', { onchange: (e) => { it.terms = e.target.value ? { method: e.target.value, rate: it.terms?.rate ?? 0, freq: it.terms?.freq ?? (e.target.value === 'bullet' ? 12 : 6) } : null; mark(p('terms')); draw() } },
-    [['', 'なし'], ['equal', '元金均等'], ['bullet', '満期一括']].map(([v, l]) => h('option', { value: v, selected: (it.terms?.method || '') === v }, l)))
+    [['', 'なし'], ['equal', '元金均等'], ['bullet', '満期一括'], ['annuity', '元利均等']].map(([v, l]) => h('option', { value: v, selected: (it.terms?.method || '') === v }, l)))
   const body = h('div')
   function cfTable() {
     return h('div', null, h('h3', null, `返済予定表（期末日より後の各回・${cur()}）`),
@@ -332,7 +335,8 @@ function detail(it) {
         h('div', null, '最終期日'), textIn(it, 'maturity', p('maturity'), { type: 'date' }),
         h('div', null, '返済方法'), termsSel,
         it.terms ? [h('div', null, '契約利率'), h('div', { class: 'row' }, pctIn(it.terms, 'rate', p('terms.rate')), src(p('terms.rate'))),
-          h('div', null, '返済・利払の間隔（月）'), h('input', { type: 'number', min: 1, max: 12, value: it.terms.freq || 6, onchange: (e) => { const v = Math.trunc(Number(e.target.value)); it.terms.freq = v >= 1 && v <= 12 ? v : 6; e.target.value = it.terms.freq; mark(p('terms.freq')) } })] : null,
+          h('div', null, '返済・利払の間隔（月）'), h('input', { type: 'number', min: 1, max: 12, value: it.terms.freq || 6, onchange: (e) => { const v = Math.trunc(Number(e.target.value)); it.terms.freq = v >= 1 && v <= 12 ? v : 6; e.target.value = it.terms.freq; mark(p('terms.freq')) } }),
+          h('div', null, '利息の前払い（前取り）'), h('label', null, h('input', { type: 'checkbox', checked: !!it.terms.prepay, onchange: (e) => { it.terms.prepay = e.target.checked; mark(p('terms.prepay')) } }), ' 各約定日に次の期間の利息を支払う')] : null,
         h('div', null, 'グループ内の相手先'), selIn(it, 'ic', p('ic'), [['', '—（外部）'], ...S.state.companies.filter((c) => c.code !== CO.code).map((c) => [c.code, `${c.code} ${c.name}`])]),
         h('div', null, '備考'), textIn(it, 'memo', p('memo')),
         LOAN_ACCTS.includes(it.account) ? [
@@ -340,7 +344,13 @@ function detail(it) {
           h('div', null, '支店'), textIn(it, 'branch', p('branch'), { placeholder: '例：本店営業部' }),
           h('div', null, '実行日（借入・貸付・発行日）'), h('div', { class: 'row' }, textIn(it, 'start', p('start'), { type: 'date' }), src(p('start'))),
           h('div', null, '利払・返済の基準日'), h('div', { class: 'row' }, textIn(it, 'anchor', p('anchor'), { type: 'date' }), src(p('anchor')), h('span', { class: 'small muted' }, '約定の支払日のどれか1つ（空欄は期末日を起点）')),
-          h('div', null, '担保'), textIn(it, 'collateral', p('collateral'), { placeholder: '例：無担保・不動産' })] : null),
+          h('div', null, '担保'), textIn(it, 'collateral', p('collateral'), { placeholder: '例：無担保・不動産' }),
+          foreign() ? null : [h('div', null, '通貨（外貨建て）'), h('div', { class: 'row' }, textIn(it, 'currency', p('currency'), { placeholder: '円は空欄。例：USD', style: 'max-width:110px' }),
+            h('span', { class: 'small muted' }, '外貨建てなら、金額はその通貨で入力（期末レート・利払日のレートは基本情報の「為替レート」）'))],
+          h('div', null, `当期の${ACC()[it.account]?.side === 'asset' ? '受取' : '支払'}利息（実際・元帳・${cur()}）`), h('div', { class: 'row' }, numIn(it, 'yint_actual', p('yint_actual'), { placeholder: '元帳の額' }), src(p('yint_actual')),
+            h('label', { class: 'small' }, h('input', { type: 'checkbox', checked: !!it.yint_override, onchange: (e) => { it.yint_override = e.target.checked; mark(p('yint_override')) } }), ' 手入力を優先（自動計算を修正）')),
+          h('div', null, `期末の未収・未払（前受・前払）利息（実際・${cur()}）`), h('div', { class: 'row' }, numIn(it, 'acc_actual', p('acc_actual'), { placeholder: '元帳の額' }), src(p('acc_actual')),
+            h('label', { class: 'small' }, h('input', { type: 'checkbox', checked: !!it.acc_override, onchange: (e) => { it.acc_override = e.target.checked; mark(p('acc_override')) } }), ' 手入力を優先（自動計算を修正）'))] : null),
       rr?.level_steps ? h('div', null, h('h3', null, 'レベルの判定の記録'), h('ul', { class: 'steps' }, rr.level_steps.map(([c, yes]) => h('li', { class: yes ? 'yes' : 'no' }, h('span', { class: 'rule' }, yes ? '該当する' : '該当しない'), '　', c)),
         h('li', { class: 'yes' }, h('span', { class: 'rule' }, `自動判定：レベル${rr.level_guess}`), rr.level_override ? `　→ 入力によりレベル${rr.level}（理由：${it.level_reason || '空欄'}）` : ''))) : null,
       a?.short || it.holding === 'no_market' ? null : cfTable(),
@@ -410,4 +420,24 @@ function resultTab() {
           h('td', { class: 'small' }, Object.keys(x.node.buckets || {}).map((b) => h('span', { style: 'margin-right:6px' }, V(x.node.buckets[b], (S.meta.buckets[acc[it.account].bucket] || []).find((z) => z[0] === b)?.[1])))),
           h('td', null, x.ic ? h('span', { class: 'badge' }, x.ic) : ''))
       })))))
+}
+
+// ---- 国内会社の外貨建ての明細：為替レート（期末日・利払日） --------------------------------------------
+function fxRatesCard(d) {
+  d.fx_rates = d.fx_rates || []
+  const needed = res()?.fx_needed || []
+  const has = (c, x) => d.fx_rates.some((e) => (e.currency || '').toUpperCase() === c && e.date === x && e.rate !== null && e.rate !== undefined && e.rate !== '')
+  const missing = needed.filter((n) => !has(n.currency, n.date))
+  if (!d.fx_rates.length && !needed.length && !(d.items || []).some((it) => (it.currency || '').trim() && (it.currency || '').toUpperCase() !== 'JPY')) return null
+  const body = h('tbody', null, d.fx_rates.map((e, k) => h('tr', null,
+    h('td', null, textIn(e, 'currency', `fx_rates.${k}.currency`, { style: 'max-width:80px' })), h('td', null, textIn(e, 'date', `fx_rates.${k}.date`, { type: 'date' })),
+    h('td', { class: 'edit-num' }, h('div', { class: 'row', style: 'flex-wrap:nowrap;gap:2px' }, numIn(e, 'rate', `fx_rates.${(e.currency || '').toUpperCase()}.${e.date}`, { fc: true }), src(`fx_rates.${(e.currency || '').toUpperCase()}.${e.date}`))),
+    h('td', null, textIn(e, 'basis', `fx_rates.${k}.basis`)),
+    h('td', null, h('button', { class: 'btn btn-sm', onclick: () => { d.fx_rates.splice(k, 1); mark('fx_rates'); render() } }, '×')))))
+  return h('div', { class: 'card' }, h('h3', null, '為替レート（外貨建ての借入金・貸付金）'),
+    h('div', { class: 'small sub' }, '外貨建ての明細は、残高・未収未払利息を期末日のレート、当期の利息を利払日のレートで円に換算します（期末日までの経過分は期末レート）。'),
+    missing.length ? h('div', { class: 'alert alert-warn' }, `未入力のレート：${missing.map((n) => `${n.currency} ${n.date}`).join('、')}`,
+      h('button', { class: 'btn btn-sm', style: 'margin-left:8px', onclick: () => { missing.forEach((n) => d.fx_rates.push({ currency: n.currency, date: n.date, rate: null, basis: n.date === d.fy_end ? '期末日の為替相場（TTM）' : '利払日の為替相場（TTM）' })); mark('fx_rates'); render() } }, '行を追加')) : null,
+    h('table', { class: 'tbl edit-tbl', style: 'max-width:820px' }, h('thead', null, h('tr', null, ['通貨', '日付', 'レート（1通貨あたり円）', '根拠', ''].map((t) => h('th', null, t)))), body),
+    h('button', { class: 'btn btn-sm', style: 'margin-top:6px', onclick: () => { d.fx_rates.push({ currency: 'USD', date: d.fy_end, rate: null, basis: '' }); mark('fx_rates'); render() } }, '＋ 行を追加'))
 }

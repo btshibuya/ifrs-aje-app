@@ -99,9 +99,17 @@ def _states(tmp_path) -> dict[str, dict]:
                    new_item("lt_loans", name="B向け基準日", book=1200, fv_method="dcf", dr=0.02, maturity="2027-11-15", anchor="2026-11-30",
                             start="2025-12-10", ic="B", terms={"method": "equal", "rate": 0.03, "freq": 3}, lender="無視される", branch="支店"),
                    new_item("st_loans", name="短期", book=100, maturity="2026-07-31", anchor="2026-07-31", start="2025-10-15",
-                            terms={"method": "bullet", "rate": 0.01, "freq": 12}, lender="E銀行", branch="新宿支店")]
+                            terms={"method": "bullet", "rate": 0.01, "freq": 12}, lender="E銀行", branch="新宿支店"),
+                   new_item("lt_debt", name="ドル元利均等前払い", currency="usd", book=5000, fv_method="dcf", dr=0.03, maturity="2027-12-15", anchor="2026-12-15",
+                            start="2025-06-10", terms={"method": "annuity", "rate": 0.05, "freq": 3, "prepay": True}, yint_actual=70000, acc_actual=1, acc_override=True),
+                   new_item("lt_loans", name="ドル貸付", currency="USD", book=800, fv_method="dcf", dr=0.02, maturity="2028-02-29", anchor="2025-08-31",
+                            terms={"method": "annuity", "rate": 0.0, "freq": 6}, yint_actual=5, yint_override=True),
+                   new_item("lt_debt", name="優先だけ", book=10, fv_method="book", yint_override=True, acc_actual=3)]
+    cy["fx_rates"] = [{"currency": "USD", "date": "2026-01-30", "rate": 150}, {"currency": "USD", "date": "2025-09-15", "rate": 140.5},
+                      {"currency": "USD", "date": "2025-12-15", "rate": "abc"}]
     cy["tb"] = {"lt_loans": 1000, "afs_reserve": 7}
     cyb = new_cy("2026-01-30", "EUR")
+    cyb["fx"]["rate"] = 160.0   # 期中平均レートは未入力（期末レートで換算）
     cyb["items"] = [new_item("lt_debt", name="A借入", book=0.3, fv_method="book", maturity="2030-01-30", ic="A"),
                     new_item("lt_debt", name="A基準日", book=8.0, fv_method="dcf", dr=0.02, maturity="2027-11-15", anchor="2026-11-30",
                              start="2025-12-10", ic="A", terms={"method": "equal", "rate": 0.031, "freq": 3}),
@@ -157,7 +165,7 @@ def _package_cases():
     m = wb["明細"]
     rows = [
         ["", "長期貸付金", "％書式", None, None, 100, None, None, None, "割引計算", None, None, None, 0.015, "根拠", dt.datetime(2030, 3, 31), "満期一括", 0.02, 12, "P01", None,
-         "F銀行", "大阪支店", dt.datetime(2024, 4, 1), "2027/9/30", "不動産"],
+         "F銀行", "大阪支店", dt.datetime(2024, 4, 1), "2027/9/30", "不動産", "usd", "○", 1234.5, "○", "１００", None],
         ["", "長期貸付金", "文字の％", None, None, "1,000", None, None, None, None, "2", "理由", "○", "1.5％", None, "2031/9/30", "元金均等", "1.2", "6", None, "備考"],
         ["", "長期貸付金", "全角の数字", None, None, "１，０００．５", None, None, None, None, None, None, None, "△１", None, "２０３１／９／３０", "満期一括", "０．５", "１２", None, None],
         ["", "架空の科目", "誤り", None, None, 1],
@@ -179,7 +187,12 @@ def _package_cases():
     cf.append([None, "文字の％", None, 500, 6])
     cf.append(["存在しない", None, "2028-03-31", 1, 1])
     b = wb["基本情報"]
-    b["B6"], b["B7"], b["B8"] = "usd", 150.5, "TTM"
+    b["B6"], b["B7"], b["B8"], b["B9"], b["B10"] = "usd", 150.5, "TTM", "148.2", "期中平均"
+    fr = wb["為替レート"]
+    fr.append(["usd", dt.datetime(2026, 9, 30), 149.75, "TTM"])
+    fr.append(["EUR", "2027/3/31", "１６１．２", None])
+    fr.append(["USD", None, 150, None])
+    fr.append(["USD", "2027-01-31", None, None])
     r = wb["割引率"]
     r["C2"] = 0.011
     r["C2"].number_format = "0.00%"

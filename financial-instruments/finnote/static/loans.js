@@ -16,13 +16,13 @@ export function itemFlows(co, y, id) {
   const it = r?.items?.[id]
   if (!it) return null
   const I = `${r.P}:it:${id}`
-  const fx = r.foreign ? (node(`${r.P}:fx`)?.value || 0) : 1
+  const fx = it.fx ? (node(it.fx)?.value || 0) : 1   // 明細の通貨の期末レート（在外子会社・国内会社の外貨建て）
   const acc = ACC()[it.account]
   let rows = (it.sched || []).map((s) => ({ k: s.k, date: s.date, p: `${I}:cf:${s.k}:p`, i: `${I}:cf:${s.k}:i`, gen: s.gen }))
   let noDate = false
   if (!rows.length && it.maturity && r.fy_end) rows = [{ k: 0, date: it.maturity, p: it.base, i: null, single: true }]
   else if (!rows.length && acc?.short && r.fy_end) { rows = [{ k: 0, date: null, p: it.base, i: null, single: true }]; noDate = true }
-  return { r, it, I, fx, acc, rows, noDate, cur: r.currency, fyEnd: r.fy_end }
+  return { r, it, I, fx, acc, rows, noDate, cur: it.currency || r.currency, fyEnd: r.fy_end }
 }
 
 // 明細を集計の対象（借入金・貸付金の科目）に絞った記録
@@ -243,18 +243,20 @@ export function scheduleBlock(co, y, id) {
   const yi = []
   for (let q = 0; q < 40; q++) if (node(`${I}:yi:${q}:int`)) yi.push(q)
   const dr = node(`${I}:dr`) ? `${I}:dr` : node(`${f.r.P}:dr:${it.account}`) ? `${f.r.P}:dr:${it.account}` : null
-  const accLabel = f.acc?.side === 'asset' ? '未収利息' : '未払利息'
+  const accLabel = it.acc_kind === 'prepaid' ? (f.acc?.side === 'asset' ? '前受利息' : '前払利息') : (f.acc?.side === 'asset' ? '未収利息' : '未払利息')
   return h('div', { class: 'card', id: 'sched-' + id },
     h('div', { class: 'row' }, h('h3', { style: 'margin:0' }, `${f.acc?.label}：${it.name}`), it.ic ? h('span', { class: 'badge' }, `グループ内：${it.ic}`) : null, h('span', { class: 'spacer' }),
       h('label', { class: 'small' }, h('input', { type: 'checkbox', checked: tableMode.monthly, onchange: (e) => { tableMode.monthly = e.target.checked; draw() } }), ' 月ごとに表示（支払のない月も）')),
     h('div', { class: 'kv small' },
       kv('借入先・貸付先', it.lender_label), kv('実行日', it.start || '—'), kv('最終期日', it.maturity || '—'), kv('利払・返済の基準日', it.anchor || '（期末日を起点）'),
-      kv('返済方法', it.sched?.length && !it.sched[0].gen ? '返済予定表の入力（各回の元本・利息）' : it.terms?.method === 'equal' ? `元金均等・${it.terms.freq || 6}か月ごと` : it.terms?.method === 'bullet' ? `期日一括・利払 ${it.terms.freq || 12}か月ごと` : '—'),
+      kv('返済方法', it.sched?.length && !it.sched[0].gen ? '返済予定表の入力（各回の元本・利息）' : (it.terms?.method === 'equal' ? `元金均等・${it.terms.freq || 6}か月ごと` : it.terms?.method === 'annuity' ? `元利均等・${it.terms.freq || 6}か月ごと` : it.terms?.method === 'bullet' ? `期日一括・利払 ${it.terms.freq || 12}か月ごと` : '—') + (it.terms?.prepay ? '・利息は前払い' : '')),
+      node(`${I}:annuity`) ? kv('毎回の元利金', V(`${I}:annuity`)) : null, fc ? kv('通貨', `${cur}（期末レート ${node(it.fx)?.value ?? '—'}円）`) : null,
       kv('利率', node(`${I}:crate`) ? V(`${I}:crate`) : (it.rate !== null && it.rate !== undefined ? pct(it.rate, 3) : '—')),
       kv('割引率', dr ? V(dr) : '—（割引計算なし）'), kv('期末残高', V(it.node.book)), kv('時価', it.node.fv ? V(it.node.fv) : '—'),
       kv(accLabel, acc ? V(acc) : '—'), kv(f.acc?.side === 'asset' ? '当期の受取利息' : '当期の支払利息', yint ? V(yint) : '—'), it.collateral ? kv('担保', it.collateral) : null),
     fc ? h('div', { class: 'small muted' }, `表の金額は ${cur}。円換算は「${cur} × 期末レート」（期末残高・時価・利息の欄は円換算後のノード）`) : null,
     holder,
+    interestTable(it),
     h('div', { class: 'small muted' }, `割引係数 ＝ 1 ÷（1 ＋ 割引率）^（期末日からの日数 ÷ ${S.state?.group?.days_basis || 365}）、現在価値 ＝ 元利金 × 割引係数、割引額 ＝ 元利金 − 現在価値。時価 ＝ 現在価値の合計 − 経過利息（未収・未払利息）。数値を押すと計算の確認欄が開きます。`),
     yi.length ? h('details', { style: 'margin-top:6px' }, h('summary', { class: 'small' }, `当期の利息の計算（期中を約定日で区切った${yi.length}期間の日割り）`),
       h('table', { class: 'tbl', style: 'max-width:720px' }, h('thead', null, h('tr', null, ['期間', '残高', '日数', '利息'].map((t) => h('th', null, t)))),
@@ -276,7 +278,7 @@ export function companyLoans(code, y) {
     const sumN = (rs, f) => rs.reduce((s, r) => s + (r[f] ? node(r[f])?.value || 0 : 0), 0)
     blocks.push(h('h3', null, `${sd.label}（${recs.length}件）`),
       h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' },
-        h('thead', null, h('tr', null, ['借入先・貸付先', '科目', '明細', '利率', '実行日', '最終期日', '期末残高（円）', sd.side === 'asset' ? '未収利息（円）' : '未払利息（円）', sd.side === 'asset' ? '当期の受取利息（円）' : '当期の支払利息（円）', '時価（円）', ''].map((t) => h('th', null, t)))),
+        h('thead', null, h('tr', null, ['借入先・貸付先', '科目', '明細', '利率', '実行日', '最終期日', '期末残高（円）', sd.side === 'asset' ? '未収（前受）利息（円）' : '未払（前払）利息（円）', sd.side === 'asset' ? '当期の受取利息（円）' : '当期の支払利息（円）', '時価（円）', ''].map((t) => h('th', null, t)))),
         h('tbody', null, [...byL.entries()].flatMap(([k, rs]) => [
           ...rs.map((r, n) => {
             const it = res.items[r.item]
@@ -285,7 +287,8 @@ export function companyLoans(code, y) {
               h('td', { class: 'small' }, ACC()[r.acct].label), h('td', null, it.name),
               h('td', { class: 'num' }, it.rate !== null && it.rate !== undefined ? pct(it.rate, 3) : '—'), h('td', { class: 'nowrap small' }, it.start || '—'), h('td', { class: 'nowrap small' }, it.maturity || '—'),
               VC(r.book, yenR(node(r.book)?.value || 0)), r.acc ? VC(r.acc, yenR(node(r.acc).value)) : h('td', { class: 'num muted' }, '—'),
-              r.yint ? VC(r.yint, yenR(node(r.yint).value)) : h('td', { class: 'num muted' }, '—'), r.fv ? VC(r.fv, yenR(node(r.fv).value)) : h('td', { class: 'num muted' }, '—'),
+              r.yint ? VC(r.yint, h('span', null, yenR(node(r.yint).value), it.interest?.yint?.use_act ? h('span', { class: 'badge warn', style: 'margin-left:4px' }, '実際') : null)) : h('td', { class: 'num muted' }, '—'),
+              r.fv ? VC(r.fv, yenR(node(r.fv).value)) : h('td', { class: 'num muted' }, '—'),
               h('td', null, h('button', { class: 'btn btn-sm', onclick: () => modal(`返済予定・割引計算表：${it.name}`, scheduleBlock(code, y, r.item)) }, '返済予定・割引計算表')))
           }),
           rs.length > 1 ? h('tr', { class: 'total' }, h('td', { colspan: 6 }, `${rs[0].lender_label} 計`), h('td', { class: 'num' }, yenR(sumN(rs, 'book'))), h('td', { class: 'num' }, yenR(sumN(rs, 'acc'))), h('td', { class: 'num' }, yenR(sumN(rs, 'yint'))), h('td', { class: 'num' }, yenR(sumN(rs, 'fv'))), h('td')) : null,
@@ -376,4 +379,22 @@ function bsCheck(rowsData, recs, val) {
   }
   return h('div', null, h('div', { class: 'small', style: 'margin-top:6px' }, '貸借対照表との照合（円）'),
     h('table', { class: 'tbl', style: 'max-width:640px' }, h('thead', null, h('tr', null, ['', '借入金等明細表の合計', '短期借入金・長期借入金・リース債務の計上額（消去後）', '照合'].map((t) => h('th', null, t)))), h('tbody', null, out)))
+}
+
+// 利息の照合：自動計算（会社の帳簿の通貨）・実際（元帳）・差・採用した額
+function interestTable(it) {
+  const ins = it.interest || {}
+  const keys = Object.keys(ins)
+  if (!keys.length) return null
+  const amt = (id) => (id && node(id) ? VC(id, num2(node(id).value)) : h('td', { class: 'num muted' }, '—'))
+  return h('div', { style: 'margin-top:8px' }, h('div', { class: 'small', style: 'font-weight:700' }, '利息の照合（会社の帳簿の通貨）'),
+    h('table', { class: 'tbl', style: 'max-width:860px' }, h('thead', null, h('tr', null, ['項目', '自動計算', '実際（元帳）', '差（実際 − 自動）', '採用'].map((t) => h('th', null, t)))),
+      h('tbody', null, keys.map((k) => {
+        const x = ins[k]
+        const diff = x.cmp ? node(x.cmp)?.value || 0 : null
+        return h('tr', null, h('td', null, x.label), amt(x.calc), amt(x.act),
+          x.cmp ? VC(x.cmp, h('span', { class: Math.abs(diff) > 0.5 ? 'red' : 'green' }, num2(diff))) : h('td', { class: 'num muted' }, '—'),
+          VC(x.final, h('span', null, num2(node(x.final)?.value), ' ', h('span', { class: 'badge' + (x.use_act ? ' warn' : ' ok') }, x.use_act ? '実際' : '自動'))))
+      }))),
+    h('div', { class: 'small muted' }, '実際の額は明細の「詳細」で入力します。「手入力を優先」をオンにすると、実際の額を連結消去・時価（経過利息）・付属明細に使います。'))
 }
