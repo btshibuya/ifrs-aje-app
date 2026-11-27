@@ -214,10 +214,11 @@ def test_rate_reconciliation_adds_up(calc):
 def test_rate_change_s02(calc):
     _, c = calc
     r = c["results"]["S02"]["cur"]
-    assert r["rates"]["old"]["total"] == pytest.approx(0.3358)
-    # 当期から外形標準課税（標準税率70%・東京都30%）。見込所得1,200万円は防衛特別法人税の基礎控除以下
-    assert r["rates"]["far"]["total"] == pytest.approx(0.3001)
-    assert r["raw_rates"]["far"]["defense"] == 0
+    # 前期の翌々期以降の税率（中小法人・防衛特別法人税は算式どおり4%）
+    assert r["rates"]["old"]["total"] == pytest.approx(0.3443)
+    # 当期から外形標準課税（標準税率70%・東京都30%）。防衛特別法人税は算式どおり4%（既定）
+    assert r["raw_rates"]["far"]["defense"] == 0.04
+    assert r["rates"]["far"]["total"] == pytest.approx(0.3090)
     assert r["totals"]["rcl_total"] == pytest.approx(0, abs=1e-6)  # 税法の改正はない（会社の状況の変化だけ）
     assert r["totals"]["rc_total"] < 0
 
@@ -273,11 +274,17 @@ def test_auto_rates_defense_and_enactment():
     # 2026年3月以前開始の年度には入らない
     r, _ = taxlaw.auto_rates(pf, "2025-04-01", "2027-03-31", 1_000_000_000)
     assert r["defense"] == 0
-    # 基準法人税額が基礎控除以下なら0（見込所得 2,000万円 × 23.2% ＝ 464万円 ≦ 500万円）
+    # 既定（法定実効税率の算式どおり）：基礎控除は考慮せず4%
     r, why = taxlaw.auto_rates(pf, "2026-04-01", "2027-03-31", 20_000_000)
+    assert r["defense"] == 0.04 and "考慮しない" in why["defense"]
+    # 限界税率：基準法人税額が基礎控除以下なら0（見込所得 2,000万円 × 23.2% ＝ 464万円 ≦ 500万円）
+    r, why = taxlaw.auto_rates(pf, "2026-04-01", "2027-03-31", 20_000_000, defense_method="marginal")
     assert r["defense"] == 0 and "≦ 基礎控除" in why["defense"]
+    # 平均税率：4% ×（基準法人税額 − 500万円）÷ 基準法人税額
+    r, why = taxlaw.auto_rates(pf, "2026-04-01", "2027-03-31", 50_000_000, defense_method="average")
+    assert r["defense"] == pytest.approx(0.04 * (11_600_000 - 5_000_000) / 11_600_000) and "平均税率" in why["defense"]
     # グループ通算：通算グループ全体の基準法人税額が基礎控除を超えれば、所得の小さい会社にも税率があたる
-    r, why = taxlaw.auto_rates(pf, "2026-04-01", "2027-03-31", 20_000_000, 200_000_000)
+    r, why = taxlaw.auto_rates(pf, "2026-04-01", "2027-03-31", 20_000_000, 200_000_000, defense_method="marginal")
     assert r["defense"] == 0.04 and "通算グループ" in why["defense"]
 
 
@@ -506,7 +513,7 @@ def test_group_nol_limit_after_loss_offset():
 
 def test_defense_base_uses_small_corp_rate():
     pf = {"mode": "auto", "gaikei": False, "small_corp": True, "reduced_ent": True, "jurisdictions": [{"code": "STD", "ratio": 1}]}
-    r, why = taxlaw.auto_rates(pf, "2026-04-01", "2027-03-31", 22_000_000)
+    r, why = taxlaw.auto_rates(pf, "2026-04-01", "2027-03-31", 22_000_000, defense_method="marginal")
     # 800万円 × 15% ＋ 1,400万円 × 23.2% ＝ 4,448,000円 ≦ 500万円
     assert r["defense"] == 0 and "4,448,000" in why["defense"]
 
@@ -608,7 +615,8 @@ def test_gaikei_judgement_rules():
     assert _gk(pf, "2024-04-01", cut="2025-03-31", prev=True)[0] is False   # 適用前
     # 100%子法人等：親の払込資本50億円超、子の資本金1億円以下・払込資本2億円超（2026年4月以後開始）
     sub = {**base, "capital": 50_000_000, "capital_surplus": 200_000_000, "wholly_owned": True, "parent_paid_in": 6_000_000_000}
-    ok, why = _gk(sub, "2026-04-01")
+    ok, why, kind = _gk(sub, "2026-04-01")
+    assert kind == "sub"
     assert ok and "100%子法人等" in why
     assert _gk(sub, "2025-04-01", cut="2026-03-31")[0] is False            # 2025年度開始はまだ対象外
     assert _gk({**sub, "parent_paid_in": 4_000_000_000}, "2026-04-01")[0] is False

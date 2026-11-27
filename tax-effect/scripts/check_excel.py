@@ -71,6 +71,15 @@ def main(settings: dict | None = None) -> int:
         sign = -1 if (row[1] in ("評価性引当額", "期限別評価性引当額") and not nid.startswith("J:")) or (nid.startswith("J:") and row[1] == "繰延税金負債") else 1
         if abs(row[11] - sign * T[nid]["value"]) > 0.01:
             errors.append(f"明細 {nid}：Excel {row[11]} ≠ アプリ {T[nid]['value']}")
+    # 5) 増減分析：数式の「一時差異等の増減」・合計・照合がアプリと一致
+    if "注記_増減分析" in wb.sheetnames:
+        for row in wb["注記_増減分析"].iter_rows(min_row=3, values_only=True):
+            if row[8] and row[8] in T and (row[4] is None or abs(row[4] - T[row[8]]["value"]) > 0.01):
+                errors.append(f"増減分析 {row[0]}：Excel {row[4]} ≠ アプリ {T[row[8]]['value']}")
+            if row[6] == "不一致" or row[3] == "不一致":
+                errors.append(f"増減分析 {row[0]}：照合が不一致")
+    else:
+        errors.append("増減分析のシートがありません")
     print("\n".join(errors) if errors else "OK：Excel の数式で再計算した値はアプリの計算と一致しました")
     return 1 if errors else 0
 

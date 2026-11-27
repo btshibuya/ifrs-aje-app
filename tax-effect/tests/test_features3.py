@@ -149,3 +149,65 @@ def test_consol_items_api(client):
     assert r.status_code == 200 and r.json()["unrealized"][1]["id"] == "u2"
     T = client.get("/api/calc").json()["trace"]
     assert "J:cur:Uu2" in T
+
+
+# ---- 第5回：負担軽減措置・通算グループの中小法人・未実現損失・防衛特別法人税の基礎控除 ----------------
+from taxnote import taxlaw  # noqa: E402
+
+SUB = {"mode": "auto", "gaikei_mode": "auto", "capital": 50_000_000, "capital_surplus": 250_000_000, "wholly_owned": True,
+       "parent_paid_in": 8_000_000_000, "small_corp": False, "reduced_ent": True, "jurisdictions": [{"code": "STD", "ratio": 1}]}
+
+
+def _rates(pf, fy, period="current", prev=False):
+    g = taxlaw.judge_gaikei({**taxlaw.default_profile(), **pf}, period, fy, "2028-03-31", None, prev)
+    return taxlaw.auto_rates(pf, fy, "2028-03-31", 50_000_000, gaikei=g)
+
+
+def test_gaikei_relief_blends_rates_when_selected():
+    plain, _ = _rates(SUB, "2026-04-01")
+    old, _ = taxlaw.auto_rates({**SUB, "gaikei": False}, "2026-04-01", "2028-03-31", 50_000_000, gaikei=(False, "", "none"))
+    r, why = _rates({**SUB, "gaikei_relief": True}, "2026-04-01")
+    e = lambda x: x["enterprise"] + x["special"] * x["enterprise_std"]  # noqa: E731
+    assert e(r) == pytest.approx(e(plain) / 3 + e(old) * 2 / 3)          # 2026年度開始：3分の2を軽減
+    assert "負担軽減措置" in why["enterprise"]
+    r2, _ = _rates({**SUB, "gaikei_relief": True}, "2027-04-01")
+    old2, _ = taxlaw.auto_rates({**SUB, "gaikei": False}, "2027-04-01", "2028-03-31", 50_000_000, gaikei=(False, "", "none"))
+    plain2, _ = _rates(SUB, "2027-04-01")
+    assert e(r2) == pytest.approx(e(plain2) * 2 / 3 + e(old2) / 3)       # 2027年度開始：3分の1
+    r3, _ = taxlaw.auto_rates({**SUB, "gaikei_relief": True}, "2028-04-01", "2029-03-31", 50_000_000,
+                              gaikei=taxlaw.judge_gaikei({**taxlaw.default_profile(), **SUB}, "current", "2028-04-01", "2029-03-31", None, True))
+    assert e(r3) == pytest.approx(e(_rates(SUB, "2026-04-01")[0]))       # 期間後は軽減なし
+    # 資本金1億円超で対象の会社には使わない
+    r4, _ = _rates({**SUB, "capital": 200_000_000, "gaikei_relief": True}, "2026-04-01")
+    assert e(r4) == pytest.approx(e(plain))
+
+
+def test_tsg_group_small_corp_is_automatic(demo_state):
+    st = copy.deepcopy(demo_state)
+    # 通算法人 S01 だけを中小法人にしても、親会社 P00 が中小法人でないので軽減税率は使わない
+    cy = st["cy"]["S01"]["cur"]
+    cy["profile"] = {**cy["profile"], "small_corp": True}
+    c = compute_all(st)
+    assert "中小法人でない通算法人（P00）" in c["trace"]["S01:cur:rate:near:corp"]["formula"] + str(c["trace"]["S01:cur:rate:near:corp"].get("note"))
+    assert c["results"]["S01"]["cur"]["raw_rates"]["near"]["corp"] == 0.232
+
+
+def test_unrealized_loss_cap(demo_state):
+    st = copy.deepcopy(demo_state)
+    st["cy"]["S02"]["cur"]["taxable_income"] = -3_000_000
+    st["cy"]["S02"]["cur"].setdefault("src", {})["taxable_income"] = {"type": "manual"}
+    st["consol_items"]["unrealized"].append({"id": "u9", "seller": "S02", "label": "土地（売却損）", "amounts": {"cur": -10_000_000}})
+    c = compute_all(st)
+    T = c["trace"]
+    assert T["X:cur:Uu9:cap_loss"]["value"] == 7_000_000        # 課税所得 −300万円 ＋ 未実現損失 1,000万円
+    assert T["X:cur:Uu9:base"]["value"] == -7_000_000
+    assert T["J:cur:Uu9"]["value"] < 0                           # 繰延税金負債
+    assert any("未実現損失" in w["text"] for w in c["notes"]["cur"]["warnings"])
+
+
+def test_defense_method_setting(demo_state):
+    st = copy.deepcopy(demo_state)
+    st["group"]["defense_method"] = "marginal"
+    r = compute_all(st)["results"]["S02"]["cur"]["raw_rates"]["far"]
+    assert r["defense"] == 0                                     # S02 は見込所得が小さく基礎控除以下
+    assert compute_all(demo_state)["results"]["S02"]["cur"]["raw_rates"]["far"]["defense"] == 0.04   # 既定は算式どおり

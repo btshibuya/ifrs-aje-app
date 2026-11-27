@@ -207,6 +207,7 @@ def compute_cy(code: str, year: str, company: dict, cy: dict, prev_cy: dict | No
         lm, nm = taxlaw.local_master(group), taxlaw.national_master(group)
         gb = ctx.get("group_base", {})
         sl = ctx.get("small_limit", {})
+        akw = {"defense_method": group.get("defense_method") or "formula", "small_override": ctx.get("small_override")}
         # 外形標準課税の判定（期間ごと。前の期間の判定を「前期に対象だったか」に使う）
         prev_g = ((prev_res or {}).get("gaikei") or {}).get("current")
         if prev_g is None:
@@ -223,7 +224,7 @@ def compute_cy(code: str, year: str, company: dict, cy: dict, prev_cy: dict | No
         for name in ("current", "near", "far"):
             inc = tr.get(f"{p}:income:{name}")
             r_, why = taxlaw.auto_rates(profile, starts[name], cutoff, inc, gb.get(name), lm, nm,
-                                        tsg=tsg, small_limit=sl.get(name), gaikei=gk[name])
+                                        tsg=tsg, small_limit=sl.get(name), gaikei=gk[name], **akw)
             if why.get("_errors"):
                 warnings.append(why["_errors"])
             raw[name] = r_
@@ -235,13 +236,13 @@ def compute_cy(code: str, year: str, company: dict, cy: dict, prev_cy: dict | No
         prior_cut = taxlaw.shift_year(cutoff, -1)
         gk_old = judge_chain(prior_cut)
         r_, why = taxlaw.auto_rates(profile, starts["near"], prior_cut, tr.get(f"{p}:income:near"), gb.get("near"), lm, nm,
-                                    tsg=tsg, small_limit=sl.get("near"), gaikei=gk_old["near"])
+                                    tsg=tsg, small_limit=sl.get("near"), gaikei=gk_old["near"], **akw)
         raw["old_law_near"] = r_
         rs["old_law_near"] = trace_rates(tr, p, "old_law_near", r_, "", round_etr,
                                          {k: f"［前期末 {prior_cut} までに成立した税法・翌期］" + v for k, v in why.items()},
                                          f"{p}:income:near")
         r_, why = taxlaw.auto_rates(profile, starts["far"], prior_cut, tr.get(f"{p}:income:far"), gb.get("far"), lm, nm,
-                                    tsg=tsg, small_limit=sl.get("far"), gaikei=gk_old["far"])
+                                    tsg=tsg, small_limit=sl.get("far"), gaikei=gk_old["far"], **akw)
         raw["old_law"] = r_
         rs["old_law"] = trace_rates(tr, p, "old_law", r_, "", round_etr,
                                     {k: f"［前期末 {taxlaw.shift_year(cutoff, -1)} までに成立した税法］" + v for k, v in why.items()},

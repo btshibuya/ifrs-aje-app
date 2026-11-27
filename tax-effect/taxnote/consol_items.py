@@ -3,7 +3,7 @@
   1. 未実現利益の消去に係る税効果
        繰延税金資産 ＝ 未実現利益の残高（売却元の売却年度の課税所得を上限）× 売却元の当期の法定実効税率
        ※ 税効果適用指針：売却元の売却年度の税率を使い、その後の税率変更では見直さない。
-         未実現損失（負の金額）は繰延税金負債。上限の判定はしない（注記の文案で確認）
+         未実現損失（負の金額）は繰延税金負債。売却元の「当該未実現損失に係る損金を算入する前の課税所得」（課税所得 ＋ 未実現損失）が上限
   2. 子会社の留保利益に係る税効果（配当で回収する見込みの分）
        繰延税金負債 ＝ 配当の見込額 ×（1 − 益金不算入割合）× 親会社の翌期の法定実効税率 ＋ 配当の見込額 × 外国源泉税率
 
@@ -79,9 +79,24 @@ def build(items: dict, state: dict, results: dict, parent: dict | None, tr: Trac
                     tr.add(f"{base}:base", f"{label}の一時差異（売却元の課税所得が上限）", max(taxable, 0), "{0}" if taxable > 0 else "0（課税所得なし）",
                            [cap_id] if taxable > 0 else [], note=f"未実現利益 {amt:,.0f}円 が売却元の課税所得を超えるため上限（税効果適用指針）")
                     warns[y].append(f"未実現利益「{label}」：売却元 {seller} の課税所得 {taxable:,.0f}円 を上限にしました（残高 {amt:,.0f}円）")
+            elif amt < 0 and taxable is not None:
+                # 未実現損失：売却元の売却年度の「当該未実現損失に係る損金を算入する前の課税所得」（課税所得 ＋ 未実現損失）が上限
+                cap_id = f"{base}:cap"
+                tr.input(cap_id, f"売却元 {seller} の課税所得（売却年度・別表四）", taxable, _src(cys[seller][y], "taxable_income"))
+                pre_id = f"{base}:cap_loss"
+                tr.add(pre_id, f"売却元 {seller} の未実現損失の損金算入前の課税所得", taxable - amt, "{0} − {1}", [cap_id, f"{base}:amount"],
+                       note="課税所得 ＋ 未実現損失（税効果適用指針：未実現損失の消去に係る将来加算一時差異の上限）")
+                if -amt <= max(taxable - amt, 0):
+                    tr.add(f"{base}:base", f"{label}の一時差異（未実現損失）", amt, "{0}", [f"{base}:amount"],
+                           note=f"損金算入前の課税所得 {taxable - amt:,.0f}円 以下のため全額")
+                else:
+                    cap = max(taxable - amt, 0)
+                    tr.add(f"{base}:base", f"{label}の一時差異（未実現損失・損金算入前の課税所得が上限）", -cap,
+                           "−{0}" if cap > 0 else "0（損金算入前の課税所得なし）", [pre_id] if cap > 0 else [],
+                           note=f"未実現損失 {-amt:,.0f}円 が損金算入前の課税所得を超えるため上限（税効果適用指針）")
+                    warns[y].append(f"未実現損失「{label}」：売却元 {seller} の損金算入前の課税所得 {cap:,.0f}円 を上限にしました（残高 {-amt:,.0f}円）")
             else:
-                tr.add(f"{base}:base", f"{label}の一時差異", amt, "{0}", [f"{base}:amount"],
-                       note="未実現損失のため繰延税金負債（上限の判定はしていません）" if amt < 0 else "売却元の課税所得が未入力のため上限の判定なし")
+                tr.add(f"{base}:base", f"{label}の一時差異", amt, "{0}", [f"{base}:amount"], note="売却元の課税所得が未入力のため上限の判定なし")
             jid_row = f"U{uid}"
             nid = f"J:{y}:{jid_row}"
             val = tr.get(f"{base}:base") * tr.get(rate_id)

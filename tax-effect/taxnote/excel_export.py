@@ -335,6 +335,85 @@ def export_xlsx(state: dict, calc: dict) -> bytes:
     for k in range(1, 17):
         wt.column_dimensions[get_column_letter(k)].width = 12 if k > 2 else 18
 
+    # ---- 増減分析（前期末 → 当期末） --------------------------------------------
+    mv = calc["notes"]["cur"].get("movement")
+    if mv:
+        wm = wb.create_sheet("注記_増減分析", 4)
+        wm.cell(row=1, column=1, value="（参考）繰延税金資産・負債の増減分析（前期末 → 当期末）　単位：円").font = BOLD
+        _head(wm, 2, ["項目", "前期末", "税率変更", "連結仕訳・連結特有の項目", "一時差異等の増減（発生・解消）", "当期末", "照合", "アプリの増減", "ノードID"])
+        cols = ("open", "rate", "journal", "change", "close")
+        rr = 3
+        sec_rows: dict[str, list[int]] = {"dta": [], "va": [], "dtl": []}
+
+        for sec, title in (("dta", "繰延税金資産"), ("va", "評価性引当額"), ("dtl", "繰延税金負債")):
+            wm.cell(row=rr, column=1, value=title).font = BOLD
+            rr += 1
+            for r in [x for x in mv["rows"] if x["section"] == sec]:
+                wm.cell(row=rr, column=1, value="　" + r["label"]).font = FONT
+                for k, col in ((2, "open"), (3, "rate"), (4, "journal"), (6, "close")):
+                    wm.cell(row=rr, column=k, value=round(T[r[col]]["value"], 6)).number_format = YEN
+                # 一時差異等の増減 ＝ 当期末 − 前期末 − 税率変更 − 連結仕訳（アプリと同じ式）
+                wm.cell(row=rr, column=5, value=f"=F{rr}-B{rr}-C{rr}-D{rr}").number_format = YEN
+                wm.cell(row=rr, column=7, value=f'=IF(ROUND(B{rr}+C{rr}+D{rr}+E{rr}-F{rr},0)=0,"一致","不一致")')
+                wm.cell(row=rr, column=8, value=round(T[r["change"]]["value"], 6)).number_format = YEN
+                wm.cell(row=rr, column=9, value=r["change"])
+                sec_rows[sec].append(rr)
+                rr += 1
+            if sec == "va":
+                wm.cell(row=rr, column=1, value="繰延税金資産合計").font = BOLD
+                rows_ = sec_rows["dta"] + sec_rows["va"]
+                for k in range(2, 7):
+                    L = get_column_letter(k)
+                    wm.cell(row=rr, column=k, value="=" + "+".join(f"{L}{x}" for x in rows_) if rows_ else 0).number_format = YEN
+                wm.cell(row=rr, column=8, value=round(T[mv["totals"]["dta"]["change"]]["value"], 6)).number_format = YEN
+                wm.cell(row=rr, column=9, value=mv["totals"]["dta"]["change"])
+                dta_row = rr
+                rr += 1
+        wm.cell(row=rr, column=1, value="繰延税金負債合計").font = BOLD
+        for k in range(2, 7):
+            L = get_column_letter(k)
+            wm.cell(row=rr, column=k, value="=" + "+".join(f"{L}{x}" for x in sec_rows["dtl"]) if sec_rows["dtl"] else 0).number_format = YEN
+        wm.cell(row=rr, column=8, value=round(T[mv["totals"]["dtl"]["change"]]["value"], 6)).number_format = YEN
+        wm.cell(row=rr, column=9, value=mv["totals"]["dtl"]["change"])
+        dtl_row = rr
+        rr += 1
+        wm.cell(row=rr, column=1, value="繰延税金資産（負債）の純額").font = BOLD
+        for k in range(2, 7):
+            L = get_column_letter(k)
+            wm.cell(row=rr, column=k, value=f"={L}{dta_row}-{L}{dtl_row}").number_format = YEN
+        wm.cell(row=rr, column=8, value=round(T[mv["totals"]["net"]["change"]]["value"], 6)).number_format = YEN
+        wm.cell(row=rr, column=9, value=mv["totals"]["net"]["change"])
+        net_row = rr
+        rr += 2
+        rc = mv["recon"]
+        wm.cell(row=rr, column=1, value="純額の増減の内訳").font = BOLD
+        _head(wm, rr, ["純額の増減の内訳", "金額", "アプリの計算", "照合"])
+        rr += 1
+        r0 = rr
+        wm.cell(row=rr, column=1, value="純額の増減（当期末 − 前期末）")
+        wm.cell(row=rr, column=2, value=f"=F{net_row}-B{net_row}").number_format = YEN
+        wm.cell(row=rr, column=3, value=round(T[rc["dnet"]]["value"], 6)).number_format = YEN
+        rr += 1
+        wm.cell(row=rr, column=1, value="　法人税等調整額によるもの（符号を反転）")
+        wm.cell(row=rr, column=2, value=round(T[rc["pl"]]["value"], 6)).number_format = YEN
+        wm.cell(row=rr, column=3, value=round(T[rc["pl"]]["value"], 6)).number_format = YEN
+        rr += 1
+        wm.cell(row=rr, column=1, value="　その他の包括利益（評価差額金等）によるもの")
+        wm.cell(row=rr, column=2, value=round(T[rc["oci"]]["value"], 6)).number_format = YEN
+        wm.cell(row=rr, column=3, value=round(T[rc["oci"]]["value"], 6)).number_format = YEN
+        rr += 1
+        wm.cell(row=rr, column=1, value="　その他（開始仕訳・新規連結・換算差額など）")
+        wm.cell(row=rr, column=2, value=f"=B{r0}-B{r0 + 1}-B{r0 + 2}").number_format = YEN
+        wm.cell(row=rr, column=3, value=round(T[rc["other"]]["value"], 6)).number_format = YEN
+        for x in range(r0, rr + 1):
+            wm.cell(row=x, column=4, value=f'=IF(ROUND(B{x}-C{x},0)=0,"一致","不一致")')
+        rr += 2
+        wm.cell(row=rr, column=1, value="※ 前期末・税率変更・連結仕訳・当期末は「計算過程」シートのノードの値。一時差異等の増減と合計は数式です。").font = FONT
+        wm.column_dimensions["A"].width = 46
+        for k in range(2, 9):
+            wm.column_dimensions[get_column_letter(k)].width = 18
+        wm.column_dimensions["I"].hidden = True
+
     # ---- 計算過程 --------------------------------------------------------------
     wn = wb.create_sheet("計算過程")
     _head(wn, 1, ["ノードID", "名前", "値", "計算式", "参照したノード", "出典"])

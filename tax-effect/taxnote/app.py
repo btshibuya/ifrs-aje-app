@@ -50,6 +50,7 @@ def meta():
         "perm_categories": PERM_CATEGORY_LABELS, "class_periods": classify.PERIOD_LABELS,
         "journal_columns": DEFAULT_COLUMNS, "acct_types": ACCT_TYPES, "years": YEAR_LABELS,
         "mapping": DEFAULT_MAPPING, "national_law": taxlaw.NATIONAL_LAW, "local_law": taxlaw.LOCAL_LAW,
+        "defense_methods": taxlaw.DEFENSE_METHODS,
     }
 
 

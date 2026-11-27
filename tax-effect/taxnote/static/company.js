@@ -279,6 +279,8 @@ function tabRates() {
                     h('div', null, '前期に対象だったか'), sel(pf, 'prev_gaikei', y, [[null, '前期のデータから'], [true, '対象'], [false, '対象外']]),
                     h('div', null, '100%子法人等'), chk(pf, 'wholly_owned', y, '払込資本50億円超の法人（特定法人）の100%子法人等', { re: true }),
                     pf.wholly_owned ? [h('div', null, '親の資本金＋資本剰余金'), h('div', null, num(pf, 'parent_paid_in', y, { nullable: true }))] : null),
+                h('div', { class: 'small', style: 'margin-top:4px' }, chk(pf, 'gaikei_relief', y, '負担軽減措置を税率に反映（100%子法人等で新たに対象となる年度：2026年度開始は増える税額の3分の2、2027年度開始は3分の1を控除）', { re: true })),
+                pf.gaikei_mode !== 'auto' ? h('div', { class: 'small muted' }, 'M&Aの特例（産業競争力強化法の特別事業再編計画による100%子法人化から5年間は対象外）などは、ここで対象外を選んでください') : null,
                 r?.gaikei && Object.keys(r.gaikei).length ? h('div', { class: 'small', style: 'margin-top:4px' }, '判定：',
                   [['current', '当期'], ['near', '翌期'], ['far', '翌々期以降']].map(([k, l]) => h('span', { class: 'badge', style: 'margin-right:4px' }, `${l} ${r.gaikei[k] ? '対象' : '対象外'}`)),
                   h('span', { class: 'muted' }, '（根拠は下の表の「事業税」の税率を押す）')) : null),

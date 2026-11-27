@@ -18,6 +18,12 @@ from datetime import date
 SMALL_CORP_LIMIT = 8_000_000          # 法人税の軽減税率の所得の上限（年800万円）
 SMALL_SPECIAL_INCOME_LIMIT = 1_000_000_000  # 15%の特例：所得が年10億円を超える年度は17%（令和7年度改正）
 GAIKEI_CAPITAL = 100_000_000          # 外形標準課税：資本金1億円超
+# 防衛特別法人税の基礎控除（年500万円）の扱い
+DEFENSE_METHODS = {
+    "formula": "法定実効税率の算式どおり（基礎控除を考慮せず、税率4%をそのまま使う）",
+    "marginal": "見込みの基準法人税額が基礎控除以下なら0%（限界税率）",
+    "average": "見込みの基準法人税額に対する平均税率（4% ×（基準法人税額 − 基礎控除）÷ 基準法人税額）",
+}
 SMALL_INHABITANT_TAX_LIMIT = 10_000_000  # 住民税の不均一課税（法人税額1,000万円以下）の目安
 ENT_TIERS = (4_000_000, 8_000_000)    # 事業税（中小法人）の所得の段階
 
@@ -43,6 +49,10 @@ NATIONAL_LAW: list[dict] = [
      "label": "外形標準課税（100%子法人等）：資本金1億円以下でも、資本金と資本剰余金の合計がこの額を超えれば対象"},
     {"key": "gaikei_parent_paid_in", "value": 5_000_000_000, "from": "2026-04-01", "enacted": "2024-03-28",
      "label": "外形標準課税（100%子法人等）：親（特定法人）の資本金と資本剰余金の合計の基準（この額を超える法人の100%子法人等）"},
+    {"key": "gaikei_relief", "value": 2 / 3, "from": "2026-04-01", "until": "2027-04-01", "enacted": "2024-03-28",
+     "label": "外形標準課税の負担軽減措置（100%子法人等で新たに対象）：増える税額のうち控除する割合"},
+    {"key": "gaikei_relief", "value": 1 / 3, "from": "2027-04-01", "until": "2028-04-01", "enacted": "2024-03-28",
+     "label": "外形標準課税の負担軽減措置（100%子法人等で新たに対象）：増える税額のうち控除する割合"},
     {"key": "special_large", "value": 2.6, "from": "2019-10-01", "enacted": "2019-03-29", "label": "特別法人事業税率（外形標準課税法人）"},
     {"key": "special_small", "value": 0.37, "from": "2019-10-01", "enacted": "2019-03-29", "label": "特別法人事業税率（外形標準課税法人以外）"},
 ]
@@ -104,8 +114,8 @@ def _yen(v) -> str:
     return f"{float(v):,.0f}円"
 
 
-def judge_gaikei(pf: dict, period: str, fy_start: str, cutoff: str, law: list[dict] | None, prev: bool | None) -> tuple[bool, str]:
-    """外形標準課税の対象かどうか（期間ごと）。説明文つき
+def judge_gaikei(pf: dict, period: str, fy_start: str, cutoff: str, law: list[dict] | None, prev: bool | None) -> tuple[bool, str, str]:
+    """外形標準課税の対象かどうか（期間ごと）。(対象か, 説明文, 根拠：manual／capital／reduce／sub／none)
 
     手入力：当期は「外形標準課税」の設定、翌期以降は「翌期以降」の設定（空欄は当期と同じ）
     自動判定：資本金・資本剰余金・100%子法人等の情報から、令和6年度改正の基準で判定する。
@@ -114,26 +124,26 @@ def judge_gaikei(pf: dict, period: str, fy_start: str, cutoff: str, law: list[di
     if pf.get("gaikei_mode") != "auto" or pf.get("capital") in (None, ""):
         if period != "current" and pf.get("gaikei_next") is not None:
             g = bool(pf["gaikei_next"])
-            return g, f"外形標準課税：{'対象' if g else '対象外'}（設定「翌期以降の外形標準課税」）"
+            return g, f"外形標準課税：{'対象' if g else '対象外'}（設定「翌期以降の外形標準課税」）", "manual"
         g = bool(pf.get("gaikei"))
         note = "（自動判定に必要な資本金が未入力のため設定値）" if pf.get("gaikei_mode") == "auto" else "（設定）"
-        return g, f"外形標準課税：{'対象' if g else '対象外'}{note}"
+        return g, f"外形標準課税：{'対象' if g else '対象外'}{note}", "manual"
     cap = float(pf.get("capital") or 0)
     paid = cap + float(pf.get("capital_surplus") or 0) + float(pf.get("paid_in_add") or 0)
     head = f"資本金 {_yen(cap)}・資本金と資本剰余金の合計 {_yen(paid)}"
     if cap > GAIKEI_CAPITAL:
-        return True, f"外形標準課税：対象（{head}。資本金1億円超）"
+        return True, f"外形標準課税：対象（{head}。資本金1億円超）", "capital"
     r1 = law_value("gaikei_reduce_capital", fy_start, cutoff, law)
     if r1 and prev and paid > r1["value"]:
         return True, (f"外形標準課税：対象（{head}。前期に対象で、合計が {_yen(r1['value'])} 超 → 減資への対応。"
-                      f"{r1['from']}以後開始の事業年度、{r1['enacted']}成立）")
+                      f"{r1['from']}以後開始の事業年度、{r1['enacted']}成立）"), "reduce"
     r2 = law_value("gaikei_sub_paid_in", fy_start, cutoff, law)
     r3 = law_value("gaikei_parent_paid_in", fy_start, cutoff, law)
     parent = float(pf.get("parent_paid_in") or 0)
     if r2 and r3 and pf.get("wholly_owned") and parent > r3["value"] and paid > r2["value"]:
         return True, (f"外形標準課税：対象（{head}。親（特定法人）の資本金と資本剰余金の合計 {_yen(parent)} ＞ {_yen(r3['value'])} の"
                       f"100%子法人等で、合計が {_yen(r2['value'])} 超。{r2['from']}以後開始の事業年度、{r2['enacted']}成立。"
-                      f"負担軽減措置は税率に反映しない）")
+                      "）"), "sub"
     why = [f"{head}。資本金1億円以下"]
     if r1 and paid > r1["value"] and not prev:
         why.append("前期は対象外のため減資への対応は該当しない")
@@ -141,7 +151,7 @@ def judge_gaikei(pf: dict, period: str, fy_start: str, cutoff: str, law: list[di
         why.append(f"100%子法人等だが合計が {_yen(r2['value'])} 以下")
     if pf.get("wholly_owned") and not (r2 and r3):
         why.append(f"100%子法人等の基準は {fy_start} 開始の事業年度には適用なし（基準日 {cutoff} 時点）")
-    return False, "外形標準課税：対象外（" + "、".join(why) + "）"
+    return False, "外形標準課税：対象外（" + "、".join(why) + "）", "none"
 
 
 def law_value(key: str, fy_start: str, cutoff: str, law: list[dict] | None = None) -> dict | None:
@@ -177,6 +187,7 @@ def default_profile() -> dict:
         "gaikei": True,             # 外形標準課税の適用（当期）
         "gaikei_next": None,        # 翌期以降の外形標準課税（None は当期と同じ）
         "gaikei_mode": "manual",    # manual（設定どおり）/ auto（資本金等から判定）
+        "gaikei_relief": False,     # 外形標準課税の負担軽減措置を税率に反映する（100%子法人等で新たに対象の年度）
         "capital": None,            # 資本金（期末）
         "capital_surplus": None,    # 資本剰余金（期末）
         "paid_in_add": None,        # 資本剰余金を原資とする配当等で減った払込資本の加算額（2024年3月30日以後）
@@ -192,16 +203,21 @@ def default_profile() -> dict:
 
 def auto_rates(profile: dict, fy_start: str, cutoff: str, income: float, group_base: float | None = None,
                local_law: list[dict] | None = None, law: list[dict] | None = None, *, tsg: bool = False,
-               small_limit: float | None = None, gaikei: tuple[bool, str] | None = None) -> tuple[dict, dict]:
+               small_limit: float | None = None, gaikei: tuple | None = None, defense_method: str = "formula",
+               small_override: str | None = None) -> tuple[dict, dict]:
     """自動計算の税率の組と、項目ごとの説明（text・使った見込所得）
 
     tsg：通算法人（中小法人の15%の特例の対象外）、small_limit：軽減税率をあてる所得の上限（通算法人は軽減対象所得金額）、
     gaikei：外形標準課税の判定（judge_gaikei の結果。省略すると profile の設定）
+    defense_method：防衛特別法人税の基礎控除の扱い（DEFENSE_METHODS）
+    small_override：通算グループに中小法人でない会社があるときの説明（法人税の軽減税率を使わない）
     """
     pf = {**default_profile(), **(profile or {})}
-    g_why = ""
+    g_why, g_kind = "", "manual"
     if gaikei is not None:
         pf["gaikei"], g_why = bool(gaikei[0]), gaikei[1]
+        g_kind = gaikei[2] if len(gaikei) > 2 else "manual"
+    nat_small = bool(pf["small_corp"]) and not small_override
     limit = SMALL_CORP_LIMIT if small_limit is None else float(small_limit)
     locals_ = {r["code"]: r for r in (local_law or LOCAL_LAW)}
     why: dict[str, str] = {}
@@ -212,13 +228,15 @@ def auto_rates(profile: dict, fy_start: str, cutoff: str, income: float, group_b
     corp = law_value("corp", fy_start, cutoff, law)
     rs["corp"] = corp["value"] if corp else 0.0
     full_rate = rs["corp"]
-    sm_row, sm_why = small_rate_row(fy_start, cutoff, law, tsg, inc) if pf["small_corp"] else (None, "")
-    corp_tax = corp_tax_amount(inc, full_rate, bool(pf["small_corp"]), sm_row["value"] if sm_row else None, limit)
+    sm_row, sm_why = small_rate_row(fy_start, cutoff, law, tsg, inc) if nat_small else (None, "")
+    corp_tax = corp_tax_amount(inc, full_rate, nat_small, sm_row["value"] if sm_row else None, limit)
     lim_txt = f"{limit:,.0f}円" if limit != SMALL_CORP_LIMIT else "800万円"
     tax_txt = (f"見込所得 {inc:,.0f}円 のうち{lim_txt}まで {sm_row['value'] * 100:g}%・超える部分 {full_rate * 100:g}%"
                if sm_row else f"見込所得 {inc:,.0f}円 × 法人税率 {full_rate * 100:g}%")
     why["corp"] = _law_txt(corp, fy_start)
-    if pf["small_corp"]:
+    if small_override and pf["small_corp"]:
+        why["corp"] = small_override + " → " + why["corp"]
+    if nat_small:
         lim_head = (f"軽減対象所得金額 {limit:,.0f}円（通算グループで800万円を所得の比で配分）" if tsg and limit != SMALL_CORP_LIMIT else "800万円")
         sfx = f"（{sm_why}）" if sm_why else ""
         if sm_row and inc <= limit:
@@ -240,11 +258,20 @@ def auto_rates(profile: dict, fy_start: str, cutoff: str, income: float, group_b
             base, who = group_base, "通算グループの基準法人税額の見込み合計"
         else:
             base, who = corp_tax, f"基準法人税額の見込み（{tax_txt}）"
-        if base > ded:
-            rs["defense"] = df["value"]
-            why["defense"] = f"{who} {base:,.0f}円 ＞ 基礎控除 {ded:,.0f}円 → " + _law_txt(df, fy_start)
+        if defense_method == "marginal":
+            if base > ded:
+                rs["defense"] = df["value"]
+                why["defense"] = f"［限界税率］{who} {base:,.0f}円 ＞ 基礎控除 {ded:,.0f}円 → " + _law_txt(df, fy_start)
+            else:
+                why["defense"] = f"［限界税率］{who} {base:,.0f}円 ≦ 基礎控除 {ded:,.0f}円 → 0%（" + _law_txt(df, fy_start) + "）"
+        elif defense_method == "average":
+            rs["defense"] = df["value"] * max(base - ded, 0.0) / base if base > 0 else 0.0
+            why["defense"] = (f"［平均税率］{df['value'] * 100:g}% ×（{who} {base:,.0f}円 − 基礎控除 {ded:,.0f}円）÷ {base:,.0f}円 → "
+                              f"{rs['defense'] * 100:.4f}%（" + _law_txt(df, fy_start) + "）" if base > ded
+                              else f"［平均税率］{who} {base:,.0f}円 ≦ 基礎控除 {ded:,.0f}円 → 0%（" + _law_txt(df, fy_start) + "）")
         else:
-            why["defense"] = f"{who} {base:,.0f}円 ≦ 基礎控除 {ded:,.0f}円 → 0%（" + _law_txt(df, fy_start) + "）"
+            rs["defense"] = df["value"]
+            why["defense"] = "［法定実効税率の算式どおり・基礎控除は考慮しない］" + _law_txt(df, fy_start)
     else:
         why["defense"] = f"{fy_start} 開始の事業年度には適用なし（基準日 {cutoff} 時点）"
 
@@ -285,6 +312,23 @@ def auto_rates(profile: dict, fy_start: str, cutoff: str, income: float, group_b
     rs["special"] = sp["value"] if sp else 0.0
     why["special"] = (g_why + " → " if g_why else "") + _law_txt(sp, fy_start)
     why["flat"] = "使わない（国内法人）"
+    # 外形標準課税の負担軽減措置（選んだときだけ）：増える税額の一定割合を控除 → 所得にかかる事業税は外形と従来の加重平均
+    relief = law_value("gaikei_relief", fy_start, cutoff, law)
+    if pf["gaikei"] and pf.get("gaikei_relief") and relief and g_kind in ("sub", "manual"):
+        r_s, _ = auto_rates({**(profile or {}), "gaikei": False, "gaikei_relief": False}, fy_start, cutoff, income, group_base,
+                            local_law, law, tsg=tsg, small_limit=small_limit, gaikei=(False, "", "none"),
+                            defense_method=defense_method, small_override=small_override)
+        k = relief["value"]
+        eL, stdL, sL = rs["enterprise"], rs["enterprise_std"], rs["special"]
+        eS, stdS, sS = r_s["enterprise"], r_s["enterprise_std"], r_s["special"]
+        rs["enterprise"] = (1 - k) * eL + k * eS
+        rs["enterprise_std"] = (1 - k) * stdL + k * stdS
+        rs["special"] = ((1 - k) * sL * stdL + k * sS * stdS) / rs["enterprise_std"] if rs["enterprise_std"] else 0.0
+        txt = (f"［負担軽減措置を反映（設定）］{relief['from']}以後開始の年度は増える税額の {k:.4g}（{relief['label']}）を控除するため、"
+               f"外形標準課税の税率 ×（1 − {k:.4g}）＋ 従来の税率 × {k:.4g}（外形の税額が従来の税額を上回る前提）")
+        why["enterprise"] = txt + f"：外形 {eL * 100:.4g}%・従来 {eS * 100:.4g}% → " + why["enterprise"]
+        why["enterprise_std"] = txt + f"：外形 {stdL * 100:.4g}%・従来 {stdS * 100:.4g}%"
+        why["special"] = txt + f"：特別法人事業税（標準税率に対する率）外形 {sL * 100:g}%・従来 {sS * 100:g}% を税額で加重 → " + why["special"]
     return rs, why
 
 

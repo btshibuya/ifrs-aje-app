@@ -33,6 +33,13 @@ def _group_ctx(y: str, companies: list[dict], state: dict, group: dict, tr: Trac
     tsg = [c for c in companies if c.get("tsg") and not c.get("foreign") and state["cy"].get(c["code"], {}).get(y)]
     if not tsg:
         return out
+    # 通算グループの中小法人の判定：中小法人でない通算法人が1社でもあれば、全社が法人税の軽減税率の対象外（法人税法66条）
+    not_small = [c["code"] for c in tsg if not {**taxlaw.default_profile(), **(state["cy"][c["code"]][y].get("profile") or {})}.get("small_corp")]
+    if not_small:
+        for c in tsg:
+            if c["code"] not in not_small:
+                out.setdefault(c["code"], {"group_base": {}, "group_base_ids": {}})["small_override"] = (
+                    f"通算グループに中小法人でない通算法人（{'・'.join(not_small)}）があるため、法人税の軽減税率は使わない")
     for name in ("current", "near", "far"):
         ids = []
         # 中小通算法人の軽減対象所得金額：800万円 × 各社の所得 ÷ 通算グループの所得の合計（所得のある会社）
@@ -49,7 +56,7 @@ def _group_ctx(y: str, companies: list[dict], state: dict, group: dict, tr: Trac
             nm = taxlaw.national_master(group)
             cut = cy.get("fy_end") or st
             full = (taxlaw.law_value("corp", st, cut, nm) or {}).get("value", 0.0)
-            sm = taxlaw.small_rate_row(st, cut, nm, True, inc)[0] if pf.get("small_corp") else None
+            sm = taxlaw.small_rate_row(st, cut, nm, True, inc)[0] if (pf.get("small_corp") and not not_small) else None
             limit = taxlaw.SMALL_CORP_LIMIT * (inc / pos_total) if (inc > 0 and pos_total > 0) else 0.0
             out.setdefault(c["code"], {"group_base": {}, "group_base_ids": {}}).setdefault("small_limit", {})[name] = limit
             if inc >= 0:
