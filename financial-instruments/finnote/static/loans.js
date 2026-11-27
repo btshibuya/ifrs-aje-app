@@ -257,7 +257,8 @@ export function scheduleBlock(co, y, id) {
     fc ? h('div', { class: 'small muted' }, `表の金額は ${cur}。円換算は「${cur} × 期末レート」（期末残高・時価・利息の欄は円換算後のノード）`) : null,
     holder,
     interestTable(it),
-    h('div', { class: 'small muted' }, `割引係数 ＝ 1 ÷（1 ＋ 割引率）^（期末日からの日数 ÷ ${S.state?.group?.days_basis || 365}）、現在価値 ＝ 元利金 × 割引係数、割引額 ＝ 元利金 − 現在価値。時価 ＝ 現在価値の合計 − 経過利息（未収・未払利息）。数値を押すと計算の確認欄が開きます。`),
+    h('div', { class: 'small muted' }, `割引係数 ＝ 1 ÷（1 ＋ 割引率）^（期末日からの日数 ÷ ${S.state?.group?.days_basis || 365}）、現在価値 ＝ 元利金 × 割引係数、割引額 ＝ 元利金 − 現在価値。` +
+      (it.acc_kind === 'prepaid' ? '時価 ＝ 現在価値の合計 ＋ 前払（前受）利息（翌期分は前払い済みのため）。' : '時価 ＝ 現在価値の合計 − 経過利息（未収・未払利息）。') + '数値を押すと計算の確認欄が開きます。'),
     yi.length ? h('details', { style: 'margin-top:6px' }, h('summary', { class: 'small' }, `当期の利息の計算（期中を約定日で区切った${yi.length}期間の日割り）`),
       h('table', { class: 'tbl', style: 'max-width:720px' }, h('thead', null, h('tr', null, ['期間', '残高', '日数', '利息'].map((t) => h('th', null, t)))),
         h('tbody', null, yi.map((q) => h('tr', null, h('td', { class: 'small' }, (node(`${I}:yi:${q}:bal`)?.label || '').replace(/^.*（/, '').replace(/）$/, '')),
@@ -307,6 +308,10 @@ export function suppPage(main) {
   const val = (id) => node(id)?.value || 0
   const res = (r) => S.calc.results[r.co][r.year].items[r.item]
   const u = (v) => (v === null || v === undefined ? '—' : unitVal(v))
+  // 表示額（注記と同じ端数処理）。合計行は各行の表示額の合計（注記・Excel と同じ規則）
+  const g = S.state.group, unitN = g.unit === 'million' ? 1e6 : 1000
+  const sh = (v) => { const x = Number(v.toFixed(6)) / unitN; return g.rounding === 'round' ? (Math.sign(x) * Math.floor(Math.abs(x) + 0.5)) || 0 : Math.trunc(x) || 0 }
+  const uSum = (vs) => yen(vs.reduce((s, v) => s + sh(v), 0))
   const listModal = (title, list) => {
     const rate = (x) => (x.rate === null || x.rate === undefined ? '—' : pct(x.rate, 3))
     const rows = list.map((x) => h('tr', null, h('td', null, x.co), h('td', null, x.name), VC(x.id, yenR(x.v ?? val(x.id))), h('td', { class: 'small' }, x.how || ''), h('td', { class: 'num' }, rate(x))))
@@ -326,8 +331,8 @@ export function suppPage(main) {
         p ? VC(p.book, u(val(p.book))) : h('td', { class: 'num' }, '—'),
         r.redeemed ? h('td', { class: 'num' }, '—') : h('td', { class: 'num vcell', onclick: () => window.openNode(r.book) }, u(val(r.book)), one && Math.abs(val(one.amt)) >= 0.5 ? h('div', { class: 'small muted' }, '（', V(one.amt, u(val(one.amt))), '）') : null),
         h('td', { class: 'num' }, it.rate === null || it.rate === undefined ? '—' : (it.rate * 100).toFixed(3)), h('td', null, it.collateral || '—'), h('td', { class: 'nowrap' }, it.maturity || '—'))
-    }), h('tr', { class: 'total' }, h('td', { colspan: 3 }, '合計'), h('td', { class: 'num' }, u(bonds.reduce((s, r) => s + (priorBook(r) ? val(priorBook(r).book) : 0), 0))),
-      h('td', { class: 'num' }, u(bonds.filter((r) => !r.redeemed).reduce((s, r) => s + val(r.book), 0))), h('td', { colspan: 3 })))))
+    }), h('tr', { class: 'total' }, h('td', { colspan: 3 }, '合計'), h('td', { class: 'num' }, uSum(bonds.map((r) => (priorBook(r) ? val(priorBook(r).book) : 0)))),
+      h('td', { class: 'num' }, uSum(bonds.filter((r) => !r.redeemed).map((r) => val(r.book)))), h('td', { colspan: 3 })))))
   // 借入金等明細表
   const cats = [['st', '短期借入金', 'st_loans', 'all'], ['lt1', '1年以内に返済予定の長期借入金', 'lt_debt', 'y1'], ['ls1', '1年以内に返済予定のリース債務', 'lease', 'y1'],
     ['lt', '長期借入金（1年以内に返済予定のものを除く。）', 'lt_debt', 'rest'], ['ls', 'リース債務（1年以内に返済予定のものを除く。）', 'lease', 'rest']]
@@ -356,8 +361,8 @@ export function suppPage(main) {
         h('td', { class: 'num vcell', onclick: () => listModal(`${r.label}（当期末）`, r.cur) }, u(r.cur.reduce((s, p) => s + p.v, 0))),
         h('td', { class: 'num vcell', title: '期末残高による加重平均（利率のない明細は除く）', onclick: () => listModal(`${r.label}：平均利率 ＝ Σ（残高 × 利率）÷ Σ 残高`, r.cur) }, a === null ? '—' : (a * 100).toFixed(3)),
         h('td', { class: 'nowrap' }, r.which === 'rest' ? years(r.cur) : '—'))
-    }), h('tr', { class: 'total' }, h('td', null, '合計'), h('td', { class: 'num' }, u(rowsData.reduce((s, r) => s + r.prior.reduce((a, p) => a + p.v, 0), 0))),
-      h('td', { class: 'num' }, u(rowsData.reduce((s, r) => s + r.cur.reduce((a, p) => a + p.v, 0), 0))), h('td'), h('td')))))
+    }), h('tr', { class: 'total' }, h('td', null, '合計'), h('td', { class: 'num' }, uSum(rowsData.map((r) => r.prior.reduce((a, p) => a + p.v, 0)))),
+      h('td', { class: 'num' }, uSum(rowsData.map((r) => r.cur.reduce((a, p) => a + p.v, 0)))), h('td'), h('td')))))
   main.replaceChildren(h('div', { class: 'crumb' }, '連結'),
     h('h2', { class: 'step-title' }, h('span', { class: 'nav-no' }, '5'), '付属明細表（社債明細表・借入金等明細表）'),
     h('div', { class: 'small sub' }, `連結（グループ内取引の消去後）。単位：${unitLabel()}（注記と同じ端数処理）。金額を押すと、内訳の明細と計算過程まで確かめられます。当期首残高は前期の明細の期末残高です。平均利率は期末残高による加重平均（利率の入力がない明細は除く）。`),
@@ -373,12 +378,19 @@ function bsCheck(rowsData, recs, val) {
   const out = []
   for (const [y, label] of [['prior', '当期首（前期末）'], ['cur', '当期末']]) {
     const tbl = rowsData.reduce((s, r) => s + r[y].reduce((a, p) => a + p.v, 0), 0)
-    const bs = recs(y).filter((r) => ['st_loans', 'lt_debt', 'lease'].includes(r.acct)).reduce((s, r) => s + val(r.book), 0)
+    let bs = 0
+    for (const ys of Object.values(S.calc.results)) {
+      const res = ys[y]
+      if (!res) continue
+      const fx = res.foreign ? val(`${res.P}:fx`) : 1
+      for (const a of ['st_loans', 'lt_debt', 'lease']) if (node(`${res.P}:tb:${a}`)) bs += val(`${res.P}:tb:${a}`) * fx
+    }
+    bs -= (S.calc.records.items || []).filter((r) => r.year === y && r.ic === 'グループ内' && ['st_loans', 'lt_debt', 'lease'].includes(r.acct)).reduce((s, r) => s + val(r.book), 0)
     out.push(h('tr', null, h('td', null, label), h('td', { class: 'num' }, yenR(tbl)), h('td', { class: 'num' }, yenR(bs)),
       h('td', { class: 'num ' + (Math.abs(tbl - bs) < 0.5 ? 'green' : 'red') }, Math.abs(tbl - bs) < 0.5 ? '一致' : `差 ${yenR(tbl - bs)}`)))
   }
   return h('div', null, h('div', { class: 'small', style: 'margin-top:6px' }, '貸借対照表との照合（円）'),
-    h('table', { class: 'tbl', style: 'max-width:640px' }, h('thead', null, h('tr', null, ['', '借入金等明細表の合計', '短期借入金・長期借入金・リース債務の計上額（消去後）', '照合'].map((t) => h('th', null, t)))), h('tbody', null, out)))
+    h('table', { class: 'tbl', style: 'max-width:640px' }, h('thead', null, h('tr', null, ['', '借入金等明細表の合計', '試算表（各社・円換算）− グループ内取引', '照合'].map((t) => h('th', null, t)))), h('tbody', null, out)))
 }
 
 // 利息の照合：自動計算（会社の帳簿の通貨）・実際（元帳）・差・採用した額

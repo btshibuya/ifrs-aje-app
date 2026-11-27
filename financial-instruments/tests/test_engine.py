@@ -570,7 +570,7 @@ def test_intercompany_interest_mismatch_warns(calc):
     loan["terms"]["rate"] = 0.012
     c = compute_all(st)
     ws = [w["text"] for w in c["notes"]["cur"]["warnings"] if w["tab"] == "elim"]
-    assert any("当期の利息が一致しません" in w for w in ws) and any("未収・未払利息が一致しません" in w for w in ws)
+    assert any("当期の利息が一致しません" in w for w in ws) and any("未収・未払（前受・前払）利息が一致しません" in w for w in ws)
 
 
 # ---- 12. 借入金明細の独立レビューの指摘の再発防止 ----------------------------------------------------------
@@ -688,7 +688,7 @@ def test_actual_interest_compare_and_override():
     c = compute_all(_state([a, b]))
     T = c["trace"]
     ws = " ".join(w["text"] for w in c["results"]["A"]["cur"]["warnings"])
-    assert "「差あり」の当期の支払利息：自動計算 20,000.00 と実際（元帳）21,000.00 が一致しません" in ws and "「優先」の当期" not in ws
+    assert "「差あり」の当期の支払利息：自動計算 20,000.00 と実際（元帳）21,000.00 の差 1,000.00 が許容差（1%）を超えています" in ws and "「優先」の当期" not in ws
     A, B = f"A:cur:it:{a['id']}", f"A:cur:it:{b['id']}"
     assert T[f"{A}:yint"]["value"] == pytest.approx(20_000) and T[f"{A}:yint_cmp"]["value"] == pytest.approx(1_000)
     assert T[f"{B}:yint"]["value"] == 21_000 and T[f"{B}:acc"]["value"] == 5

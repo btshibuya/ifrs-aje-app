@@ -91,7 +91,7 @@ def write_loan_sheets(wb, state: dict, calc: dict, unit: int, rnd: str) -> None:
         row = {"年度コード": r["year"], "会社": r["co"], "明細ID": r["item"], "科目": ACC[r["acct"]]["label"], "明細": it["name"], "借入先・貸付先": it.get("lender_label"),
                "支店": it.get("branch") or None, "グループ内": r["ic"], "通貨": r["currency"], "利率": it.get("rate"), "返済方法": METHOD.get(t.get("method")) if t else None,
                "利息の前払い": "○" if t.get("prepay") else None, "実行日": it.get("start"), "利払・返済の基準日": it.get("anchor"), "最終期日": it.get("maturity"),
-               "期末レート": val(it.get("fx")) or 1, "計上額（明細の通貨）": val(r["book_fc"]), "計上額（円）": f"={L['計上額（明細の通貨）']}{i}*{L['期末レート']}{i}",
+               "期末レート": val(it.get("fx")) if it.get("fx") else 1, "計上額（明細の通貨）": val(r["book_fc"]), "計上額（円）": f"={L['計上額（明細の通貨）']}{i}*{L['期末レート']}{i}",
                "当期の利息（自動計算・帳簿の通貨）": val(y_.get("calc")), "当期の利息（実際）": val(y_.get("act")),
                "当期の利息の差（実際−自動）": f"=IF(OR({L['当期の利息（実際）']}{i}=\"\",{L['当期の利息（自動計算・帳簿の通貨）']}{i}=\"\"),\"\",{L['当期の利息（実際）']}{i}-{L['当期の利息（自動計算・帳簿の通貨）']}{i})",
                "当期の利息（採用）": (("実際 " if y_.get("use_act") else "自動 ") + f"{val(y_.get('final')):,.2f}") if y_ else None,
@@ -300,13 +300,30 @@ def write_loan_sheets(wb, state: dict, calc: dict, unit: int, rnd: str) -> None:
     row += 2
     ws2.cell(row=row, column=1, value="貸借対照表との照合（円）").font = B
     row += 1
-    for j, t in enumerate(["", "借入金等明細表の合計", "短期借入金・長期借入金・リース債務（消去後）", "照合"], 1):
+    for j, t in enumerate(["", "借入金等明細表の合計", "試算表（各社・円換算）− グループ内取引", "照合"], 1):
         ws2.cell(row=row, column=j, value=t).fill = HEAD
     row += 1
     for y, lab, col in (("prior", "当期首（前期末）", "B"), ("cur", "当期末", "C")):
-        bs = sum(val(r["book"]) for r in recs(y) if r["acct"] in ("st_loans", "lt_debt", "lease"))
+        bs = tb_external(calc, y)
         for j, v in enumerate([lab, f"={col}{tot_row}", bs, f"=IF(ABS(B{row}-C{row})<0.5,\"一致\",\"不一致\")"], 1):
             c = ws2.cell(row=row, column=j, value=v)
             if j in (2, 3):
                 c.number_format = NUM
         row += 1
+
+
+def tb_external(calc: dict, y: str) -> float:
+    """借入金等明細表と照合する貸借対照表の額 ＝ 各社の試算表（短期借入金・長期借入金・リース債務、円換算）− グループ内取引の計上額"""
+    T = calc["trace"]
+    tot = 0.0
+    for code, ys in calc["results"].items():
+        res = ys.get(y)
+        if not res:
+            continue
+        fx = T[f"{res['P']}:fx"]["value"] if res.get("foreign") else 1
+        for a in ("st_loans", "lt_debt", "lease"):
+            nid = f"{res['P']}:tb:{a}"
+            if nid in T:
+                tot += T[nid]["value"] * fx
+    tot -= sum(T[r["book"]]["value"] for r in calc["records"]["items"] if r["year"] == y and r["ic"] == "グループ内" and r["acct"] in ("st_loans", "lt_debt", "lease"))
+    return tot

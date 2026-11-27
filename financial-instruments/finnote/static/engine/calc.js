@@ -52,8 +52,16 @@ export function num(v) {
   return /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(s) ? Number(s) : null
 }
 export function daysBasis(group) { const b = num(group.days_basis); return b && b > 0 ? Math.trunc(b) : 365 }
-const f2 = (x) => x.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2 })
-const f0 = (x) => x.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0 })
+// 金額の文字（Python の f"{x:,.2f}"・f"{x:,.0f}" と同じく、ちょうど半分は偶数へ丸める）
+const f2 = (x) => x.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2, roundingMode: 'halfEven' })
+const f0 = (x) => x.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0, roundingMode: 'halfEven' })
+function gfmt(x) {
+  if (x === 0) return '0'
+  const e = Math.floor(Math.log10(Math.abs(Number(x.toPrecision(6)))))
+  if (e < -4 || e >= 6) { const [m, ex] = x.toExponential(5).split('e'); return `${m.replace(/\.?0+$/, '')}e${ex[0] === '-' ? '-' : '+'}${ex.replace(/[+-]/, '').padStart(2, '0')}` }
+  return String(Number(x.toPrecision(6)))
+}
+export function intTolPct(group) { const v = num((group || {}).int_tol_pct); return v !== null && v >= 0 ? v : 0.01 }
 
 // ---- 表示額（calc.py の shown と同じ） --------------------------------------------------
 export function shown(v, group) {
@@ -112,7 +120,7 @@ class Company {
   }
   get coForeign() { return this.cur !== 'JPY' }
   rateEntry(cur, dt) {
-    for (const e of this.cy.fx_rates || []) if ((e.currency || '').trim().toUpperCase() === cur && d(e.date) === dt && num(e.rate)) return e
+    for (const e of [...(this.cy.fx_rates || [])].reverse()) if ((e.currency || '').trim().toUpperCase() === cur && d(e.date) === dt && num(e.rate)) return e   // 重なるときは後の行
     return null
   }
   fxClose(cur) {
@@ -264,7 +272,7 @@ class Company {
       fv_fc: meas === 'fv' || meas === 'amort' ? `${I}:fv` : null, cost_fc: info.node.cost ? `${I}:cost` : null,
       fx: this.fxid, afs_side: '', dr_basis: info.dr_basis ?? '',
       side: acct.side, lender_key: info.lender_key, lender_label: info.lender_label, acc: info.node.acc ?? null, yint: info.node.yint ?? null,
-      acc_fc: `${I}:acc` in tr.nodes && meth === 'dcf' ? `${I}:acc` : null,
+      acc_fc: `${I}:acc` in tr.nodes && meth === 'dcf' ? `${I}:acc` : null, acc_prepaid: info.acc_kind === 'prepaid',
       book_cc: this.icur === this.cur ? `${I}:book` : info.node.book,
       cost_cc: info.node.cost ? (this.icur === this.cur ? `${I}:cost` : info.node.cost) : null,
     }
@@ -424,7 +432,7 @@ class Company {
       this.cfrecs.push({ year: this.y, co: this.code, item: iid, name: nm, k: k + 1, date: r.date, fy_end: this.fyEnd || '', p: r.p, i: r.i, dr: drid,
         df: `${C}:df`, pv: `${C}:pv`, basis, currency: this.icur })
     }
-    if (`${I}:acc` in tr.nodes && (this.gridInfo || {}).prepay) {
+    if (`${I}:acc` in tr.nodes && (it.terms || {}).prepay) {
       tr.sum(`${I}:pvsum`, `${nm} 割引現在価値の合計（前払い済みの利息を除く）`, pvs, this.u, '各回の元利金の現在価値の合計')
       tr.add(`${I}:fv`, `${nm} 時価（割引現在価値 ＋ 前払（前受）利息）`, tr.get(`${I}:pvsum`) + tr.get(`${I}:acc`), '{0} ＋ {1}', [`${I}:pvsum`, `${I}:acc`], null, this.u, 'calc',
         '翌期の分の利息は前払い済み（前払利息・前受利息として別に計上）のため、計上額と比べられるよう時価に足す')
@@ -451,7 +459,7 @@ class Company {
     }
     const basis = daysBasis(this.group)
     const base = info.base
-    if (!d(it.anchor) && (num(t.rate) || 0) !== 0) this.warn(`「${nm}」の利払・返済の基準日が空欄のため、期末日を約定日とみなしています（未収・未払利息は0。詳細で基準日を入力してください）`, tab, it.id)
+    if (!d(it.anchor) && (num(t.rate) || 0) !== 0) this.warn(`「${nm}」の利払・返済の基準日が空欄のため、期末日を約定日とみなしています（` + (prepay ? '前払（前受）利息は次の1期間分' : '未収・未払利息は0') + '。詳細で基準日を入力してください）', tab, it.id)
     let ad, lab, note
     if (prepay) {
       const x0 = sched[0].date
@@ -489,6 +497,11 @@ class Company {
       }
       return pb[c]
     }
+    const gridFloor = (x) => {
+      let j_ = Math.floor(monthsBetween(g.anchor, x) / g.freq) + 1
+      while (addMonths(g.anchor, g.freq * j_) > x) j_--
+      return addMonths(g.anchor, g.freq * j_)
+    }
     const ids = [], idsC = []
     for (let q = 0; q < points.length - 1; q++) {
       const a = points[q], b = points[q + 1]
@@ -509,24 +522,28 @@ class Company {
         [`${Q}:bal`, `${I}:crate`, `${Q}:days`], null, this.u)
       ids.push(`${Q}:int`)
       if (this.icur !== this.cur) {
-        const rid = this.fxAt(this.icur, b)
-        tr.add(`${Q}:int_c`, `${nm} 当期の利息 期間${q + 1}（円換算・${b}のレート）`, tr.get(`${Q}:int`) * tr.get(rid), '{0} × {1}', [`${Q}:int`, rid])
+        const pay = prepay ? (start && a2 === start ? start : gridFloor(a2)) : b
+        const rid = this.fxAt(this.icur, pay)
+        tr.add(`${Q}:int_c`, `${nm} 当期の利息 期間${q + 1}（円換算・${pay}${prepay ? '（支払日）' : ''}のレート）`, tr.get(`${Q}:int`) * tr.get(rid), '{0} × {1}', [`${Q}:int`, rid])
         idsC.push(`${Q}:int_c`)
       }
-    }
-    if (this.fxMissing.size) {
-      const miss = [...this.fxMissing].sort().map((k) => k.split('\u0000').join(' ')).join('、')
-      this.warn(`「${nm}」の利払日のレート（${miss}）が未入力のため、期末レートで換算しています（基本情報の「為替レート」に入力してください）`, tab, it.id)
-      this.fxMissing = new Set()
     }
     const labY = asset ? '受取' : '支払'
     tr.sum(`${I}:yint_calc`, `${nm} 当期の${labY}利息（自動計算・日割りの積上げ・推定）`, ids, this.u, `期首から期末日までを約定日で区切り、各期間の残高 × 利率 × 日数 ÷ ${basis} の合計`)
     let yc, ac
     if (this.icur !== this.cur) {
       tr.sum(`${I}:yint_calc_c`, `${nm} 当期の${labY}利息（自動計算・円換算）`, idsC, 'yen', '各期間の利息 × 利払日のレート（期末日までの経過分は期末レート）の合計')
-      tr.add(`${I}:acc_calc_c`, `${nm} ${lab}（自動計算・円換算）`, tr.get(`${I}:acc_calc`) * tr.get(this.fxid), '{0} × {1}', [`${I}:acc_calc`, this.fxid])
+      if (prepay) {
+        const rid = this.fxAt(this.icur, g.accFrom)
+        tr.add(`${I}:acc_calc_c`, `${nm} ${lab}（自動計算・円換算・支払日 ${g.accFrom} のレート）`, tr.get(`${I}:acc_calc`) * tr.get(rid), '{0} × {1}', [`${I}:acc_calc`, rid])
+      } else tr.add(`${I}:acc_calc_c`, `${nm} ${lab}（自動計算・円換算）`, tr.get(`${I}:acc_calc`) * tr.get(this.fxid), '{0} × {1}', [`${I}:acc_calc`, this.fxid])
       yc = `${I}:yint_calc_c`; ac = `${I}:acc_calc_c`
     } else { yc = `${I}:yint_calc`; ac = `${I}:acc_calc` }
+    if (this.fxMissing.size) {
+      const miss = [...this.fxMissing].sort().map((k) => k.split('\u0000').join(' ')).join('、')
+      this.warn(`「${nm}」の利払日のレート（${miss}）が未入力のため、期末レートで換算しています（基本情報の「為替レート」に入力してください）`, tab, it.id)
+      this.fxMissing = new Set()
+    }
     this.interestFinal(it, I, nm, acct, tab, info, yc, ac, prepay)
   }
 
@@ -544,7 +561,8 @@ class Company {
         tr.input(`${I}:${key}_act`, `${nm} ${lab}（実際・元帳）`, act, this.src(`items.${iid}.${key}_actual`), cu)
         if (calc) {
           tr.add(`${I}:${key}_cmp`, `${nm} ${lab}の差（実際 − 自動計算）`, act - tr.get(calc), '{0} − {1}', [`${I}:${key}_act`, calc], null, cu)
-          if (!over && Math.abs(act - tr.get(calc)) > ctol) this.warn(`「${nm}」の${lab}：自動計算 ${f2(tr.get(calc))} と実際（元帳）${f2(act)} が一致しません（差 ${f2(act - tr.get(calc))}。実際の額を使うときは「手入力を優先」をオン）`, 'loans', iid)
+          const pct = intTolPct(this.group)
+          if (!over && Math.abs(act - tr.get(calc)) > Math.max(ctol, pct * Math.abs(act))) this.warn(`「${nm}」の${lab}：自動計算 ${f2(tr.get(calc))} と実際（元帳）${f2(act)} の差 ${f2(act - tr.get(calc))} が許容差（${gfmt(pct * 100)}%）を超えています（実際の額を使うときは「手入力を優先」をオン）`, 'loans', iid)
         }
       } else if (over) this.warn(`「${nm}」の${lab}：「手入力を優先」がオンですが、実際の額が空欄のため自動計算を使います`, 'loans', iid)
       const use = act !== null && (over || !calc) ? `${I}:${key}_act` : calc
@@ -556,12 +574,18 @@ class Company {
       info.interest[key] = { calc, act: act !== null ? `${I}:${key}_act` : null, final: finalId, cmp: act !== null && calc ? `${I}:${key}_cmp` : null, use_act: use.endsWith('_act'), label: lab }
       if (key === 'yint') {
         if (this.coForeign) {
+          if (tr.nodes[`${this.P}:fxavg`].kind !== 'input' && !this.avgWarned) {
+            this.warn(`期中平均レート（${this.cur}）が未入力のため、利息の換算に期末レートを使っています（基本情報で入力してください）`, 'basic')
+            this.avgWarned = true
+          }
           tr.add(`${I}:yint_j`, `${nm} ${lab}（円換算・期中平均レート）`, tr.get(finalId) * tr.get(`${this.P}:fxavg`), '{0} × {1}', [finalId, `${this.P}:fxavg`])
           info.node.yint = `${I}:yint_j`
         } else info.node.yint = finalId
       } else if (same) info.node.acc = this.J(finalId)
       else {
-        tr.add(`${I}:acc`, `${nm} ${lab}（外貨）`, tr.get(this.fxid) ? tr.get(finalId) / tr.get(this.fxid) : 0.0, '{0} ÷ {1}', [finalId, this.fxid], null, this.u)
+        if (!use.endsWith('_act')) tr.add(`${I}:acc`, `${nm} ${lab}（外貨）`, tr.get(`${I}:acc_calc`), '{0}', [`${I}:acc_calc`], null, this.u)
+        else if (tr.get(this.fxid)) tr.add(`${I}:acc`, `${nm} ${lab}（外貨）`, tr.get(finalId) / tr.get(this.fxid), '{0} ÷ {1}', [finalId, this.fxid], null, this.u)
+        else tr.add(`${I}:acc`, `${nm} ${lab}（外貨）`, 0.0, '0（期末レートが未入力のため外貨に戻せない）', [], null, this.u)
         info.node.acc = finalId
       }
     }
@@ -807,7 +831,8 @@ function techniques(y, recs, cos, itemsByCo) {
   return [out, l3]
 }
 
-function icChecks(y, recs, tr, cos) {
+function icChecks(y, recs, tr, cos, group) {
+  const pct = intTolPct(group)
   const out = [], res = []
   const pairs = new Map()
   for (const r of recs) {
@@ -818,7 +843,7 @@ function icChecks(y, recs, tr, cos) {
     if (!pairs.has(key)) pairs.set(key, { asset: [], liability: [] })
     pairs.get(key)[side].push(r)
   }
-  const names = { book: ['元本（期末残高）', '債権', '債務'], yint: ['当期の利息', '受取利息', '支払利息'], acc: ['未収・未払利息', '未収利息', '未払利息'] }
+  const names = { book: ['元本（期末残高）', '債権', '債務'], yint: ['当期の利息', '受取利息', '支払利息'], acc: ['未収・未払（前受・前払）利息', '未収（前受）利息', '未払（前払）利息'] }
   for (const [key, v] of pairs) {
     const [cr, db] = key.split('\u0000')
     const loanOnly = [...v.asset, ...v.liability].every((r) => LOAN_ACCTS.includes(r.acct))
@@ -835,7 +860,7 @@ function icChecks(y, recs, tr, cos) {
       if (f === 'book' && Math.abs(a - lb) >= 1) {
         out.push({ company: '連結', year: y, tab: 'elim',
           text: `グループ内取引：${cr} ${cos[cr] ?? ''}の${db}向け債権 ${f0(a)}円 と ${db} ${cos[db] ?? ''}の${cr}向け債務 ${f0(lb)}円 が一致しません（差 ${f0(a - lb)}円）` })
-      } else if (f !== 'book' && loanOnly && (ia.length || il.length) && Math.abs(a - lb) >= 1) {
+      } else if (f !== 'book' && loanOnly && (ia.length || il.length) && Math.abs(a - lb) >= Math.max(1, pct * Math.max(Math.abs(a), Math.abs(lb)))) {
         out.push({ company: '連結', year: y, tab: 'elim', text: `グループ内取引：${cr}→${db} の${lab}が一致しません（${la} ${f0(a)}円・${ll} ${f0(lb)}円、差 ${f0(a - lb)}円）` })
       }
     }
@@ -872,7 +897,7 @@ export function computeAll(state) {
   for (const y of YEARS) {
     const warnings = []
     for (const c of companies) for (const w of (results[c.code][y] || {}).warnings || []) warnings.push({ ...w, company: c.code, year: y })
-    const [icW, icPairs] = icChecks(y, recs, tr, cos)
+    const [icW, icPairs] = icChecks(y, recs, tr, cos, group)
     warnings.push(...icW)
     const [tech, l3] = techniques(y, recs, cos, itemsByCo)
     const omitted = ACCOUNTS.filter((a) => a.short && recs.some((r) => r.acct === a.key && r.year === y && r.ic === '外部')).map((a) => a.label)

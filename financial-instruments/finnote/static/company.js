@@ -37,8 +37,9 @@ export function tabStatus(k) {
 
 // ---- 入力の部品 -------------------------------------------------------------------------
 function mark(path) { CO.changed.add(path); CO.dirty = true; updateBar() }
+const icur = (it) => ((it?.currency || '').trim().toUpperCase() || cur())
 function numIn(obj, key, path, opts = {}) {
-  const fc = opts.fc ?? foreign()
+  const fc = opts.fc ?? (obj && obj.account && LOAN_ACCTS.includes(obj.account) ? icur(obj) !== 'JPY' : foreign())
   const fmt = (v) => (v === null || v === undefined || v === '' ? '' : fc ? num2(v) : yen(v))
   return h('input', { class: 'num', value: fmt(obj[key]), disabled: opts.disabled, placeholder: opts.placeholder || '',
     onchange: (e) => { const v = parseNum(e.target.value); obj[key] = v; e.target.value = fmt(v); mark(path) } })
@@ -248,7 +249,8 @@ function itemsTab(group) {
     return h('tr', { 'data-row': 'it-' + it.id },
       h('td', { class: 'small muted' }, n + 1),
       group === 'sec' ? null : h('td', null, selIn(it, 'account', `items.${it.id}.account`, accOpts, { rerender: true })),
-      h('td', null, textIn(it, 'name', `items.${it.id}.name`), it.ic ? h('span', { class: 'badge', title: 'グループ内取引（連結で消去）' }, `グループ内：${it.ic}`) : null),
+      h('td', null, textIn(it, 'name', `items.${it.id}.name`), it.ic ? h('span', { class: 'badge', title: 'グループ内取引（連結で消去）' }, `グループ内：${it.ic}`) : null,
+        icur(it) !== cur() ? h('span', { class: 'badge warn', title: '外貨建て：金額はこの通貨（期末レートで円に換算）' }, icur(it)) : null),
       group === 'sec' ? h('td', null, selIn(it, 'holding', `items.${it.id}.holding`, HOLD(), { rerender: true })) : null,
       group === 'sec' ? h('td', null, selIn(it, 'sec_type', `items.${it.id}.sec_type`, SECT())) : null,
       h('td', { class: 'edit-num' }, h('div', { class: 'row', style: 'gap:2px;flex-wrap:nowrap' }, numIn(it, 'book', `items.${it.id}.book`), src(`items.${it.id}.book`))),
@@ -322,10 +324,10 @@ function detail(it) {
         h('div', null, '科目'), h('div', null, a?.label),
         h('div', null, '銘柄・相手先・内容'), textIn(it, 'name', p('name')),
         isSec ? [h('div', null, '保有区分'), selIn(it, 'holding', p('holding'), HOLD()), h('div', null, '種類'), selIn(it, 'sec_type', p('sec_type'), SECT())] : null,
-        h('div', null, `計上額（${cur()}）`), h('div', { class: 'row' }, numIn(it, 'book', p('book')), src(p('book'))),
-        h('div', null, `時価（${cur()}・入力）`), h('div', { class: 'row' }, numIn(it, 'fv', p('fv')), src(p('fv'))),
+        h('div', null, `計上額（${icur(it)}）`), h('div', { class: 'row' }, numIn(it, 'book', p('book')), src(p('book'))),
+        h('div', null, `時価（${icur(it)}・入力）`), h('div', { class: 'row' }, numIn(it, 'fv', p('fv')), src(p('fv'))),
         isSec ? [h('div', null, `取得原価（${cur()}）`), h('div', { class: 'row' }, numIn(it, 'cost', p('cost')), src(p('cost')))] : null,
-        h('div', null, `償還・返済予定額（${cur()}）`), h('div', { class: 'row' }, numIn(it, 'redemption', p('redemption'), { placeholder: '計上額と異なる場合のみ' }), src(p('redemption'))),
+        h('div', null, `償還・返済予定額（${icur(it)}）`), h('div', { class: 'row' }, numIn(it, 'redemption', p('redemption'), { placeholder: '計上額と異なる場合のみ' }), src(p('redemption'))),
         h('div', null, '時価の算定方法'), selIn(it, 'fv_method', p('fv_method'), [['', `既定（${(S.meta.fv_methods[rr?.method] || '—').replace(/（.*$/, '')}）`], ...METH()]),
         h('div', null, 'レベル'), selIn(it, 'level', p('level'), [['', `自動判定${rr?.level_guess ? '（レベル' + rr.level_guess + '）' : ''}`], [1, 'レベル1'], [2, 'レベル2'], [3, 'レベル3']], { number: true }),
         h('div', null, '重要な観察できないインプット'), h('label', null, h('input', { type: 'checkbox', checked: it.unobservable, onchange: (e) => { it.unobservable = e.target.checked; mark(p('unobservable')) } }), ' 使っている（レベル3の判定）'),
@@ -347,9 +349,9 @@ function detail(it) {
           h('div', null, '担保'), textIn(it, 'collateral', p('collateral'), { placeholder: '例：無担保・不動産' }),
           foreign() ? null : [h('div', null, '通貨（外貨建て）'), h('div', { class: 'row' }, textIn(it, 'currency', p('currency'), { placeholder: '円は空欄。例：USD', style: 'max-width:110px' }),
             h('span', { class: 'small muted' }, '外貨建てなら、金額はその通貨で入力（期末レート・利払日のレートは基本情報の「為替レート」）'))],
-          h('div', null, `当期の${ACC()[it.account]?.side === 'asset' ? '受取' : '支払'}利息（実際・元帳・${cur()}）`), h('div', { class: 'row' }, numIn(it, 'yint_actual', p('yint_actual'), { placeholder: '元帳の額' }), src(p('yint_actual')),
+          h('div', null, `当期の${ACC()[it.account]?.side === 'asset' ? '受取' : '支払'}利息（実際・元帳・${cur()}）`), h('div', { class: 'row' }, numIn(it, 'yint_actual', p('yint_actual'), { placeholder: '元帳の額', fc: foreign() }), src(p('yint_actual')),
             h('label', { class: 'small' }, h('input', { type: 'checkbox', checked: !!it.yint_override, onchange: (e) => { it.yint_override = e.target.checked; mark(p('yint_override')) } }), ' 手入力を優先（自動計算を修正）')),
-          h('div', null, `期末の未収・未払（前受・前払）利息（実際・${cur()}）`), h('div', { class: 'row' }, numIn(it, 'acc_actual', p('acc_actual'), { placeholder: '元帳の額' }), src(p('acc_actual')),
+          h('div', null, `期末の未収・未払（前受・前払）利息（実際・${cur()}）`), h('div', { class: 'row' }, numIn(it, 'acc_actual', p('acc_actual'), { placeholder: '元帳の額', fc: foreign() }), src(p('acc_actual')),
             h('label', { class: 'small' }, h('input', { type: 'checkbox', checked: !!it.acc_override, onchange: (e) => { it.acc_override = e.target.checked; mark(p('acc_override')) } }), ' 手入力を優先（自動計算を修正）'))] : null),
       rr?.level_steps ? h('div', null, h('h3', null, 'レベルの判定の記録'), h('ul', { class: 'steps' }, rr.level_steps.map(([c, yes]) => h('li', { class: yes ? 'yes' : 'no' }, h('span', { class: 'rule' }, yes ? '該当する' : '該当しない'), '　', c)),
         h('li', { class: 'yes' }, h('span', { class: 'rule' }, `自動判定：レベル${rr.level_guess}`), rr.level_override ? `　→ 入力によりレベル${rr.level}（理由：${it.level_reason || '空欄'}）` : ''))) : null,
@@ -385,8 +387,8 @@ function dcfBlock(it, rr, acc) {
   const t = rr.terms
   return h('div', { class: 'card', id: 'dcf-' + it.id },
     h('div', { class: 'row' }, h('h3', { style: 'margin:0' }, `${acc[it.account].label}：${it.name}`), h('span', { class: 'spacer' }),
-      '割引率 ', V(dr), '　時価 ', V(`${I}:fv`), foreign() ? ['　円換算 ', V(`${I}:fv_j`)] : null),
-    h('div', { class: 'small muted' }, rr.sched.length && rr.sched[0].gen ? `返済予定表の入力がないため、返済条件（${t?.method === 'equal' ? '元金均等' : '満期一括'}・契約利率 ${pct(t?.rate || 0, 3)}・${t?.freq}か月ごと・最終期日 ${it.maturity}）から各回を作成しました。` : '返済予定表の入力（各回の元本・利息）を使っています。'),
+      '割引率 ', V(dr), '　時価 ', V(`${I}:fv`), node(`${I}:fv_j`) ? ['　円換算 ', V(`${I}:fv_j`)] : null),
+    h('div', { class: 'small muted' }, rr.sched.length && rr.sched[0].gen ? `返済予定表の入力がないため、返済条件（${({ equal: '元金均等', bullet: '満期一括', annuity: '元利均等' })[t?.method] || '—'}${t?.prepay ? '・利息は前払い' : ''}・契約利率 ${pct(t?.rate || 0, 3)}・${t?.freq}か月ごと・最終期日 ${it.maturity}）から各回を作成しました。` : '返済予定表の入力（各回の元本・利息）を使っています。'),
     h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' },
       h('thead', null, h('tr', null, ['回', '支払日', '元本', '利息', '元利金', '日数', '年数', '割引係数', '現在価値'].map((x) => h('th', null, x)))),
       h('tbody', null, rr.sched.map((s) => {

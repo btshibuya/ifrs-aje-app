@@ -21,6 +21,7 @@ def new_group() -> dict:
         "rounding": "floor",      # floor 切捨て／round 四捨五入
         "status_text": dict(DEFAULT_STATUS_TEXT),
         "days_basis": 365,        # 割引計算の年数 ＝ 日数 ÷ 365
+        "int_tol_pct": 0.01,      # 利息の照合の許容差（実際の額に対する割合）
         "fy_end": {"prior": "2026-03-31", "cur": "2027-03-31"},   # 会社を追加したときの既定の期末日
     }
 

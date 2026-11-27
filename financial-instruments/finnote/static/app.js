@@ -165,7 +165,8 @@ function settingsPage() {
           f('前期末（会社追加時の既定）', inp(g.fy_end, 'prior', 'date')), f('当期末（会社追加時の既定）', inp(g.fy_end, 'cur', 'date')),
           f('注記の単位', h('select', { onchange: (e) => { g.unit = e.target.value } }, [['thousand', '千円'], ['million', '百万円']].map(([v, l]) => h('option', { value: v, selected: g.unit === v }, l)))),
           f('端数処理', h('select', { onchange: (e) => { g.rounding = e.target.value } }, [['floor', '切捨て'], ['round', '四捨五入']].map(([v, l]) => h('option', { value: v, selected: g.rounding === v }, l)))),
-          f('割引計算の年数', h('select', { onchange: (e) => { g.days_basis = Number(e.target.value) } }, [[365, '日数 ÷ 365'], [360, '日数 ÷ 360']].map(([v, l]) => h('option', { value: v, selected: Number(g.days_basis || 365) === v }, l))))),
+          f('割引計算の年数', h('select', { onchange: (e) => { g.days_basis = Number(e.target.value) } }, [[365, '日数 ÷ 365'], [360, '日数 ÷ 360']].map(([v, l]) => h('option', { value: v, selected: Number(g.days_basis || 365) === v }, l)))),
+          f('利息の照合の許容差（実際の額に対する％）', h('input', { type: 'number', step: '0.1', min: '0', style: 'width:8em', value: String(Math.round(Number(g.int_tol_pct ?? 0.01) * 1e6) / 1e4), onchange: (e) => { const v = Number(e.target.value); if (Number.isFinite(v) && v >= 0) g.int_tol_pct = v / 100 } }))),
         h('div', { style: 'margin-top:10px' }, h('button', { class: 'btn btn-primary', onclick: saveGroup }, '保存して再計算'))),
       h('div', { class: 'card' }, h('h2', null, '金融商品の状況に関する事項（文章）'),
         [['policy', '（1）金融商品に対する取組方針'], ['risk', '（2）金融商品の内容及びそのリスク'], ['management', '（3）金融商品に係るリスク管理体制'], ['supplement', '（4）時価等に関する事項についての補足説明']].map(([k, l]) =>

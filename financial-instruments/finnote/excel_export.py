@@ -93,8 +93,8 @@ def export_xlsx(state: dict, calc: dict) -> bytes:
             fv = f"={IC['計上額（現地通貨）']}{i}"
         elif meth == "dcf":
             fv = f"=SUMIFS(割引計算!${CC['現在価値']}:${CC['現在価値']},割引計算!$A:$A,{IC['年度コード']}{i},割引計算!$B:$B,{IC['会社']}{i},割引計算!$C:$C,{IC['明細ID']}{i})"
-            if r.get("acc_fc"):
-                fv += f"-{IC['経過利息（現地通貨・時価から控除）']}{i}"
+            if r.get("acc_fc"):   # 経過利息は差し引く。利息の前払いなら前払（前受）利息を足す
+                fv += f"{'+' if r.get('acc_prepaid') else '-'}{IC['経過利息（現地通貨・時価から控除）']}{i}"
         else:
             fv = T[r["fv_fc"]]["value"]
         vals = {
