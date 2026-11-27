@@ -59,6 +59,8 @@ def state():
     cys = store.all_cy()
     return {
         "group": store.group(), "companies": store.companies(), "docs": store.docs(),
+        "consol_items": store.get_kv("consol_items") or {"unrealized": [], "retained": []},
+        "reviews": store.get_kv("reviews") or {},
         "journal": {"filename": j.get("filename"), "doc": j.get("doc"), "count": len(j.get("lines") or []), "errors": j.get("errors") or []},
         "cy_status": {code: {y: {"exists": True, "pdf": (cy.get("status") or {}).get("pdf"),
                                  "reviewed": (cy.get("status") or {}).get("reviewed"),
@@ -204,6 +206,17 @@ async def upload_journals(file: UploadFile = File(...)):
 @app.get("/api/journals")
 def get_journals():
     return store.get_kv("journals") or {"lines": [], "errors": []}
+
+
+@app.put("/api/consol_items")
+def put_consol_items(body: dict = Body(...)):
+    """連結特有の項目（未実現利益・子会社の留保利益）の入力"""
+    data = {"unrealized": body.get("unrealized") or [], "retained": body.get("retained") or []}
+    for k in data:
+        for i, row in enumerate(data[k]):
+            row["id"] = str(row.get("id") or f"{k[0]}{i + 1}")
+    store.set_kv("consol_items", data, _who(body))
+    return data
 
 
 @app.get("/api/journals/template.xlsx")

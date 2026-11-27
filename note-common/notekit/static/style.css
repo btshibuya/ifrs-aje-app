@@ -248,6 +248,7 @@ tr.flash td { background: #fff3c4 !important; transition: background .3s; }
 /* ===== 閲覧用（サーバーなし）のとき ===== */
 .static-banner { background: var(--cyan-soft); color: var(--navy); border-bottom: 1px solid #bfe6f8; padding: 6px 16px; font-size: 12.5px; position: fixed; left: 0; right: 0; bottom: 0; z-index: 30; text-align: center; }
 .static-mode .page-head .tools .btn, .static-mode .save-bar { display: none !important; }
+.static-mode .page-head .tools .btn.keep { display: inline-flex !important; }
 .static-mode main { padding-bottom: 50px; }
 
 /* ===== スマートフォン・幅の狭い画面 ===== */
@@ -279,3 +280,11 @@ tr.flash td { background: #fff3c4 !important; transition: background .3s; }
   .kpi .k { min-width: 0; flex: 1 1 140px; }
 }
 @media (prefers-reduced-motion: reduce) { .sidebar { transition: none; } }
+
+/* ===== 確認（レビュー）の記録と質疑 ===== */
+.review-box { border-top: 2px solid var(--line); margin-top: 14px; padding-top: 6px; }
+.review-c { border-left: 3px solid #f0a030; background: #fffaf0; padding: 4px 8px; margin: 6px 0; border-radius: 4px; }
+.review-c.resolved { border-left-color: var(--line); background: #f7f8fa; color: var(--sub); }
+.v.rv-ok::after, .vcell.rv-ok::after { content: '✓'; color: #1a8a4a; font-size: 10px; margin-left: 2px; vertical-align: super; }
+.v.rv-q::after, .vcell.rv-q::after { content: '●'; color: #e08a00; font-size: 9px; margin-left: 2px; vertical-align: super; }
+.v.rv-changed::after, .vcell.rv-changed::after { content: '！'; color: #c0392b; font-size: 10px; margin-left: 2px; vertical-align: super; }

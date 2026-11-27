@@ -135,12 +135,12 @@ export function node(id) { return S.calc?.trace?.[id] }
 export function V(id, text, opts = {}) {
   const n = node(id)
   const label = text ?? (n ? (opts.unit ? unitVal(n.value) : fmtNode(n)) : '—')
-  return h('span', { class: 'v', 'data-node': id, title: n ? n.label + '（押すと計算過程）' : '', onclick: (e) => { e.stopPropagation(); window.openNode(id) } }, label)
+  return h('span', { class: 'v ' + (window.reviewClass?.(id) || ''), 'data-node': id, title: n ? n.label + '（押すと計算過程）' : '', onclick: (e) => { e.stopPropagation(); window.openNode(id) } }, label)
 }
 // 表のセル全体を押せるようにする
 export function VC(id, text, cls = 'num') {
   const n = node(id)
-  return h('td', { class: cls + ' vcell', 'data-node': id, title: n ? n.label : '', onclick: () => n && window.openNode(id) }, text ?? (n ? yen(n.value) : ''))
+  return h('td', { class: cls + ' vcell ' + (window.reviewClass?.(id) || ''), 'data-node': id, title: n ? n.label : '', onclick: () => n && window.openNode(id) }, text ?? (n ? yen(n.value) : ''))
 }
 
 export function srcBadge(src, onOpen) {

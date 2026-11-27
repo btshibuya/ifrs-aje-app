@@ -11,6 +11,7 @@ const NOTE_SECTIONS = [
   ['3. 税率変更', '3. 法人税等の税率の変更'],
   ['4. グループ通算制度', '4. 法人税及び地方法人税'],
   ['各社の実効税率と会社区分', '（参考）各社の法定実効税率'],
+  ['増減分析（前期末→当期末）', '（参考）繰延税金資産・負債の増減分析'],
 ]
 
 function singleTree({ parts }) {
@@ -38,7 +39,7 @@ function singleTree({ parts }) {
 }
 
 function consolTree({ top }) {
-  const items = [['home', '会社別の状況', '#/'], ['journals', '連結仕訳の取込み', '#/journals'], ['notes', '連結注記', '#/notes'], ['checks', '確認事項', '#/checks']]
+  const items = [['home', '会社別の状況', '#/'], ['journals', '連結仕訳の取込み', '#/journals'], ['items', '連結特有の項目', '#/items'], ['notes', '連結注記', '#/notes'], ['checks', '確認事項', '#/checks']]
   return {
     header: null,
     steps: items.map(([key, label, href]) => {
@@ -55,9 +56,9 @@ function consolTree({ top }) {
 configureNav({
   modes: [
     { key: 'single', label: '単体（会社別）', match: (top) => top === 'co', go: () => { location.hash = CO.code ? `#/co/${CO.code}/${CO.tab || 'pdf'}` : '#/co' }, tree: singleTree },
-    { key: 'consol', label: '連結', match: (top) => ['journals', 'notes', 'checks', 'home'].includes(top), go: () => { location.hash = '#/notes' }, tree: consolTree },
+    { key: 'consol', label: '連結', match: (top) => ['journals', 'items', 'notes', 'checks', 'home'].includes(top), go: () => { location.hash = '#/notes' }, tree: consolTree },
   ],
-  common: [['settings', '設定（マスタ・会社）', '#/settings'], ['audit', '変更履歴', '#/audit']],
+  common: [['reviews', '確認・質疑', '#/reviews'], ['settings', '設定（マスタ・会社）', '#/settings'], ['audit', '変更履歴', '#/audit']],
 })
 
 export { renderSidebar }

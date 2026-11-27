@@ -1,5 +1,6 @@
 // 検証パネル：数値を押すと、計算式・参照元・出典（申告書PDFの該当箇所）を表示する
 import { S, h, api, node, fmtNode, yen, pct, modal, companyName, toast, fileUrl, STATIC } from './util.js'
+import { reviewBlock } from './review.js'
 
 const panel = () => document.getElementById('panel')
 const wordCache = {}
@@ -12,9 +13,9 @@ async function pageInfo(doc, page) {
 
 function coOf(id) {
   if (id.startsWith('C:')) return '連結'
+  if (/^(J:[^:]+:[UR]|X:)/.test(id)) return '連結特有'   // 連結特有の項目（未実現利益・留保利益）の自動計算
   if (id.startsWith('J:')) return '仕訳'
   if (id.startsWith('G:')) return '通算G'
-  if (id.startsWith('X:')) return id.split(':').pop()
   return id.split(':')[0]
 }
 
@@ -131,7 +132,7 @@ function companyTable(id, pbtId) {
   return h('div', null, h('h3', null, `会社別の内訳（${m.size}社・項目）`),
     h('table', { class: 'tbl drill-tbl' }, h('thead', null, h('tr', null, h('th', null, '会社'), h('th', null, '金額'), h('th', null, '構成比'), pbt ? h('th', null, '率（÷ 税引前利益）') : null)),
       h('tbody', null, rows.map(([co, v]) => h('tr', { class: 'vcell', onclick: () => openNode(v.ids.length === 1 ? v.ids[0] : v.ids[0]) },
-        h('td', null, h('span', { class: 'badge', style: 'font-size:10px;padding:0 4px' }, co), ' ', co === '仕訳' ? '連結仕訳' : co === '連結' || co === '通算G' ? co : companyName(co),
+        h('td', null, h('span', { class: 'badge', style: 'font-size:10px;padding:0 4px' }, co), ' ', co === '仕訳' ? '連結仕訳' : co === '連結特有' ? '連結特有の項目' : co === '連結' || co === '通算G' ? co : companyName(co),
           v.ids.length > 1 ? h('span', { class: 'small muted' }, `（${v.ids.length}件）`) : null),
         h('td', { class: 'num' }, fmtNode({ value: v.value, unit: n.unit })),
         h('td', { class: 'num small' }, total ? (v.value / total * 100).toFixed(1) + '%' : ''),
@@ -217,7 +218,7 @@ export function openNode(id, push = true) {
       S.panelStack.length > 1 ? h('button', { class: 'btn btn-sm', onclick: () => { S.panelStack.pop(); openNode(S.panelStack[S.panelStack.length - 1], false) } }, '← 戻る') : null,
       h('button', { class: 'btn btn-sm', onclick: () => { p.classList.remove('open'); S.panelStack = []; highlight(null) } }, '×')),
     h('div', { class: 'crumbs' }, S.panelStack.slice(0, -1).map((x) => h('a', { onclick: () => openNode(x) }, (node(x)?.label || x).slice(0, 14) + ' ›'))),
-    h('div', { class: 'small muted' }, co === '連結' ? '連結' : co === '仕訳' ? '連結仕訳' : `${co} ${companyName(co)}`, id.includes(':cur:') || id.startsWith('C:cur') || id.startsWith('J:cur') ? '・当期' : id.includes(':prior:') || id.startsWith('C:prior') || id.startsWith('J:prior') ? '・前期' : ''),
+    h('div', { class: 'small muted' }, co === '連結' ? '連結' : co === '仕訳' ? '連結仕訳' : co === '連結特有' ? '連結特有の項目' : `${co} ${companyName(co)}`, /^[CJX]:cur|:cur:/.test(id) ? '・当期' : /^[CJX]:prior|:prior:/.test(id) ? '・前期' : /^[CJX]:pp|:pp:/.test(id) ? '・前々期' : ''),
     h('div', { style: 'font-weight:700;margin:2px 0' }, n.label),
     h('div', { class: 'val' }, fmtNode(n)),
     n.kind === 'input' ? h('div', { class: 'badge' }, '入力値') : null,
@@ -229,6 +230,7 @@ export function openNode(id, push = true) {
     n.pct ? companyTable(n.pct[0], n.pct[1]) : companyTable(id),
     refsByCo.length ? h('h3', null, '計算過程のドリルダウン') : null,
     refsByCo.length ? drillTable(id) : null,
+    reviewBlock(id, () => openNode(id, false)),
     h('div', { class: 'small muted', style: 'margin-top:10px;word-break:break-all' }, 'ID: ' + id),
   )
   highlight(id)

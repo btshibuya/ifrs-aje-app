@@ -183,7 +183,8 @@ def test_note_totals_tie(calc):
         assert T[b["dta_total"]]["value"] == pytest.approx(dta + b["va_nol"]["value"] + b["va_temp"]["value"])
         # 注記の純額 ＝ 各社の純額 ＋ 連結仕訳の繰延税金資産・負債
         co_net = sum(r[y]["totals"]["net"] for r in c["results"].values())
-        j_net = sum(ln["debit"] - ln["credit"] for ln in s["journals"] if ln["year"] == y and ln["acct_type"] in ("繰延税金資産", "繰延税金負債"))
+        j_net = sum(ln["debit"] - ln["credit"] for ln in s["journals"] + c["auto_lines"]
+                    if ln["year"] == y and ln["acct_type"] in ("繰延税金資産", "繰延税金負債"))
         assert T[b["net"]]["value"] == pytest.approx(co_net + j_net)
         # 連結BSの資産 − 負債 ＝ 純額
         assert T[b["bs_dta"]]["value"] - T[b["bs_dtl"]]["value"] == pytest.approx(T[b["net"]]["value"])
@@ -254,7 +255,7 @@ def test_excel_export(calc):
 
 def test_journal_parse():
     p = parse_journal(demo.journal_xlsx(), "x.xlsx")
-    assert not p["errors"] and len(p["lines"]) == 44
+    assert not p["errors"] and len(p["lines"]) == 24   # 未実現利益・留保利益の税効果は連結特有の項目で自動計算
 
 
 # ---- 第1回：税率の自動計算・年度の繰越 -----------------------------------
@@ -566,3 +567,82 @@ def test_rec_pct_nodes(calc):
         pn = T[row["pct_id"]]
         assert pn["value"] == pytest.approx(row["amount"] / rec["pbt_value"])
         assert pn["refs"][-1] == rec["pbt"]
+
+
+# ---- 令和6年度改正（外形標準課税の対象拡大）・令和7年度改正（中小法人の軽減税率） ----------------
+
+def test_small_corp_tsg_excluded_from_special_rate():
+    pf = {"mode": "auto", "gaikei": False, "small_corp": True, "reduced_ent": True, "jurisdictions": [{"code": "STD", "ratio": 1}]}
+    r, why = taxlaw.auto_rates(pf, "2026-04-01", "2027-03-31", 3_000_000)
+    assert r["corp"] == 0.15
+    r, why = taxlaw.auto_rates(pf, "2026-04-01", "2027-03-31", 3_000_000, tsg=True)
+    assert r["corp"] == 0.19 and "通算法人" in why["corp"]
+    # 2025年3月以前に開始の年度は、通算法人も15%
+    r, _ = taxlaw.auto_rates(pf, "2024-04-01", "2025-03-31", 3_000_000, tsg=True)
+    assert r["corp"] == 0.15
+    # 軽減対象所得金額（通算グループで配分）を超える部分は本則の税率
+    r, why = taxlaw.auto_rates(pf, "2026-04-01", "2027-03-31", 3_000_000, tsg=True, small_limit=2_000_000)
+    assert r["corp"] == 0.232 and "軽減対象所得金額 2,000,000円" in why["corp"]
+
+
+def test_small_corp_over_1bn_uses_17pct():
+    row, why = taxlaw.small_rate_row("2026-04-01", "2027-03-31", None, False, 1_500_000_000)
+    assert row["value"] == 0.17 and "10億円" in why
+    row, _ = taxlaw.small_rate_row("2024-04-01", "2025-03-31", None, False, 1_500_000_000)
+    assert row["value"] == 0.15      # 改正前の年度
+    tax = taxlaw.corp_tax_amount(1_500_000_000, 0.232, True, 0.17)
+    assert tax == 8_000_000 * 0.17 + (1_500_000_000 - 8_000_000) * 0.232
+
+
+def _gk(pf, fy, cut="2027-03-31", prev=False, period="current"):
+    return taxlaw.judge_gaikei({**taxlaw.default_profile(), **pf}, period, fy, cut, None, prev)
+
+
+def test_gaikei_judgement_rules():
+    base = {"gaikei_mode": "auto"}
+    assert _gk({**base, "capital": 300_000_000}, "2026-04-01")[0] is True
+    # 減資：前期に対象で、資本金＋資本剰余金が10億円超（2025年4月以後開始）
+    pf = {**base, "capital": 100_000_000, "capital_surplus": 1_000_000_000}
+    assert _gk(pf, "2025-04-01", prev=True)[0] is True
+    assert _gk(pf, "2025-04-01", prev=False)[0] is False
+    assert _gk(pf, "2024-04-01", cut="2025-03-31", prev=True)[0] is False   # 適用前
+    # 100%子法人等：親の払込資本50億円超、子の資本金1億円以下・払込資本2億円超（2026年4月以後開始）
+    sub = {**base, "capital": 50_000_000, "capital_surplus": 200_000_000, "wholly_owned": True, "parent_paid_in": 6_000_000_000}
+    ok, why = _gk(sub, "2026-04-01")
+    assert ok and "100%子法人等" in why
+    assert _gk(sub, "2025-04-01", cut="2026-03-31")[0] is False            # 2025年度開始はまだ対象外
+    assert _gk({**sub, "parent_paid_in": 4_000_000_000}, "2026-04-01")[0] is False
+    assert _gk({**sub, "capital_surplus": 100_000_000}, "2026-04-01")[0] is False   # 払込資本 1.5億円
+    # 法令の成立日：2024年3月28日より前の基準日では使わない
+    assert _gk(sub, "2026-04-01", cut="2024-03-27")[0] is False
+
+
+def test_gaikei_manual_next_period():
+    pf = {"gaikei": False, "gaikei_next": True}
+    assert _gk(pf, "2025-04-01")[0] is False
+    assert _gk(pf, "2026-04-01", period="near")[0] is True
+
+
+def test_gaikei_switch_changes_near_far_rates_only(calc):
+    """2026年3月期末：当期は外形標準課税の対象外、翌期以降は100%子法人等として対象 → 事業税の税率が期間で変わる"""
+    import copy
+    st = copy.deepcopy(calc[0])
+    cy = st["cy"]["S02"]["prior"]
+    cy["profile"] = {**cy["profile"], "gaikei_mode": "auto", "capital": 50_000_000, "capital_surplus": 250_000_000,
+                     "wholly_owned": True, "parent_paid_in": 8_000_000_000, "prev_gaikei": False, "small_corp": False}
+    res = compute_all(st)
+    r = res["results"]["S02"]["prior"]
+    assert r["gaikei"] == {"current": False, "near": True, "far": True}
+    assert r["raw_rates"]["current"]["special"] == 0.37 and r["raw_rates"]["near"]["special"] == 2.6
+    why = res["trace"]["S02:prior:rate:near:enterprise"]["formula"] + str(res["trace"]["S02:prior:rate:near:enterprise"].get("note") or "")
+    assert "100%子法人等" in why
+
+
+def test_saved_national_master_gets_new_law_rows():
+    """以前に保存した法令マスタ（新しい項目がない）でも、令和7年度改正の行が使われる"""
+    old = [r for r in taxlaw.NATIONAL_LAW if r["key"] not in ("corp_small_tsg", "corp_small_over")]
+    nm = taxlaw.national_master({"national_law": old})
+    assert {"corp_small_tsg", "corp_small_over", "gaikei_sub_paid_in"} <= {r["key"] for r in nm}
+    # 保存した側の値は残る（同じキーは足さない）
+    edited = [dict(r, value=0.2) if r["key"] == "corp" else r for r in old]
+    assert [r["value"] for r in taxlaw.national_master({"national_law": edited}) if r["key"] == "corp"] == [0.2]

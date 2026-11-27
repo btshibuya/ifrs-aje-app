@@ -12,4 +12,5 @@ class Store(_Store):
 
     def state(self) -> dict:
         # 税効果では連結仕訳も計算に渡す
-        return {**super().state(), "journals": (self.get_kv("journals") or {}).get("lines", [])}
+        return {**super().state(), "journals": (self.get_kv("journals") or {}).get("lines", []),
+                "consol_items": self.get_kv("consol_items") or {"unrealized": [], "retained": []}}

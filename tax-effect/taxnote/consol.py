@@ -10,7 +10,7 @@
 """
 from __future__ import annotations
 
-from . import classify, recover, taxlaw
+from . import classify, consol_items, recover, taxlaw
 from .recdetail import _pct_node, detail_rows, line_kind
 from .company import BUCKETS, compute_cy, nat_income, parse_nols, parse_temp, taxable_extra
 from .masters import DTA_NOTE_ITEMS, DTL_NOTE_ITEMS
@@ -35,6 +35,12 @@ def _group_ctx(y: str, companies: list[dict], state: dict, group: dict, tr: Trac
         return out
     for name in ("current", "near", "far"):
         ids = []
+        # 中小通算法人の軽減対象所得金額：800万円 × 各社の所得 ÷ 通算グループの所得の合計（所得のある会社）
+        incs = {}
+        for c in tsg:
+            cy = state["cy"][c["code"]][y]
+            incs[c["code"]] = taxlaw.expected_incomes(cy, {**taxlaw.default_profile(), **(cy.get("profile") or {})})[name]
+        pos_total = sum(v for v in incs.values() if v > 0)
         for c in tsg:
             cy = state["cy"][c["code"]][y]
             pf = {**taxlaw.default_profile(), **(cy.get("profile") or {})}
@@ -43,10 +49,12 @@ def _group_ctx(y: str, companies: list[dict], state: dict, group: dict, tr: Trac
             nm = taxlaw.national_master(group)
             cut = cy.get("fy_end") or st
             full = (taxlaw.law_value("corp", st, cut, nm) or {}).get("value", 0.0)
-            sm = taxlaw.law_value("corp_small", st, cut, nm) if pf.get("small_corp") else None
+            sm = taxlaw.small_rate_row(st, cut, nm, True, inc)[0] if pf.get("small_corp") else None
+            limit = taxlaw.SMALL_CORP_LIMIT * (inc / pos_total) if (inc > 0 and pos_total > 0) else 0.0
+            out.setdefault(c["code"], {"group_base": {}, "group_base_ids": {}}).setdefault("small_limit", {})[name] = limit
             if inc >= 0:
-                base = taxlaw.corp_tax_amount(inc, full, bool(sm), sm["value"] if sm else None)
-                txt = (f"見込所得 {inc:,.0f}円（800万円まで {sm['value'] * 100:g}%・超える部分 {full * 100:g}%）" if sm
+                base = taxlaw.corp_tax_amount(inc, full, bool(sm), sm["value"] if sm else None, limit)
+                txt = (f"見込所得 {inc:,.0f}円（軽減対象所得金額 {limit:,.0f}円まで {sm['value'] * 100:g}%・超える部分 {full * 100:g}%）" if sm
                        else f"見込所得 {inc:,.0f}円 × 法人税率 {full * 100:g}%")
             else:
                 # 損益通算：欠損の見込みは他社の所得から差し引く（負の値のまま合計する）
@@ -197,6 +205,8 @@ def _va_change(y: str, companies: list[dict], results: dict, journals: list[dict
 def journal_side(ln: dict) -> tuple[str, str]:
     """連結仕訳の繰延税金資産・負債の行を、注記のどこに入れるか（"va"／"dtl"／"dta", 注記項目）。Excel出力と共通"""
     ni = ln.get("note_item") or "その他"
+    if ln.get("side"):   # 連結特有の項目（自動計算）は行を作るときに決めている
+        return ln["side"], ni
     if ni == "評価性引当額":
         return "va", ni
     if (ni in DTL_NOTE_ITEMS and ni != "その他") or (ni == "その他" and ln["acct_type"] == "繰延税金負債"):
@@ -206,6 +216,13 @@ def journal_side(ln: dict) -> tuple[str, str]:
 
 def _jid(year: str, ln: dict) -> str:
     return f"J:{year}:{ln['row']}"
+
+
+def _jl(ln: dict) -> str:
+    """連結仕訳の行の見出し（自動計算の行は「連結特有の項目」）"""
+    if ln.get("auto"):
+        return f"連結特有の項目（自動計算）{ln.get('memo') or ''}"
+    return f"連結仕訳 {ln['row']}行目 {ln['category']}"
 
 
 def compute_all(state: dict) -> dict:
@@ -238,14 +255,124 @@ def compute_all(state: dict) -> dict:
                  ln["debit"] - ln["credit"],
                  {"type": "journal", "file": ln.get("file"), "row": ln["row"], "sheet": ln.get("sheet"),
                   "text": f"借方 {ln['debit']:,.0f}／貸方 {ln['credit']:,.0f}　{ln.get('memo') or ''}"})
+    # 連結特有の項目（未実現利益・子会社の留保利益）の税効果を自動計算し、連結仕訳と同じ形の行にする
+    auto_lines, auto_warn = consol_items.build(state.get("consol_items"), state, results, parent, tr, journals)
+    journals = journals + auto_lines
     notes = {y: _notes_for_year(y, companies, results, journals, parent, group, tr) for y in YEARS}
+    for y in YEARS:
+        notes[y]["warnings"] += [{"company": "連結", "text": w} for w in auto_warn.get(y, [])]
     _merge_small_rows(notes, group, tr)
     for y in YEARS:
         notes[y]["display"] = _display(notes[y]["breakdown"], group, tr)
         notes[y]["va_change"] = _va_change(y, companies, results, journals, tr)
+    notes["cur"]["movement"] = _movement(companies, results, journals, notes, tr)
     groups = {y: ctx[y].get("_group") for y in CHAIN if ctx[y].get("_group")}
     return {"trace": tr.nodes, "results": results, "notes": notes, "tsg_groups": groups,
+            "auto_lines": auto_lines,
             "companies": [{k: c.get(k) for k in ("code", "name", "is_parent", "tsg", "foreign")} for c in companies]}
+
+
+def _lin(tr: Trace, id: str, label: str, terms: list[tuple[str, int]], note: str | None = None) -> str:
+    """符号つきの足し算のノード（terms：(ノードID, ±1)）。存在しないノードは除く"""
+    terms = [(i, sg) for i, sg in terms if i in tr.nodes]
+    f = []
+    for k, (_, sg) in enumerate(terms):
+        f.append(("− " if sg < 0 else ("＋ " if k else "")) + "{%d}" % k)
+    tr.add(id, label, sum(sg * tr.get(i) for i, sg in terms), " ".join(f) if f else "0（該当なし）", [i for i, _ in terms], note=note)
+    return id
+
+
+def _movement(companies: list[dict], results: dict, journals: list[dict], notes: dict, tr: Trace) -> dict | None:
+    """繰延税金資産・負債の増減分析（前期末 → 当期末）
+
+    行ごとに：前期末 ＋ 税率変更 ＋ 連結仕訳・連結特有の項目の増減 ＋ 一時差異等の増減（発生・解消・回収可能性の見直し） ＝ 当期末
+      税率変更：当期末の一時差異等に、当期の税率と改正前の税率をそれぞれあてはめた差（項目ごと・会社ごと）
+      一時差異等の増減：残り（当期末 − 前期末 − 税率変更 − 連結仕訳の増減）
+    下の段で、純額の増減を「法人税等調整額」「その他の包括利益」「その他」に分ける。
+    """
+    if not notes.get("prior") or not notes.get("cur"):
+        return None
+    P, Q = "C:cur", "C:prior"
+    M = "C:cur:mv"
+    cur = [(c, results[c["code"]]["cur"]) for c in companies if "cur" in results[c["code"]]]
+    jl = {y: [ln for ln in journals if ln["year"] == y and ln["acct_type"] in ("繰延税金資産", "繰延税金負債")] for y in ("prior", "cur")}
+
+    def jterms(pred, sign: int) -> list[tuple[str, int]]:
+        out = []
+        for y, sg in (("cur", 1), ("prior", -1)):
+            for ln in jl[y]:
+                side, ni = journal_side(ln)
+                if pred(side, ni):
+                    out.append((_jid(y, ln), sg * sign))
+        return out
+
+    rows: list[dict] = []
+
+    def row(key: str, label: str, section: str, open_id: str, close_id: str, rate_terms, j_terms) -> None:
+        b = f"{M}:{key}"
+        o = _lin(tr, f"{b}:open", f"{label}（前期末）", [(open_id, 1)])
+        c = _lin(tr, f"{b}:close", f"{label}（当期末）", [(close_id, 1)])
+        r = _lin(tr, f"{b}:rate", f"{label}の税率変更による増減", rate_terms)
+        j = _lin(tr, f"{b}:journal", f"{label}の連結仕訳・連結特有の項目の増減（当期末 − 前期末）", j_terms)
+        ch = tr.add(f"{b}:change", f"{label}の一時差異等の増減（発生・解消・回収可能性の見直し）",
+                    tr.get(c) - tr.get(o) - tr.get(r) - tr.get(j), "{0} − {1} − {2} − {3}", [c, o, r, j],
+                    note="当期末 − 前期末 − 税率変更 − 連結仕訳の増減")
+        rows.append({"key": key, "label": label, "section": section, "open": o, "rate": r, "journal": j,
+                     "change": f"{b}:change", "close": c, "zero": all(abs(tr.get(x)) < 0.5 for x in (o, c, r, j, f"{b}:change"))})
+        del ch
+
+    def items_rc(kind: str, ni: str) -> list[tuple[str, int]]:
+        return [(f"{r['p']}:item:{i['id']}:rc", 1) for _, r in cur for i in r["items"] if i["kind"] == kind and i["note_item"] == ni]
+
+    labels = lambda side: [x["label"] for x in notes["prior"]["breakdown"][f"{side}_rows"]] + \
+        [x["label"] for x in notes["cur"]["breakdown"][f"{side}_rows"]]  # noqa: E731
+    seen = []
+    for ni in labels("dta"):
+        if ni in seen:
+            continue
+        seen.append(ni)
+        row(f"dta:{ni}", ni, "dta", f"{Q}:dta:{ni}", f"{P}:dta:{ni}", items_rc("deductible", ni),
+            jterms(lambda sd, n, ni=ni: sd == "dta" and n == ni, 1))
+    row("dta:nol", "税務上の繰越欠損金", "dta", f"{Q}:dta:nol", f"{P}:dta:nol",
+        [(f"{r['p']}:nolc:{n['id']}:rc", 1) for _, r in cur for n in r["nols"]], [])
+    row("va_nol", "税務上の繰越欠損金に係る評価性引当額", "va", f"{Q}:va_nol", f"{P}:va_nol",
+        [(f"{r['p']}:nolc:{n['id']}:va_rc", -1) for _, r in cur for n in r["nols"]], [])
+    row("va_temp", "将来減算一時差異等の合計に係る評価性引当額", "va", f"{Q}:va_temp", f"{P}:va_temp",
+        [(f"{r['p']}:item:{i['id']}:va_rc", -1) for _, r in cur for i in r["items"] if i["kind"] == "deductible"],
+        jterms(lambda sd, n: sd == "va", 1))
+    seen = []
+    for ni in labels("dtl"):
+        if ni in seen:
+            continue
+        seen.append(ni)
+        row(f"dtl:{ni}", ni, "dtl", f"{Q}:dtl:{ni}", f"{P}:dtl:{ni}", items_rc("taxable", ni),
+            jterms(lambda sd, n, ni=ni: sd == "dtl" and n == ni, -1))
+    # 合計：繰延税金資産（評価性引当額控除後）・繰延税金負債・純額
+    totals = {}
+    for key, label, secs in (("dta", "繰延税金資産合計", ("dta", "va")), ("dtl", "繰延税金負債合計", ("dtl",))):
+        rs_ = [r for r in rows if r["section"] in secs]
+        totals[key] = {col: _lin(tr, f"{M}:{key}_total:{col}", f"{label}（{name}）", [(r[col], 1) for r in rs_])
+                       for col, name in (("open", "前期末"), ("rate", "税率変更"), ("journal", "連結仕訳の増減"), ("change", "一時差異等の増減"), ("close", "当期末"))}
+    totals["net"] = {col: _lin(tr, f"{M}:net:{col}", f"繰延税金資産（負債）の純額（{col}）", [(totals["dta"][col], 1), (totals["dtl"][col], -1)])
+                     for col in ("open", "rate", "journal", "change", "close")}
+    # 純額の増減の内訳：法人税等調整額・その他の包括利益・その他
+    dnet = _lin(tr, f"{M}:recon:dnet", "純額の増減（当期末 − 前期末）", [(totals["net"]["close"], 1), (totals["net"]["open"], -1)])
+    pl_terms = [(r["deferred_id"], -1) for _, r in cur if r.get("deferred_id")]
+    pl_terms += [(_jid("cur", ln), -1) for ln in journals if ln["year"] == "cur" and ln["acct_type"] == "法人税等調整額"]
+    pl = _lin(tr, f"{M}:recon:pl", "法人税等調整額による増減（法人税等調整額の符号を反転）", pl_terms,
+              note="各社の法人税等調整額と、連結仕訳・連結特有の項目の法人税等調整額（借方 − 貸方）")
+    oci_terms = []
+    for c, r in cur:
+        oci_terms.append((f"{r['p']}:net_oci", 1))
+        rp = results[c["code"]].get("prior")
+        if rp:
+            oci_terms.append((f"{rp['p']}:net_oci", -1))
+    oci = _lin(tr, f"{M}:recon:oci", "その他の包括利益（評価差額金等）に係る増減", oci_terms)
+    other = tr.add(f"{M}:recon:other", "その他（開始仕訳・新規連結・在外子会社の換算差額など）",
+                   tr.get(dnet) - tr.get(pl) - tr.get(oci), "{0} − {1} − {2}", [dnet, pl, oci])
+    del other
+    return {"rows": rows, "totals": totals,
+            "recon": {"dnet": dnet, "pl": pl, "oci": oci, "other": f"{M}:recon:other"}}
 
 
 def _cell(tr: Trace, id: str, label: str, contribs: list[tuple], sign: int = 1) -> dict:
@@ -280,7 +407,7 @@ def _notes_for_year(y, companies, results, journals, parent, group, tr: Trace) -
         if ln["acct_type"] not in ("繰延税金資産", "繰延税金負債"):
             continue
         side, ni = journal_side(ln)
-        ent = (_jid(y, ln), ln["company"] or "連結", f"連結仕訳 {ln['row']}行目 {ln['category']}")
+        ent = (_jid(y, ln), ln["company"] or "連結", _jl(ln))
         if side == "va":
             j_va.append(ent)
         elif side == "dtl":
@@ -414,8 +541,8 @@ def _rate_reconciliation(y, P, res, jl, pres, group, tr: Trace, warnings) -> dic
     pl_lines = [ln for ln in jl if ln["acct_type"] == "損益"]
     for ln in pl_lines:
         jid = _jid(y, ln)
-        tr.add(jid + ":pbt", f"連結仕訳 {ln['row']}行目の利益への影響", -tr.get(jid), "−（借方 − 貸方）{0}", [jid])
-        pbt_refs.append((jid + ":pbt", ln["company"] or "連結", f"連結仕訳 {ln['row']}行目 {ln['category']}"))
+        tr.add(jid + ":pbt", f"{_jl(ln)}の利益への影響", -tr.get(jid), "−（借方 − 貸方）{0}", [jid])
+        pbt_refs.append((jid + ":pbt", ln["company"] or "連結", _jl(ln)))
     pbt = _cell(tr, f"{P}:pbt", "税金等調整前当期純利益", pbt_refs)["value"]
     lines: dict[str, list] = {}
 
@@ -448,11 +575,11 @@ def _rate_reconciliation(y, P, res, jl, pres, group, tr: Trace, warnings) -> dic
         jid = _jid(y, ln)
         tag = ln["rec_item"]
         if ln["acct_type"] in ("法人税等", "法人税等調整額"):
-            j_tax_refs.append((jid, ln["company"] or "連結", f"連結仕訳 {ln['row']}行目 {ln['category']}"))
+            j_tax_refs.append((jid, ln["company"] or "連結", _jl(ln)))
             if tag and tag not in ("一時差異", "一時差異（税率差異）"):
-                tr.meta(jid, "tax", tr.get(jid), jid, f"連結仕訳 {ln['row']}行目 {ln['account']}（借方 − 貸方）", 1.0,
+                tr.meta(jid, "tax", tr.get(jid), jid, f"{_jl(ln)} {ln['account']}（借方 − 貸方）", 1.0,
                         "税額のため100%", [], ln["company"] or "連結")
-                add(tag, jid, ln["company"] or "連結", f"連結仕訳 {ln['row']}行目")
+                add(tag, jid, ln["company"] or "連結", _jl(ln))
         elif ln["acct_type"] == "損益" and tag:
             nid = f"{jid}:rec"
             if tag in ("一時差異", "一時差異（税率差異）"):

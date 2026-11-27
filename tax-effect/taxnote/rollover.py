@@ -84,6 +84,16 @@ def roll_forward(store, who: str = "") -> list[str]:
     lines = [dict(ln, year="prior") for ln in (j.get("lines") or []) if ln["year"] == "cur"]
     store.set_kv("journals_archive", j, who)
     store.set_kv("journals", {**j, "lines": lines, "errors": [], "filename": (j.get("filename") or "") + "（前期分）"}, who)
+    # 連結特有の項目：年度ごとの金額を1年ずらす（当期は空欄。前期末の値を見ながら入れ直す）
+    ci = store.get_kv("consol_items")
+    if ci:
+        for row in ci.get("unrealized") or []:
+            a = row.get("amounts") or {}
+            row["amounts"] = {"pp": a.get("prior"), "prior": a.get("cur"), "cur": None}
+        for row in ci.get("retained") or []:
+            a = row.get("dividend") or {}
+            row["dividend"] = {"pp": a.get("prior"), "prior": a.get("cur"), "cur": None}
+        store.set_kv("consol_items", ci, who)
     pn = g.get("period_names") or {}
     cur_end = (store.get_cy(store.companies()[0]["code"], "cur") or {}).get("fy_end") if store.companies() else None
     g["period_names"] = {"prior": pn.get("cur", ""), "cur": f"{cur_end[:4]}年{int(cur_end[5:7])}月期" if cur_end else ""}

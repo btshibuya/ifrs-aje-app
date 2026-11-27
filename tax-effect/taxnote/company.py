@@ -178,6 +178,7 @@ def compute_cy(code: str, year: str, company: dict, cy: dict, prev_cy: dict | No
     profile = {**taxlaw.default_profile(), **(cy.get("profile") or {})}
     rs: dict = {}
     raw: dict = {}
+    gaikei_flags: dict = {}
     ctx = ctx or {}
     if profile["mode"] == "auto" and not company.get("foreign"):
         # 自動計算：法令マスタ・地方税マスタ × 税率の前提 × 見込所得
@@ -205,9 +206,24 @@ def compute_cy(code: str, year: str, company: dict, cy: dict, prev_cy: dict | No
         cutoff = cy.get("fy_end") or "2027-03-31"
         lm, nm = taxlaw.local_master(group), taxlaw.national_master(group)
         gb = ctx.get("group_base", {})
+        sl = ctx.get("small_limit", {})
+        # 外形標準課税の判定（期間ごと。前の期間の判定を「前期に対象だったか」に使う）
+        prev_g = ((prev_res or {}).get("gaikei") or {}).get("current")
+        if prev_g is None:
+            prev_g = bool(profile.get("prev_gaikei")) if profile.get("prev_gaikei") is not None else bool(profile.get("gaikei"))
+
+        def judge_chain(cut: str) -> dict:
+            out, pg = {}, prev_g
+            for nm_ in ("current", "near", "far"):
+                out[nm_] = taxlaw.judge_gaikei(profile, nm_, starts[nm_], cut, nm, pg)
+                pg = out[nm_][0]
+            return out
+        gk = judge_chain(cutoff)
+        gaikei_flags = {k: v[0] for k, v in gk.items()}
         for name in ("current", "near", "far"):
             inc = tr.get(f"{p}:income:{name}")
-            r_, why = taxlaw.auto_rates(profile, starts[name], cutoff, inc, gb.get(name), lm, nm)
+            r_, why = taxlaw.auto_rates(profile, starts[name], cutoff, inc, gb.get(name), lm, nm,
+                                        tsg=tsg, small_limit=sl.get(name), gaikei=gk[name])
             if why.get("_errors"):
                 warnings.append(why["_errors"])
             raw[name] = r_
@@ -217,12 +233,15 @@ def compute_cy(code: str, year: str, company: dict, cy: dict, prev_cy: dict | No
             rs[name] = trace_rates(tr, p, name, r_, "", round_etr, why, f"{p}:income:{name}")
         # 税法の改正だけの影響を見るため、同じ前提で「前期末までに成立した税法」で計算した税率
         prior_cut = taxlaw.shift_year(cutoff, -1)
-        r_, why = taxlaw.auto_rates(profile, starts["near"], prior_cut, tr.get(f"{p}:income:near"), gb.get("near"), lm, nm)
+        gk_old = judge_chain(prior_cut)
+        r_, why = taxlaw.auto_rates(profile, starts["near"], prior_cut, tr.get(f"{p}:income:near"), gb.get("near"), lm, nm,
+                                    tsg=tsg, small_limit=sl.get("near"), gaikei=gk_old["near"])
         raw["old_law_near"] = r_
         rs["old_law_near"] = trace_rates(tr, p, "old_law_near", r_, "", round_etr,
                                          {k: f"［前期末 {prior_cut} までに成立した税法・翌期］" + v for k, v in why.items()},
                                          f"{p}:income:near")
-        r_, why = taxlaw.auto_rates(profile, starts["far"], prior_cut, tr.get(f"{p}:income:far"), gb.get("far"), lm, nm)
+        r_, why = taxlaw.auto_rates(profile, starts["far"], prior_cut, tr.get(f"{p}:income:far"), gb.get("far"), lm, nm,
+                                    tsg=tsg, small_limit=sl.get("far"), gaikei=gk_old["far"])
         raw["old_law"] = r_
         rs["old_law"] = trace_rates(tr, p, "old_law", r_, "", round_etr,
                                     {k: f"［前期末 {taxlaw.shift_year(cutoff, -1)} までに成立した税法］" + v for k, v in why.items()},
@@ -566,6 +585,28 @@ def compute_cy(code: str, year: str, company: dict, cy: dict, prev_cy: dict | No
             va_pl += g - r
         return net, net_oci, va_pl
 
+    # 項目ごとの税率変更の影響（増減分析で使う）：同じ一時差異・回収可能額に改正前の税率をあてはめた額との差
+    old_txt = f"同じ一時差異・回収可能額に改正前の税率（{old_label}）をあてはめて再計算"
+    for it in items:
+        t = item_tax(it, rs["old"], rs["old"], False)
+        base = f"{p}:item:{it['id']}"
+        g_old = sum(v["gross"] for v in t.values())
+        tr.add(f"{base}:gross_old", f"{it['label']}（改正前の税率で計算）", g_old, old_txt, [f"{p}:rate:old:total"])
+        tr.add(f"{base}:rc", f"{it['label']}の税率変更の影響", it["gross"] - g_old, "{0} − {1}", [it["gross_id"], f"{base}:gross_old"])
+        if it["kind"] == "deductible":
+            va_old = g_old - sum(v["rec"] for v in t.values())
+            tr.add(f"{base}:va_old", f"{it['label']}の評価性引当額（改正前の税率で計算）", va_old, old_txt, [f"{p}:rate:old:total"])
+            tr.add(f"{base}:va_rc", f"{it['label']}の評価性引当額の税率変更の影響", it["va"] - va_old, "{0} − {1}", [it["va_id"], f"{base}:va_old"])
+    for n in nols:
+        t = nol_tax(n, rs["old"], rs["old"])
+        base = f"{p}:nolc:{n['id']}"
+        g_old = sum(v["gross"] for v in t.values())
+        va_old = g_old - sum(v["rec"] for v in t.values())
+        tr.add(f"{base}:gross_old", f"繰越欠損金（{n['vintage_end']}発生）（改正前の税率で計算）", g_old, old_txt, [f"{p}:rate:old:total"])
+        tr.add(f"{base}:rc", f"繰越欠損金（{n['vintage_end']}発生）の税率変更の影響", n["gross"] - g_old, "{0} − {1}", [n["gross_id"], f"{base}:gross_old"])
+        tr.add(f"{base}:va_old", f"繰越欠損金（{n['vintage_end']}発生）の評価性引当額（改正前の税率で計算）", va_old, old_txt, [f"{p}:rate:old:total"])
+        tr.add(f"{base}:va_rc", f"繰越欠損金（{n['vintage_end']}発生）の評価性引当額の税率変更の影響", n["va"] - va_old, "{0} − {1}", [n["va_id"], f"{base}:va_old"])
+
     net_old, net_old_oci, va_old_pl = net_under(rs["old"], rs["old"])
     tr.add(f"{p}:net_old", f"繰延税金資産の純額（{old_label}で計算）", net_old,
            "同じ一時差異・回収可能額に改正前の税率をあてはめて再計算", [f"{p}:rate:old:total"])
@@ -676,7 +717,7 @@ def compute_cy(code: str, year: str, company: dict, cy: dict, prev_cy: dict | No
                             " ＋ ".join("{%d}" % k for k in range(len(tax_total_refs))), tax_total_refs)
 
     return {
-        "p": p, "code": code, "year": year, "rates": rs, "raw_rates": raw, "old_label": old_label, "profile_mode": profile["mode"],
+        "p": p, "code": code, "year": year, "rates": rs, "raw_rates": raw, "gaikei": gaikei_flags, "old_label": old_label, "profile_mode": profile["mode"],
         "items": items, "nols": nols, "totals": T, "classification": cls,
         "comps": [{k: c[k] for k in ("key", "label", "cls")} for c in comps],
         "alloc": {k: {"table": a["table"], "summary": a["summary"]} for k, a in allocs.items()},

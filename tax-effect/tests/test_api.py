@@ -42,7 +42,7 @@ def test_flow(client):
 def test_demo_and_journal(client):
     assert client.post("/api/demo").status_code == 200
     r = client.post("/api/journals", files={"file": ("j.xlsx", demo.journal_xlsx(), "application/octet-stream")})
-    assert r.json()["count"] == 44 and not r.json()["errors"]
+    assert r.json()["count"] == 24 and not r.json()["errors"]
     assert client.get("/").status_code == 200
 
 

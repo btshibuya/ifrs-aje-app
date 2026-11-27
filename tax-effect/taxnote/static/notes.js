@@ -180,6 +180,43 @@ function etrTable() {
       h('td', null, `分類${e.classification}`, e.class_nat ? h('span', { class: 'small muted' }, `（国税：分類${e.class_nat}）`) : null)))))
 }
 
+// ---- （参考）繰延税金資産・負債の増減分析（前期末 → 当期末） -----------------------------
+function movementTable() {
+  const m = S.calc.notes.cur.movement
+  if (!m) return h('div', { class: 'muted' }, '前期のデータがないため作れません')
+  const cols = [['open', '前期末'], ['rate', '税率変更'], ['journal', '連結仕訳・連結特有の項目'], ['change', '一時差異等の増減（発生・解消）'], ['close', '当期末']]
+  const cell = (id) => VC(id, unitVal(node(id)?.value))
+  const shown = (sec) => m.rows.filter((r) => r.section === sec && (N.mvAll || !r.zero))
+  const body = []
+  const head = (t) => body.push(h('tr', { class: 'sec' }, h('th', { colspan: cols.length + 1, style: 'text-align:left' }, t)))
+  const line = (r) => body.push(h('tr', { 'data-row': 'mv-' + r.key }, h('td', null, r.label), cols.map(([k]) => cell(r[k]))))
+  const tot = (label, t, cls = 'total') => body.push(h('tr', { class: cls }, h('th', { style: 'text-align:left' }, label), cols.map(([k]) => cell(t[k]))))
+  head('繰延税金資産'); shown('dta').forEach(line)
+  head('評価性引当額'); shown('va').forEach(line)
+  tot('繰延税金資産合計', m.totals.dta)
+  head('繰延税金負債'); shown('dtl').forEach(line)
+  tot('繰延税金負債合計', m.totals.dtl)
+  tot('繰延税金資産（負債）の純額', m.totals.net, 'total grand')
+  const rc = m.recon
+  return h('div', { class: 'stack' },
+    h('div', { class: 'row' }, h('span', { class: 'small muted' }, `（単位：${unitLabel()}）`),
+      h('label', { class: 'small' }, h('input', { type: 'checkbox', checked: N.mvAll, onchange: (e) => { N.mvAll = e.target.checked; notesPage(document.getElementById('main')) } }), ' 増減のない行も表示'),
+      h('button', { class: 'btn btn-sm', onclick: () => copyTable('tbl-mv') }, '表をコピー')),
+    h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl', id: 'tbl-mv' },
+      h('thead', null, h('tr', null, h('th', null, ''), cols.map(([, l]) => h('th', null, l)))), h('tbody', null, body))),
+    h('div', { class: 'small sub' },
+      '税率変更：当期末の一時差異等に、当期の税率と改正前の税率をそれぞれあてはめた差（項目ごと・会社ごと）。',
+      '連結仕訳・連結特有の項目：連結仕訳の繰延税金（当期末 − 前期末）と、未実現利益・子会社の留保利益の自動計算。',
+      '一時差異等の増減：残り（当期末 − 前期末 − 税率変更 − 連結仕訳）。一時差異の発生・解消、回収可能性の見直しを含みます。'),
+    h('h3', null, '純額の増減の内訳'),
+    h('table', { class: 'tbl', style: 'max-width:640px' }, h('tbody', null,
+      h('tr', null, h('td', null, '純額の増減（当期末 − 前期末）'), cell(rc.dnet)),
+      h('tr', null, h('td', null, '　法人税等調整額によるもの（符号を反転）'), cell(rc.pl)),
+      h('tr', null, h('td', null, '　その他の包括利益（評価差額金等）によるもの'), cell(rc.oci)),
+      h('tr', { class: Math.abs(node(rc.other)?.value || 0) >= 1 ? 'warn' : '' }, h('td', null, '　その他（開始仕訳・新規連結・換算差額など）'), cell(rc.other)))),
+    Math.abs(node(rc.other)?.value || 0) >= 1 ? h('div', { class: 'small red' }, '「その他」があります。開始仕訳（利益剰余金に直接計上した税効果）や新規連結など、法人税等調整額を通らない増減がないか確認してください。') : null)
+}
+
 export function notesPage(main) {
   if (!S.calc?.notes) { main.replaceChildren(h('div', null, '計算中…')); return }
   const n = S.calc.notes
@@ -224,5 +261,7 @@ export function notesPage(main) {
         h('div', { class: 'small muted' }, '※ 文例です。実際の記載内容は各社で確認してください。'))] : null,
     h('h2', null, '（参考）各社の法定実効税率と会社区分'),
     etrTable(),
+    h('h2', null, '（参考）繰延税金資産・負債の増減分析（前期末 → 当期末）'),
+    movementTable(),
   )
 }

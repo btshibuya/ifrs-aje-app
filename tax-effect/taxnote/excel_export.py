@@ -109,8 +109,8 @@ def export_xlsx(state: dict, calc: dict) -> bytes:
                  -res["totals"]["va_nol"], "回収可能性の判定による", f"{res['p']}:va_nol"])
             put([yl, "評価性引当額", "将来減算一時差異等", code, names.get(code), "評価性引当額", "", None, None, None, None,
                  -res["totals"]["va_temp"], "回収可能性の判定による", f"{res['p']}:va_temp"])
-    for ln in state.get("journals") or []:
-        if ln["acct_type"] not in ("繰延税金資産", "繰延税金負債"):
+    for ln in (state.get("journals") or []) + (calc.get("auto_lines") or []):
+        if ln["acct_type"] not in ("繰延税金資産", "繰延税金負債") or ln["year"] not in ("prior", "cur"):
             continue
         yl = "当期" if ln["year"] == "cur" else "前期"
         e = ln["debit"] - ln["credit"]
@@ -121,8 +121,10 @@ def export_xlsx(state: dict, calc: dict) -> bytes:
             sec, row, amt = "繰延税金負債", ni, -e
         else:
             sec, row, amt = "繰延税金資産", ni, e
-        put([yl, sec, row, ln["company"], names.get(ln["company"], "連結"), f"連結仕訳 {ln['category']}", "", None, None, None, None,
-             amt, f"{ln.get('file')} {ln['row']}行目", f"J:{ln['year']}:{ln['row']}"])
+        put([yl, sec, row, ln["company"], names.get(ln["company"], "連結"),
+             f"連結特有の項目 {ln.get('memo') or ''}" if ln.get("auto") else f"連結仕訳 {ln['category']}", "", None, None, None, None,
+             amt, "連結特有の項目（自動計算。計算過程はアプリで確認）" if ln.get("auto") else f"{ln.get('file')} {ln['row']}行目",
+             f"J:{ln['year']}:{ln['row']}"])
     last = r - 1
     widths = [6, 16, 22, 10, 22, 34, 18, 16, 16, 10, 12, 16, 60, 34]
     for k, w in enumerate(widths, start=1):

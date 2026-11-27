@@ -46,9 +46,9 @@ def collect(client, png_scale: float = 1.6) -> dict[str, object]:
 
 def banner(state: dict, demo: bool = False) -> str:
     if demo:
-        return "閲覧用のデモ（架空の4社）です。数値を押すと計算過程を確認できます。保存・取込みはできません。"
+        return "閲覧用のデモ（架空の4社）です。数値を押すと計算過程を確認でき、確認済みの記録や質問も残せます（左のメニュー「確認・質疑」から書き出して返送）。"
     g = (state.get("group") or {}).get("name") or ""
-    return f"閲覧用（{g}・{datetime.now():%Y年%m月%d日 %H:%M} 時点のデータ）。数値を押すと計算過程を確認できます。保存・取込みはできません。"
+    return f"閲覧用（{g}・{datetime.now():%Y年%m月%d日 %H:%M} 時点のデータ）。数値を押すと計算過程を確認でき、確認済みの記録や質問も残せます（左のメニュー「確認・質疑」から書き出して返送）。"
 
 
 def write_site(out: Path, files: dict, demo: bool = False) -> None:

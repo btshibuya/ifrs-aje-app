@@ -5,6 +5,8 @@ import { companyPage, invalidateCompany, hasUnsaved, warnTab } from './company.j
 import { highlight } from '/kit/panel.js'
 import { notesPage } from './notes.js'
 import { renderSidebar } from './nav.js'
+import { consolItemsPage, consolItemsUnsaved, discardConsolItems } from './consolitems.js'
+import { reviewsPage } from '/kit/review.js'
 
 const main = document.getElementById('main')
 
@@ -13,6 +15,10 @@ async function route() {
   if (hasUnsaved() && !location.hash.startsWith('#/co/' + (lastHash.split('/')[2] || '_'))) {
     if (!confirm('保存していない変更があります。破棄して移動しますか？（会社別の入力の「保存して再計算」で保存できます）')) { history.replaceState(null, '', lastHash); return }
     invalidateCompany()
+  }
+  if (consolItemsUnsaved() && !location.hash.startsWith('#/items')) {
+    if (!confirm('連結特有の項目に保存していない変更があります。破棄して移動しますか？')) { history.replaceState(null, '', lastHash); return }
+    discardConsolItems()
   }
   // メニューを切り替えたら、計算の確認欄を閉じる
   if (location.hash !== lastHash) {
@@ -29,6 +35,8 @@ async function route() {
   const cur = S.panelStack[S.panelStack.length - 1]
   if (cur && document.getElementById('panel').classList.contains('open')) highlight(cur, false)
 }
+// 確認・コメントをしたあと、数値の印（✓・●）を付け直すために画面を描き直す
+window.rerenderMain = () => { const y = window.scrollY; routeInner().then(() => { renderSidebar(); window.scrollTo(0, y) }) }
 async function routeInner() {
   const [path, query] = location.hash.replace(/^#/, '').split('?')
   const parts = path.split('/').filter(Boolean)
@@ -38,9 +46,11 @@ async function routeInner() {
     if (parts[0] === 'co') return companyPage(main, parts[1], parts[2], q.get('y'))
     if (parts[0] === 'notes') return notesPage(main)
     if (parts[0] === 'journals') return journalsPage()
+    if (parts[0] === 'items') return consolItemsPage(main)
     if (parts[0] === 'settings') return settingsPage()
     if (parts[0] === 'audit') return auditPage()
     if (parts[0] === 'checks') return checksPage()
+    if (parts[0] === 'reviews') return reviewsPage(main, (id) => window.openNode(id))
     main.replaceChildren(h('div', null, 'ページが見つかりません'))
   } catch (e) {
     console.error(e)
@@ -220,9 +230,10 @@ function settingsPage() {
 // 法令マスタ・地方税マスタ（税率の自動計算の根拠）
 function mastersCard(g) {
   const meta = S.meta
-  const nat = structuredClone(g.national_law || meta.national_law)
+  // 保存したマスタに、あとから追加した法令の項目（キー）がなければ初期値の行を足して表示する（計算側も同じ）
+  const nat = structuredClone(g.national_law ? [...g.national_law, ...meta.national_law.filter((r) => !g.national_law.some((x) => x.key === r.key))] : meta.national_law)
   const loc = structuredClone(g.local_law || meta.local_law)
-  const cell = (obj, key, opts = {}) => h('input', { type: 'text', value: opts.pct ? (obj[key] * 100).toString() : (Array.isArray(obj[key]) ? obj[key].map((v) => v * 100).join(' / ') : obj[key] ?? ''), style: `width:${opts.w || '100%'}`,
+  const cell = (obj, key, opts = {}) => h('input', { type: 'text', value: opts.pct ? String(+(obj[key] * 100).toFixed(6)) : (Array.isArray(obj[key]) ? obj[key].map((v) => +(v * 100).toFixed(6)).join(' / ') : obj[key] ?? ''), style: `width:${opts.w || '100%'}`,
     onchange: (e) => {
       const v = e.target.value.trim()
       if (opts.list) obj[key] = v.split('/').map((x) => Number(x.trim()) / 100)
