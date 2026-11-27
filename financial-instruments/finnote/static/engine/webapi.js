@@ -77,11 +77,13 @@ function gfmt(x) {
 }
 const sv = (x) => (pyTruthy(x) ? pyStr(x) : '').trim()      // Python の str(x or "").strip()
 const vv = (row, i) => (row[i] ? row[i].value : null)
+// 全角の数字・記号を半角に（package.py の _ZEN と同じ）
+const zen = (s) => s.replace(/[０-９．，－＋％]/g, (c) => '0123456789.,-+%'['０１２３４５６７８９．，－＋％'.indexOf(c)])
 function pnum(v, errors, where) {   // package.py の _num
   if (v === null || v === undefined || (typeof v === 'string' && !v.trim())) return null
   if (isPyNum(v)) return pyNum(v)
   if (typeof v === 'boolean') return v ? 1 : 0
-  const s = pyStr(v).trim().replace(/[,，]/g, '').replace(/[△▲−]/g, '-').replace(/[%％]/g, '')
+  const s = zen(pyStr(v).trim()).replace(/,/g, '').replace(/[△▲−]/g, '-').replace(/%/g, '')
   const n = /^[+-]?(\d+\.?\d*|\.\d+)([eE][+-]?\d+)?$/.test(s) ? Number(s) : NaN
   if (!Number.isFinite(n)) { errors.push(`${where}：数値として読めません「${pyStr(v)}」`); return null }
   return n
@@ -89,8 +91,8 @@ function pnum(v, errors, where) {   // package.py の _num
 function pdate(v, errors, where) {   // package.py の _date
   if (v === null || v === undefined || v === '') return null
   if (typeof v === 'object' && 'date' in v) return v.date
-  const s = pyStr(v).trim().replace(/[/.]/g, '-')
-  const m = /^(\d{4})-(\d{1,2})-(\d{1,2})$/.exec(s)   // 2027/3/31・2027-03-31・2027.3.31（月・日は1桁でも可）
+  const s = zen(pyStr(v).trim()).replace(/／/g, '/').replace(/[/.]/g, '-')
+  const m = /^([0-9]{4})-([0-9]{1,2})-([0-9]{1,2})$/.exec(s)   // 2027/3/31・2027-03-31・2027.3.31（月・日は1桁でも可）
   const x = m ? d(`${m[1]}-${m[2].padStart(2, '0')}-${m[3].padStart(2, '0')}`) : null
   if (!x) { errors.push(`${where}：日付として読めません「${pyStr(v)}」（2027/3/31 の形で記入してください）`); return null }
   return x
@@ -182,9 +184,13 @@ export async function parsePackage(buf, filename) {
       if (!mm) errors.push(`${w}：返済方法「${pyStr(v.method)}」が選択肢にありません`)
       else {
         const r_ = ppct(cm.rate, errors, w + ' 契約利率')
-        const fq = pnum(v.freq, errors, w + ' 間隔')
+        let fq = pnum(v.freq, errors, w + ' 間隔')
+        if (r_ === null && (v.rate === null || v.rate === '')) errors.push(`${w}：契約利率が空欄です（無利息なら 0 と記入してください。空欄のままでは 0% として計算します）`)
+        if (fq !== null && !(fq >= 1 && fq <= 12 && Number.isInteger(fq))) { errors.push(`${w}：返済・利払の間隔は 1〜12 の整数（か月）で記入してください`); fq = null }
         it.terms = { method: mm, rate: (r_ || 0) / 100, freq: fq ? Math.trunc(fq) : (mm === 'bullet' ? 12 : 6) }
       }
+    } else if (!(v.rate === null || v.rate === '') || !(v.freq === null || v.freq === '')) {
+      errors.push(`${w}：返済方法が空欄のため、契約利率・間隔を使いません（返済予定表を入力した借入金も、返済方法を選んでください）`)
     }
     const txt = `${pyStr(v.account)}／${pyTruthy(v.name) ? pyStr(v.name) : ''}`
     for (const k of ['book', 'fv', 'cost', 'redemption', 'dr']) {

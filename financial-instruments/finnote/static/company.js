@@ -332,7 +332,7 @@ function detail(it) {
         h('div', null, '最終期日'), textIn(it, 'maturity', p('maturity'), { type: 'date' }),
         h('div', null, '返済方法'), termsSel,
         it.terms ? [h('div', null, '契約利率'), h('div', { class: 'row' }, pctIn(it.terms, 'rate', p('terms.rate')), src(p('terms.rate'))),
-          h('div', null, '返済・利払の間隔（月）'), h('input', { type: 'number', min: 1, max: 12, value: it.terms.freq || 6, onchange: (e) => { it.terms.freq = Number(e.target.value) || 6; mark(p('terms.freq')) } })] : null,
+          h('div', null, '返済・利払の間隔（月）'), h('input', { type: 'number', min: 1, max: 12, value: it.terms.freq || 6, onchange: (e) => { const v = Math.trunc(Number(e.target.value)); it.terms.freq = v >= 1 && v <= 12 ? v : 6; e.target.value = it.terms.freq; mark(p('terms.freq')) } })] : null,
         h('div', null, 'グループ内の相手先'), selIn(it, 'ic', p('ic'), [['', '—（外部）'], ...S.state.companies.filter((c) => c.code !== CO.code).map((c) => [c.code, `${c.code} ${c.name}`])]),
         h('div', null, '備考'), textIn(it, 'memo', p('memo')),
         LOAN_ACCTS.includes(it.account) ? [

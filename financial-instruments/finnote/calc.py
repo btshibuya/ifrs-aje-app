@@ -18,6 +18,7 @@ from __future__ import annotations
 
 import calendar
 import math
+import re
 from datetime import date
 
 from .masters import ACC, ACCOUNTS, BUCKETS, FV_METHODS, HOLDINGS, ROW_LABELS, SEC_TYPES, TECHNIQUE_TEXT, row_key
@@ -43,12 +44,14 @@ def lender_of(it: dict, ic: str, cos: dict) -> tuple[str, str]:
 
 # ---- 日付 --------------------------------------------------------------------------
 def d(s) -> date | None:
+    """日付（YYYY-MM-DD・YYYY/MM/DD）。Web版（calc.js）と同じく、この形だけを受け付ける"""
     if not s:
         return None
     if isinstance(s, date):
         return s
+    m = re.fullmatch(r"([0-9]{4})-([0-9]{2})-([0-9]{2})", str(s)[:10].replace("/", "-"))
     try:
-        return date.fromisoformat(str(s)[:10].replace("/", "-"))
+        return date(int(m[1]), int(m[2]), int(m[3])) if m else None
     except ValueError:
         return None
 
@@ -70,13 +73,22 @@ def bucket_of(pay: date, fy_end: date, kind: str) -> str:
     return BUCKETS[kind][-1][0]
 
 
+_NUM_RE = re.compile(r"[+-]?([0-9]+\.?[0-9]*|\.[0-9]+)([eE][+-]?[0-9]+)?")
+
+
 def num(v) -> float | None:
+    """数値（文字は半角の数字・小数点・符号・指数だけを受け付ける。Web版と同じ規則）"""
     if v is None or v == "":
         return None
-    try:
+    if isinstance(v, (bool, int, float)):
         return float(v)
-    except (TypeError, ValueError):
-        return None
+    s = str(v).strip()
+    return float(s) if _NUM_RE.fullmatch(s) else None
+
+
+def days_basis(group: dict) -> int:
+    b = num(group.get("days_basis"))
+    return int(b) if b and b > 0 else 365
 
 
 # ---- 表示額 -------------------------------------------------------------------------
@@ -226,6 +238,17 @@ class Company:
                     maturity=d(it.get("maturity")).isoformat() if d(it.get("maturity")) else None,
                     rate=num(t_.get("rate")) if t_ and t_.get("method") else None)
 
+        # ---- グループ内取引・借入先・利息（時価から経過利息を除くため、時価より先に）
+        ic = (it.get("ic") or "").strip()
+        if ic and ic not in self.codes:
+            self.warn(f"「{nm}」のグループ内相手先「{ic}」は会社の一覧にありません（連結消去の対象になりません）", tab, iid)
+        if ic == self.code:
+            self.warn(f"「{nm}」のグループ内相手先が自社になっています", tab, iid)
+        info["ic"] = ic if ic in self.codes and ic != self.code else ""
+        info["lender_key"], info["lender_label"] = lender_of(it, info["ic"], self.cos)
+        if acct["key"] in LOAN_ACCTS:
+            self.interest(it, I, nm, acct, sched, tab, info)
+
         # ---- 時価
         if meas in ("fv", "amort"):
             if meth == "dcf":
@@ -271,16 +294,6 @@ class Company:
         # ---- 期日区分
         self.buckets(it, I, nm, acct, meas, sched, tab, info)
 
-        # ---- グループ内取引
-        ic = (it.get("ic") or "").strip()
-        if ic and ic not in self.codes:
-            self.warn(f"「{nm}」のグループ内相手先「{ic}」は会社の一覧にありません（連結消去の対象になりません）", tab, iid)
-        if ic == self.code:
-            self.warn(f"「{nm}」のグループ内相手先が自社になっています", tab, iid)
-        info["ic"] = ic if ic in self.codes and ic != self.code else ""
-        info["lender_key"], info["lender_label"] = lender_of(it, info["ic"], self.cos)
-        if acct["key"] in LOAN_ACCTS:
-            self.interest(it, I, nm, acct, sched, tab, info)
 
         # ---- 注記の集計用の明細
         rk = row_key(acct["key"], it.get("holding"))
@@ -294,7 +307,8 @@ class Company:
                "cost_fc": f"{I}:cost" if info["node"].get("cost") else None,
                "fx": f"{P}:fx" if self.foreign else None, "afs_side": "", "dr_basis": info.get("dr_basis", ""),
                "side": acct["side"], "lender_key": info["lender_key"], "lender_label": info["lender_label"],
-               "acc": info["node"].get("acc"), "yint": info["node"].get("yint")}
+               "acc": info["node"].get("acc"), "yint": info["node"].get("yint"),
+               "acc_fc": f"{I}:acc" if f"{I}:acc" in tr.nodes and meth == "dcf" else None}
         if rk == "derivatives:l":
             tr.add(f"{I}:fv_abs", f"{nm} 時価（負債の表示額＝符号を反転）", -tr.get(rec["fv"]), "{0} × −1", [rec["fv"]])
             rec["fv_abs"] = f"{I}:fv_abs"
@@ -331,7 +345,11 @@ class Company:
         mat = d(it.get("maturity"))
         if not t or not t.get("method") or not mat or not self.fy_end:
             return []
-        freq = int(t.get("freq") or (12 if t.get("method") == "bullet" else 6))
+        fq = num(t.get("freq"))
+        freq = int(fq) if fq else (12 if t.get("method") == "bullet" else 6)
+        if freq < 1 or freq > 120:
+            self.warn(f"「{nm}」の返済・利払の間隔（{t.get('freq')}か月）が1〜120か月の範囲外のため、返済予定を作れません", tab, iid)
+            return []
         if mat <= self.fy_end:
             self.warn(f"「{nm}」の最終期日（{mat}）が期末日以前です", tab, iid)
             return []
@@ -350,17 +368,24 @@ class Company:
                 dates.append(mat)
                 grid.append(x == mat)
                 break
+            if add_months(anchor, freq * (j + 1)) > mat and (mat - x).days <= 7:
+                dates.append(mat)   # 最終期日が約定日の数日後（休日による調整など）：その約定日の返済とみなす
+                grid.append(True)
+                break
             dates.append(x)
             grid.append(True)
         n = len(dates)
         start_note = f"期末日 {self.fy_end} から" if not d(it.get("anchor")) else f"基準日 {anchor} から（期末日 {self.fy_end} より後の約定日）"
         tr.add(f"{I}:n", f"{nm} 返済回数", n, None, [], src={"type": "calc", "note": f"{start_note} {freq}か月ごと、最終期日 {mat} まで：{n}回"},
                unit="count", kind="input")
-        self.grid_info = {"anchor": anchor, "freq": freq, "j0": j0, "last": add_months(anchor, freq * j0)}
+        last = add_months(anchor, freq * j0)
+        st = d(it.get("start"))
+        from_start = bool(st and last < st <= self.fy_end)   # 直前の約定日より後に実行した：第1回の利息・経過利息は実行日から
+        self.grid_info = {"anchor": anchor, "freq": freq, "j0": j0, "last": last, "acc_from": st if from_start else last, "from_start": from_start}
         tr.input(f"{I}:crate", f"{nm} 契約利率", num(t.get("rate")) or 0.0, self.src(f"items.{iid}.terms.rate"), unit="rate")
         bal = f"{I}:cf:0:bal"
         tr.add(bal, f"{nm} 第1回 期首元本", tr.get(base), "{0}", [base], unit=self.u)
-        prev = add_months(anchor, freq * j0)
+        prev = st if from_start else last
         for k, x in enumerate(dates):
             p, i = f"{I}:cf:{k}:p", f"{I}:cf:{k}:i"
             if t["method"] == "equal":
@@ -369,8 +394,8 @@ class Company:
                 tr.add(p, f"{nm} 第{k + 1}回 元本（{x}・満期一括）", tr.get(bal), "{0}", [bal], unit=self.u)
             else:
                 tr.add(p, f"{nm} 第{k + 1}回 元本（{x}）", 0.0, "0（満期一括返済のため）", [], unit=self.u)
-            basis = int(self.group.get("days_basis") or 365)
-            if grid[k]:   # 約定日どおり＝1期間
+            basis = days_basis(self.group)
+            if grid[k] and not (k == 0 and from_start):   # 約定日どおり＝1期間
                 tr.add(i, f"{nm} 第{k + 1}回 利息（{x}）", tr.get(bal) * tr.get(f"{I}:crate") * freq / 12,
                        "{0} × {1} × %d ÷ 12" % freq, [bal, f"{I}:crate"], unit=self.u,
                        note=f"利息 ＝ 期首元本 × 契約利率 × {freq}か月 ÷ 12か月")
@@ -378,7 +403,8 @@ class Company:
                 pd = f"{I}:cf:{k}:pdays"
                 dd = (x - prev).days
                 tr.add(pd, f"{nm} 第{k + 1}回 利息の計算日数", dd, None, [], unit="days", kind="input",
-                       src={"type": "calc", "note": f"前回の約定日 {prev} から {x} まで：{dd}日（1期間 {freq}か月より短い端数期間）"})
+                       src={"type": "calc", "note": (f"実行日 {prev} から {x} まで：{dd}日（実行日からの日割り）" if k == 0 and from_start
+                                                     else f"前回の約定日 {prev} から {x} まで：{dd}日（1期間 {freq}か月より短い端数期間）")})
                 tr.add(i, f"{nm} 第{k + 1}回 利息（{x}・端数期間）", tr.get(bal) * tr.get(f"{I}:crate") * dd / basis,
                        "{0} × {1} × {2} ÷ %d" % basis, [bal, f"{I}:crate", pd], unit=self.u,
                        note=f"端数期間の利息 ＝ 期首元本 × 契約利率 × 日数 ÷ {basis}（割引計算と同じ日数の基準）")
@@ -394,7 +420,7 @@ class Company:
     def discount(self, it: dict, I: str, nm: str, sched: list[dict], tab: str) -> bool:
         """割引計算。キャッシュ・フローがなく計算できないときは暫定的に計上額を時価とし、False を返す"""
         tr, iid, acct = self.tr, it["id"], it["account"]
-        basis = self.group.get("days_basis") or 365
+        basis = days_basis(self.group)
         if not sched:
             self.warn(f"「{nm}」は割引計算で時価を算定しますが、キャッシュ・フロー（期末日と、返済予定表または返済条件・最終期日）がないため、暫定的に計上額を時価としています", "dcf", iid)
             self.items[iid]["dr_basis"] = ""
@@ -435,7 +461,12 @@ class Company:
             self.cfrecs.append({"year": self.y, "co": self.code, "item": iid, "name": nm, "k": k + 1, "date": r["date"].isoformat(),
                                 "fy_end": self.fy_end.isoformat() if self.fy_end else "", "p": r["p"], "i": r["i"], "dr": drid,
                                 "df": f"{C}:df", "pv": f"{C}:pv", "basis": basis, "currency": self.cur})
-        tr.sum(f"{I}:fv", f"{nm} 時価（割引現在価値）", pvs, unit=self.u, note="各回の元利金の現在価値の合計")
+        if f"{I}:acc" in tr.nodes:
+            tr.sum(f"{I}:pvsum", f"{nm} 割引現在価値の合計（経過利息を含む）", pvs, unit=self.u, note="各回の元利金の現在価値の合計")
+            tr.add(f"{I}:fv", f"{nm} 時価（割引現在価値 − 経過利息）", tr.get(f"{I}:pvsum") - tr.get(f"{I}:acc"), "{0} − {1}", [f"{I}:pvsum", f"{I}:acc"], unit=self.u,
+                   note="次回の利息には期末日までの経過利息（未収・未払利息として別に計上）が含まれるため、計上額と比べられるよう時価から除く")
+        else:
+            tr.sum(f"{I}:fv", f"{nm} 時価（割引現在価値）", pvs, unit=self.u, note="各回の元利金の現在価値の合計")
         return True
 
     # ---- 利息（当期の受取・支払利息、期末の未収・未払利息） --------------------------------------
@@ -447,18 +478,20 @@ class Company:
         g = self.grid_info
         if not sched or not g or not sched[0]["gen"]:
             if info["ic"] and acct["side"] != "deriv":
-                self.warn(f"「{info['name']}」はグループ内取引ですが、返済条件（返済方法・利率・間隔）がないため、消去する利息・未収未払利息を計算できません", tab, it["id"])
+                self.warn(f"「{info['name']}」はグループ内取引ですが、返済条件（返済方法・利率・間隔・基準日）から作った返済予定がないため、消去する利息・未収未払利息を計算できません（返済予定表を手入力した明細は対象外）", tab, it["id"])
             return
-        basis = int(self.group.get("days_basis") or 365)
+        basis = days_basis(self.group)
         base = info["base"]
         asset = acct["side"] == "asset"
-        last = g["last"]
+        last = g["acc_from"]
+        if not d(it.get("anchor")) and (num((it.get("terms") or {}).get("rate")) or 0) != 0:
+            self.warn(f"「{nm}」の利払・返済の基準日が空欄のため、期末日を約定日とみなしています（未収・未払利息は0。詳細で基準日を入力してください）", tab, it["id"])
         ad = (self.fy_end - last).days
         tr.add(f"{I}:accdays", f"{nm} 未収・未払利息の日数", ad, None, [], unit="days", kind="input",
-               src={"type": "calc", "note": f"直前の約定日 {last} から期末日 {self.fy_end} まで：{ad}日"})
+               src={"type": "calc", "note": f"{'実行日' if g['from_start'] else '直前の約定日'} {last} から期末日 {self.fy_end} まで：{ad}日"})
         tr.add(f"{I}:acc", f"{nm} {'未収利息' if asset else '未払利息'}（期末日まで日割り）", tr.get(base) * tr.get(f"{I}:crate") * ad / basis,
                "{0} × {1} × {2} ÷ %d" % basis, [base, f"{I}:crate", f"{I}:accdays"], unit=self.u,
-               note=f"期末残高 × 利率 × 直前の約定日から期末日までの日数 ÷ {basis}")
+               note=f"期末残高 × 利率 × 直前の約定日（期中の実行ならその日）から期末日までの日数 ÷ {basis}")
         # 当期の利息：期首（前期末の翌日）〜期末日を、約定日で区切って日割り
         ys = add_months(self.fy_end, -12)
         start = d(it.get("start"))
@@ -535,7 +568,7 @@ class Company:
             jid = self.J(nid)
             self.brecs.append({"year": self.y, "co": self.code, "item": it["id"], "name": nm, "acct": acct["key"],
                                "rowkey": row_key(acct["key"], it.get("holding")), "bucket": b, "kind": kind,
-                               "ic": "グループ内" if (it.get("ic") or "") in self.codes and it.get("ic") != self.code else "外部",
+                               "ic": "グループ内" if info["ic"] else "外部",
                                "amt": jid, "amt_fc": nid, "fx": f"{self.P}:fx" if self.foreign else None, "currency": self.cur})
         info["node"]["buckets"] = {b: f"{I}:bk:{b}" for b in groups}
         s = sum(tr.get(x) for x in tot)
@@ -822,6 +855,7 @@ def _ic_checks(y: str, recs: list[dict], tr: Trace, cos: dict) -> tuple[list[dic
         pairs.setdefault(key, {"asset": [], "liability": []})[side].append(r)
     names = {"book": ("元本（期末残高）", "債権", "債務"), "yint": ("当期の利息", "受取利息", "支払利息"), "acc": ("未収・未払利息", "未収利息", "未払利息")}
     for (cr, db), v in pairs.items():
+        loan_only = all(r["acct"] in LOAN_ACCTS for r in v["asset"] + v["liability"])
         pr = {"creditor": cr, "debtor": db, "items": {"asset": [r["item"] for r in v["asset"]], "liability": [r["item"] for r in v["liability"]]}, "rows": {}}
         for f, (lab, la, ll) in names.items():
             P = f"C:{y}:ic:{cr}:{db}:{f}"
@@ -835,7 +869,7 @@ def _ic_checks(y: str, recs: list[dict], tr: Trace, cos: dict) -> tuple[list[dic
             if f == "book" and abs(a - lb) >= 1:
                 out.append({"company": "連結", "year": y, "tab": "elim",
                             "text": f"グループ内取引：{cr} {cos.get(cr, '')}の{db}向け債権 {a:,.0f}円 と {db} {cos.get(db, '')}の{cr}向け債務 {lb:,.0f}円 が一致しません（差 {a - lb:,.0f}円）"})
-            elif f != "book" and (ia or il) and abs(a - lb) >= 1:
+            elif f != "book" and loan_only and (ia or il) and abs(a - lb) >= 1:
                 out.append({"company": "連結", "year": y, "tab": "elim",
                             "text": f"グループ内取引：{cr}→{db} の{lab}が一致しません（{la} {a:,.0f}円・{ll} {lb:,.0f}円、差 {a - lb:,.0f}円）"})
         res.append(pr)

@@ -23,7 +23,7 @@ YL = {"prior": "前期", "cur": "当期"}
 
 ITEM_COLS = ["年度コード", "年度", "会社", "明細ID", "科目キー", "行キー", "科目", "銘柄・相手先", "区分", "時価の算定方法", "レベル", "種類",
              "取得原価との比較", "グループ内", "通貨", "期末レート", "計上額（現地通貨）", "時価（現地通貨）", "取得原価（現地通貨）",
-             "計上額（円）", "時価（円）", "取得原価（円）", "時価（負債の表示額・円）", "ノードID"]
+             "計上額（円）", "時価（円）", "取得原価（円）", "時価（負債の表示額・円）", "ノードID", "経過利息（現地通貨・時価から控除）"]
 IC = {k: get_column_letter(i + 1) for i, k in enumerate(ITEM_COLS)}
 ITEM_CRIT = {"year": "年度コード", "acct": "科目キー", "rowkey": "行キー", "measure": "区分", "level": "レベル", "sectype": "種類",
              "afs_side": "取得原価との比較", "ic": "グループ内"}
@@ -92,6 +92,8 @@ def export_xlsx(state: dict, calc: dict) -> bytes:
             fv = f"={IC['計上額（現地通貨）']}{i}"
         elif meth == "dcf":
             fv = f"=SUMIFS(割引計算!${CC['現在価値']}:${CC['現在価値']},割引計算!$A:$A,{IC['年度コード']}{i},割引計算!$B:$B,{IC['会社']}{i},割引計算!$C:$C,{IC['明細ID']}{i})"
+            if r.get("acc_fc"):
+                fv += f"-{IC['経過利息（現地通貨・時価から控除）']}{i}"
         else:
             fv = T[r["fv_fc"]]["value"]
         vals = {
@@ -106,6 +108,7 @@ def export_xlsx(state: dict, calc: dict) -> bytes:
             "取得原価（円）": f"={IC['取得原価（現地通貨）']}{i}*{fx}" if r["cost_fc"] else None,
             "時価（負債の表示額・円）": f"=-{IC['時価（円）']}{i}" if r.get("fv_abs") else None,
             "ノードID": r["book"],
+            "経過利息（現地通貨・時価から控除）": T[r["acc_fc"]]["value"] if r.get("acc_fc") else None,
         }
         for j, k in enumerate(ITEM_COLS, 1):
             c = wi.cell(row=i, column=j, value=vals[k])

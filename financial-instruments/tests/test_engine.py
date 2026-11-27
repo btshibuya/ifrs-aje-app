@@ -101,7 +101,7 @@ def test_generated_equal_schedule():
     # 返済予定額：1年以内 2回分、1年超2年以内 2回分
     assert T[f"{I}:bk:y1"]["value"] == pytest.approx(600_000)
     assert T[f"{I}:bk:y2"]["value"] == pytest.approx(600_000)
-    assert not c["results"]["A"]["cur"]["warnings"] or all("試算表" in w["text"] for w in c["results"]["A"]["cur"]["warnings"])
+    assert all("試算表" in w["text"] or "基準日が空欄" in w["text"] for w in c["results"]["A"]["cur"]["warnings"])
 
 
 def test_explicit_cf_used_and_checked():
@@ -571,3 +571,76 @@ def test_intercompany_interest_mismatch_warns(calc):
     c = compute_all(st)
     ws = [w["text"] for w in c["notes"]["cur"]["warnings"] if w["tab"] == "elim"]
     assert any("当期の利息が一致しません" in w for w in ws) and any("未収・未払利息が一致しません" in w for w in ws)
+
+
+# ---- 12. 借入金明細の独立レビューの指摘の再発防止 ----------------------------------------------------------
+def test_start_after_last_grid_date():
+    """実行日が直前の約定日より後：未払利息・第1回の利息は実行日から日割り（A1）。時価は経過利息を除く（B1）"""
+    it = new_item("lt_debt", name="期中実行", book=1_000_000, fv_method="dcf", dr=0.0, maturity="2028-04-30", anchor="2026-04-30",
+                  start="2026-02-01", terms={"method": "bullet", "rate": 0.0365, "freq": 6})
+    c = compute_all(_state([it], fy="2026-03-31"))
+    T = c["trace"]
+    I = f"A:cur:it:{it['id']}"
+    assert T[f"{I}:accdays"]["value"] == 58 and T[f"{I}:acc"]["value"] == pytest.approx(5_800)
+    assert T[f"{I}:yint"]["value"] == pytest.approx(5_800)
+    assert T[f"{I}:cf:0:i"]["value"] == pytest.approx(1_000_000 * 0.0365 * 88 / 365)
+    assert T[f"{I}:fv"]["value"] == pytest.approx(T[f"{I}:pvsum"]["value"] - T[f"{I}:acc"]["value"])
+
+
+def test_maturity_shifted_a_few_days_after_grid_date():
+    """最終期日が約定日の数日後（休日の調整）でも、回数は増えない（A2）"""
+    it = new_item("lt_debt", name="休日調整", book=1_200_000, fv_method="dcf", dr=0.0, maturity="2028-04-03", anchor="2026-09-30",
+                  terms={"method": "equal", "rate": 0.02, "freq": 6})
+    c = compute_all(_state([it], fy="2026-03-31"))
+    T = c["trace"]
+    I = f"A:cur:it:{it['id']}"
+    r = c["results"]["A"]["cur"]["items"][it["id"]]
+    assert [s["date"] for s in r["sched"]] == ["2026-09-30", "2027-03-31", "2027-09-30", "2028-04-03"]
+    assert T[f"{I}:cf:0:p"]["value"] == pytest.approx(300_000) and T[f"{I}:bk:y1"]["value"] == pytest.approx(600_000)
+
+
+def test_ic_code_with_spaces_and_securities_counterpart():
+    """相手先コードの前後の空白は無視して消去（A6）。有価証券で保有するグループ会社の社債は利息の照合をしない（A9）"""
+    b = new_company("B", "B社", 1)
+    loan = new_item("lt_loans", name="B向け", book=600, fv_method="book", maturity="2030-03-31", ic="B ")
+    sec = new_item("securities", name="B社債", holding="htm", sec_type="bond", book=20, fv=20, maturity="2030-03-31", ic="B")
+    st = _state([loan, sec], extra_cos=[b])
+    cyb = new_cy("2027-03-31")
+    cyb["items"] = [new_item("lt_debt", name="A借入", book=600, fv_method="book", maturity="2030-03-31", ic="A"),
+                    new_item("bonds", name="社債", book=20, maturity="2030-03-31", anchor="2030-03-31", ic="A", fv_method="book",
+                             terms={"method": "bullet", "rate": 0.01, "freq": 12})]
+    st["cy"]["B"] = {"cur": cyb}
+    c = compute_all(st)
+    for t in c["notes"]["cur"]["tables"]:
+        for r in t["rows"]:
+            assert r["key"] not in ("lt_loans", "lt_debt") or r["type"] != "data", (t["title"], r["key"])
+    assert not [w for w in c["notes"]["cur"]["warnings"] if w["tab"] == "elim"]
+
+
+def test_invalid_freq_and_strict_parsing():
+    """間隔が範囲外は返済予定を作らず確認事項（A7）。数値・日付は半角の決まった形だけ（PC版・Web版で同じ）"""
+    from finnote.calc import d, num
+    it = new_item("lt_loans", name="負の間隔", book=100, fv_method="dcf", dr=0.01, maturity="2030-03-31", terms={"method": "equal", "rate": 0.01, "freq": -6})
+    c = compute_all(_state([it]))
+    assert any("1〜120か月の範囲外" in w["text"] for w in c["results"]["A"]["cur"]["warnings"])
+    assert (num("１０００"), num("1_000"), num(" 12.5 "), num("0x10"), num("1e3")) == (None, None, 12.5, None, 1000.0)
+    assert (d("20280331"), d("2028/03/31").isoformat(), d("2028-3-31")) == (None, "2028-03-31", None)
+
+
+def test_package_terms_validation():
+    co = new_company("S9", "テスト", 0)
+    data = export_package(co, "cur", new_cy("2027-03-31"), new_group(), ["S9"])
+    wb = load_workbook(io.BytesIO(data))
+    m = wb["明細"]
+    rows = [["", "長期借入金（1年内返済予定を含む）", "利率なし", None, None, 100, None, None, None, None, None, None, None, None, None, "2030-03-31", "満期一括", None, 12],
+            ["", "長期借入金（1年内返済予定を含む）", "方法なし", None, None, 100, None, None, None, None, None, None, None, None, None, "2030-03-31", None, 1.5, 6],
+            ["", "長期借入金（1年内返済予定を含む）", "間隔が誤り", None, None, 100, None, None, None, None, None, None, None, None, None, "2030-03-31", "元金均等", 1, -6]]
+    for k, r in enumerate(rows, 2):
+        for j, v in enumerate(r, 1):
+            m.cell(row=k, column=j, value=v)
+    buf = io.BytesIO()
+    wb.save(buf)
+    p = parse_package(buf.getvalue(), "x.xlsx")
+    text = " ".join(p["errors"])
+    assert "契約利率が空欄" in text and "返済方法が空欄のため" in text and "1〜12 の整数" in text
+    assert p["items"][2]["terms"]["freq"] == 6

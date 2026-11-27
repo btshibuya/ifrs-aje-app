@@ -182,17 +182,19 @@ def export_package(company: dict, year: str, cy: dict, group: dict, group_codes:
 
 
 # ---- 取込み ------------------------------------------------------------------------------
+_ZEN = str.maketrans("０１２３４５６７８９．，－＋％", "0123456789.,-+%")
+
+
 def _num(v, errors, where):
     if v is None or (isinstance(v, str) and not v.strip()):
         return None
     if isinstance(v, (int, float)):
         return float(v)
-    s = str(v).strip().replace(",", "").replace("，", "").replace("△", "-").replace("▲", "-").replace("−", "-").replace("%", "").replace("％", "")
-    try:
-        return float(s)
-    except ValueError:
+    s = str(v).strip().translate(_ZEN).replace(",", "").replace("△", "-").replace("▲", "-").replace("−", "-").replace("%", "")
+    if not re.fullmatch(r"[+-]?([0-9]+\.?[0-9]*|\.[0-9]+)([eE][+-]?[0-9]+)?", s):   # Web版と同じ規則（全角の数字・記号は半角に直してから）
         errors.append(f"{where}：数値として読めません「{v}」")
         return None
+    return float(s)
 
 
 def _date(v, errors, where):
@@ -202,8 +204,8 @@ def _date(v, errors, where):
         return v.date().isoformat()
     if isinstance(v, date):
         return v.isoformat()
-    s = str(v).strip().replace("/", "-").replace(".", "-")
-    m = re.fullmatch(r"(\d{4})-(\d{1,2})-(\d{1,2})", s)   # 2027/3/31・2027-03-31・2027.3.31（月・日は1桁でも可）
+    s = str(v).strip().translate(_ZEN).replace("／", "/").replace("/", "-").replace(".", "-")
+    m = re.fullmatch(r"([0-9]{4})-([0-9]{1,2})-([0-9]{1,2})", s)   # 2027/3/31・2027-03-31・2027.3.31（月・日は1桁でも可）
     try:
         if not m:
             raise ValueError
@@ -339,7 +341,14 @@ def parse_package(data: bytes, filename: str) -> dict:
             else:
                 r_ = _pct_value(cmap["rate"], errors, w + " 契約利率") if "rate" in cmap else None
                 fq = _num(v["freq"], errors, w + " 間隔")
+                if r_ is None and v["rate"] in (None, ""):
+                    errors.append(f"{w}：契約利率が空欄です（無利息なら 0 と記入してください。空欄のままでは 0% として計算します）")
+                if fq is not None and not (1 <= fq <= 12 and float(fq).is_integer()):
+                    errors.append(f"{w}：返済・利払の間隔は 1〜12 の整数（か月）で記入してください")
+                    fq = None
                 it["terms"] = {"method": mm, "rate": (r_ or 0) / 100, "freq": int(fq) if fq else (12 if mm == "bullet" else 6)}
+        elif v["rate"] not in (None, "") or v["freq"] not in (None, ""):
+            errors.append(f"{w}：返済方法が空欄のため、契約利率・間隔を使いません（返済予定表を入力した借入金も、返済方法を選んでください）")
         txt = f"{v['account']}／{v['name'] or ''}"
         for k in ("book", "fv", "cost", "redemption", "dr"):
             if it.get(k) is not None:
