@@ -35,7 +35,7 @@ BC = {k: get_column_letter(i + 1) for i, k in enumerate(BK_COLS)}
 BK_CRIT = {"year": "年度コード", "acct": "科目キー", "rowkey": "行キー", "bucket": "期日区分", "ic": "グループ内"}
 
 CF_COLS = ["年度コード", "会社", "明細ID", "銘柄・相手先", "回", "支払日", "期末日", "元本", "利息", "元利金", "日数", "年数",
-           "割引率", "割引係数", "現在価値", "通貨", "ノードID（現在価値）"]
+           "割引率", "割引係数", "現在価値", "割引額", "通貨", "ノードID（現在価値）"]
 CC = {k: get_column_letter(i + 1) for i, k in enumerate(CF_COLS)}
 
 
@@ -67,12 +67,13 @@ def export_xlsx(state: dict, calc: dict) -> bytes:
     for i, r in enumerate(calc["records"]["cf"], 2):
         vals = [r["year"], r["co"], r["item"], r["name"], r["k"], _d(r["date"]), _d(r["fy_end"]), T[r["p"]]["value"], T[r["i"]]["value"],
                 f"={CC['元本']}{i}+{CC['利息']}{i}", f"={CC['支払日']}{i}-{CC['期末日']}{i}", f"={CC['日数']}{i}/{r['basis']}",
-                T[r["dr"]]["value"], f"=1/(1+{CC['割引率']}{i})^{CC['年数']}{i}", f"={CC['元利金']}{i}*{CC['割引係数']}{i}", r["currency"], r["pv"]]
+                T[r["dr"]]["value"], f"=1/(1+{CC['割引率']}{i})^{CC['年数']}{i}", f"={CC['元利金']}{i}*{CC['割引係数']}{i}",
+                f"={CC['元利金']}{i}-{CC['現在価値']}{i}", r["currency"], r["pv"]]
         for j, v in enumerate(vals, 1):
             c = wc.cell(row=i, column=j, value=v)
             if j in (6, 7):
                 c.number_format = "yyyy/mm/dd"
-            elif j in (8, 9, 10, 15):
+            elif j in (8, 9, 10, 15, 16):
                 c.number_format = "#,##0.00"
             elif j in (13,):
                 c.number_format = "0.000%"

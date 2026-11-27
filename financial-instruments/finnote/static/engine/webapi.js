@@ -60,7 +60,7 @@ async function docBytes(doc) {
 
 // ---- 収集パッケージの取込み（finnote/package.py の parse_package と同じ規則。Excel は xlsx.js で読む） ----------------
 const ITEM_KEYS = ['id', 'account', 'name', 'holding', 'sec_type', 'book', 'fv', 'cost', 'redemption', 'fv_method', 'level', 'level_reason',
-  'unobservable', 'dr', 'dr_basis', 'maturity', 'method', 'rate', 'freq', 'ic', 'memo']
+  'unobservable', 'dr', 'dr_basis', 'maturity', 'method', 'rate', 'freq', 'ic', 'memo', 'lender', 'branch', 'start', 'anchor', 'collateral']
 const ITEM_LABELS = { book: '計上額', fv: '時価', cost: '取得原価（その他有価証券）', redemption: '償還・返済予定額（計上額と異なる場合）', dr: '割引率（％）' }
 const METHOD_SHORT = { quoted: '相場価格', dcf: '割引計算', book: '帳簿価額', manual: 'その他' }
 const REPAY = { equal: '元金均等', bullet: '満期一括' }
@@ -167,7 +167,9 @@ export async function parsePackage(buf, filename) {
       book: pnum(v.book, errors, w + ' 計上額'), fv: pnum(v.fv, errors, w + ' 時価'), cost: pnum(v.cost, errors, w + ' 取得原価'),
       redemption: pnum(v.redemption, errors, w + ' 償還・返済予定額'), fv_method: meth[sv(v.fv_method)] ?? null, level: null,
       level_reason: sv(v.level_reason), unobservable: ['○', '〇', '1', 'TRUE', 'True', 'はい'].includes(sv(v.unobservable)),
-      dr: null, dr_basis: sv(v.dr_basis), maturity: pdate(v.maturity, errors, w + ' 最終期日'), terms: null, cf: [], ic: sv(v.ic), memo: sv(v.memo) }
+      dr: null, dr_basis: sv(v.dr_basis), maturity: pdate(v.maturity, errors, w + ' 最終期日'), terms: null, cf: [], ic: sv(v.ic), memo: sv(v.memo),
+      lender: sv(v.lender), branch: sv(v.branch), start: pdate(v.start, errors, w + ' 実行日'), anchor: pdate(v.anchor, errors, w + ' 利払・返済の基準日'),
+      collateral: sv(v.collateral) }
     if (pyTruthy(v.fv_method) && !it.fv_method) errors.push(`${w}：時価の算定方法「${pyStr(v.fv_method)}」が選択肢にありません`)
     if (acc === 'securities' && pyTruthy(v.holding) && !(pyStr(v.holding).trim() in hold)) errors.push(`${w}：保有区分「${pyStr(v.holding)}」が選択肢にありません`)
     const lv = pnum(v.level, errors, w + ' レベル')
@@ -196,6 +198,8 @@ export async function parsePackage(buf, filename) {
       S(`items.${iid}.terms.method`, '明細', i, `${txt}　返済方法：${pyStr(v.method)}　間隔：${pyTruthy(v.freq) ? pyStr(v.freq) : ''}か月`, letters.method)
     }
     if (it.maturity) S(`items.${iid}.maturity`, '明細', i, `${txt}　最終期日：${it.maturity}`, letters.maturity)
+    if (it.anchor) S(`items.${iid}.anchor`, '明細', i, `${txt}　利払・返済の基準日：${it.anchor}`, letters.anchor)
+    if (it.start) S(`items.${iid}.start`, '明細', i, `${txt}　実行日：${it.start}`, letters.start)
     if (it.level) S(`items.${iid}.level`, '明細', i, `${txt}　レベル：${it.level}`, letters.level)
     items.push(it)
     byRef[iid] = it

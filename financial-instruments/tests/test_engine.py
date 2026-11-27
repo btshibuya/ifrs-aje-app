@@ -517,3 +517,57 @@ def test_package_date_with_single_digit_month():
     assert [_date(s, errs, "x") for s in ("2031/9/30", "2031-09-30", "2031.9.3", " 2031/12/1 ")] == ["2031-09-30", "2031-09-30", "2031-09-03", "2031-12-01"]
     assert errs == []
     assert _date("2031/2/30", errs, "x") is None and _date("31/9/2031", errs, "x") is None and len(errs) == 2
+
+
+# ---- 11. 借入金・貸付金の明細（約定日・未収未払利息・当期の利息・内部取引の消去額） ------------------------------
+def test_anchor_grid_and_accrued_interest():
+    """基準日（約定の支払日）から返済予定を作り、未収利息 ＝ 残高 × 利率 × 直前の約定日から期末日までの日数 ÷ 365"""
+    it = new_item("lt_loans", name="貸付", book=270_000_000, fv_method="dcf", dr=0.01, maturity="2031-06-30", anchor="2031-06-30",
+                  start="2022-06-30", terms={"method": "equal", "rate": 0.01, "freq": 6})
+    c = compute_all(_state([it]))
+    T = c["trace"]
+    I = f"A:cur:it:{it['id']}"
+    r = c["results"]["A"]["cur"]["items"][it["id"]]
+    assert [s["date"] for s in r["sched"]][:3] == ["2027-06-30", "2027-12-31", "2028-06-30"] and r["sched"][-1]["date"] == "2031-06-30"
+    assert T[f"{I}:n"]["value"] == 9 and T[f"{I}:cf:0:p"]["value"] == pytest.approx(30_000_000)
+    assert T[f"{I}:accdays"]["value"] == 90
+    assert T[f"{I}:acc"]["value"] == pytest.approx(270_000_000 * 0.01 * 90 / 365)
+    # 当期の利息：330百万円（4/1〜6/30：91日）・300百万円（7/1〜12/31：184日）・270百万円（1/1〜3/31：90日）
+    want = (330 * 91 + 300 * 184 + 270 * 90) * 1_000_000 * 0.01 / 365
+    assert T[f"{I}:yint"]["value"] == pytest.approx(want)
+    assert T[f"{I}:cf:0:disc"]["value"] == pytest.approx(T[f"{I}:cf:0:amt"]["value"] - T[f"{I}:cf:0:pv"]["value"])
+    assert r["lender_label"] == "貸付" and r["rate"] == 0.01 and r["anchor"] == "2031-06-30"
+
+
+def test_interest_from_start_date_within_year():
+    """期中に実行した借入は、実行日から日割り。期日一括返済の短期借入金"""
+    it = new_item("st_loans", name="短期", book=400_000_000, maturity="2027-09-30", anchor="2027-09-30", start="2026-09-30",
+                  terms={"method": "bullet", "rate": 0.008, "freq": 12}, lender="A銀行", branch="本店営業部")
+    c = compute_all(_state([it]))
+    T = c["trace"]
+    I = f"A:cur:it:{it['id']}"
+    assert T[f"{I}:accdays"]["value"] == 182
+    assert T[f"{I}:yint"]["value"] == pytest.approx(400_000_000 * 0.008 * 182 / 365)
+    assert c["results"]["A"]["cur"]["items"][it["id"]]["lender_label"] == "A銀行／本店営業部"
+
+
+def test_intercompany_elimination_amounts(calc):
+    """デモの親子間貸付：元本・当期の利息・未収未払利息が貸し手と借り手で一致し、消去額として集計される"""
+    _, c = calc
+    T = c["trace"]
+    pr = c["notes"]["cur"]["ic_pairs"]
+    assert [(p["creditor"], p["debtor"]) for p in pr] == [("P01", "S01")]
+    rows = pr[0]["rows"]
+    assert T[rows["book"]["a"]]["value"] == T[rows["book"]["l"]]["value"] == 270_000_000
+    assert T[rows["acc"]["a"]]["value"] == pytest.approx(270_000_000 * 0.01 * 90 / 365)
+    assert T[rows["yint"]["diff"]]["value"] == pytest.approx(0) and T[rows["acc"]["diff"]]["value"] == pytest.approx(0)
+
+
+def test_intercompany_interest_mismatch_warns(calc):
+    s, _ = calc
+    st = s.state()
+    loan = next(it for it in st["cy"]["S01"]["cur"]["items"] if it["ic"] == "P01")
+    loan["terms"]["rate"] = 0.012
+    c = compute_all(st)
+    ws = [w["text"] for w in c["notes"]["cur"]["warnings"] if w["tab"] == "elim"]
+    assert any("当期の利息が一致しません" in w for w in ws) and any("未収・未払利息が一致しません" in w for w in ws)

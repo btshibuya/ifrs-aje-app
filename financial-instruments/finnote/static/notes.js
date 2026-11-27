@@ -52,6 +52,8 @@ export function notesPage(main) {
             t.empty ? h('div', { class: 'small muted' }, '該当なし') : tableEl(t, y))
         }),
         tab.notes.map((x) => h('div', { class: 'small sub' }, x)),
+        tab.key === 'repay' || tab.key === 'redeem' ? h('div', { class: 'row', style: 'margin:4px 0' }, h('a', { class: 'btn btn-sm', href: `#/sched?side=${tab.key === 'repay' ? 'debt' : 'loan'}&y=cur&gran=bucket&view=after` },
+          `${tab.key === 'repay' ? '返済' : '回収'}予定の内訳（会社別 → 借入先・貸付先別 → 返済予定表）を見る →`), h('span', { class: 'small muted' }, '年度別・月別、内部取引の消去前・消去後にも切り替えられます')) : null,
         tab.key === 'fv' ? ['prior', 'cur'].map((y) => N[y].omitted.length ? h('div', { class: 'small sub' }, `${y === 'cur' ? '当期' : '前期'}：「${N[y].omitted.join('」「')}」は、短期間で決済されるため時価が帳簿価額に近似することから、注記を省略しております。`) : null) : null)
     }),
     h('div', { class: 'note-block', id: 'note-tech' },

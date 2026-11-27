@@ -7,6 +7,8 @@ const CONSOL = [
   { key: 'home', label: '会社別の状況', href: '#/' },
   { key: 'elim', label: '連結消去（グループ内取引）', href: '#/elim' },
   { key: 'notes', label: '連結注記', href: '#/notes', children: true },
+  { key: 'sched', label: '返済・回収予定（借入金・貸付金）', href: '#/sched' },
+  { key: 'supp', label: '付属明細表（社債・借入金等）', href: '#/supp' },
   { key: 'checks', label: '確認事項', href: '#/checks' },
 ]
 const COMMON = [['settings', '設定（グループ・会社）', '#/settings'], ['audit', '変更履歴', '#/audit']]
@@ -40,7 +42,7 @@ export function renderSidebar() {
   const parts = path.split('/').filter(Boolean)
   const top = parts[0] || 'home'
   if (top === 'co') NAV.mode = 'single'
-  else if (['elim', 'notes', 'checks', 'home'].includes(top)) NAV.mode = 'consol'
+  else if (['elim', 'notes', 'checks', 'home', 'sched', 'supp'].includes(top)) NAV.mode = 'consol'
   const firstCo = S.state.companies[0]?.code
   const modeSel = h('div', { class: 'nav-mode' },
     h('button', { class: NAV.mode === 'single' ? 'on' : '', onclick: () => { go(`#/co/${CO.code || firstCo || ''}/${CO.tab || 'basic'}`) } }, '単体（会社別）'),

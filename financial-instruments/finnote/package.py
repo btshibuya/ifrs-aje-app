@@ -30,6 +30,8 @@ ITEM_COLS = [
     ("unobservable", "重要な観察できないインプットを使う（○）", 12), ("dr", "割引率（％）", 10), ("dr_basis", "割引率の根拠", 26),
     ("maturity", "最終期日（償還日・返済期限）", 14), ("method", "返済方法", 10), ("rate", "契約利率（％）", 10), ("freq", "返済・利払の間隔（月）", 10),
     ("ic", "グループ内の相手先（会社コード）", 12), ("memo", "備考", 24),
+    ("lender", "借入先・貸付先（金融機関名など）", 24), ("branch", "支店", 14), ("start", "実行日（借入日・貸付日・発行日）", 14),
+    ("anchor", "利払・返済の基準日（約定の支払日の1つ）", 14), ("collateral", "担保（社債・借入金）", 14),
 ]
 HEAD_FILL = PatternFill("solid", fgColor="EEF3FB")
 INPUT_FILL = PatternFill("solid", fgColor="FFFDE7")
@@ -80,6 +82,8 @@ def export_package(company: dict, year: str, cy: dict, group: dict, group_codes:
         "   ・割引率は、明細の行に記入するか、「割引率」シートに科目ごとの既定値を記入してください。",
         "   ・グループ会社との貸付金・借入金などは「グループ内の相手先」に会社コードを記入してください（連結で消去します）。",
         "   ・ID の列は変更しないでください（新しい行は空欄のまま）。",
+        "   ・借入金・貸付金・社債は、借入先・貸付先（金融機関名）と支店、実行日、利払・返済の基準日（約定の支払日のどれか1つ。例：毎年3月・9月末なら 2027/3/31）を記入してください。",
+        "     基準日から未収・未払利息（直前の約定日から期末日までの日割り）と当期の利息を計算し、グループ内取引の消去額にも使います。",
         "4. 「返済予定表」：分割返済の借入金・貸付金などの各回の元本・利息（期末日より後の分）。",
         "5. 「定性情報」：質問に回答してください。",
         "",
@@ -136,6 +140,8 @@ def export_package(company: dict, year: str, cy: dict, group: dict, group_codes:
             "unobservable": "○" if it.get("unobservable") else None, "dr": _pct(it.get("dr")), "dr_basis": it.get("dr_basis"),
             "maturity": it.get("maturity"), "method": REPAY.get(t_.get("method")), "rate": _pct(t_.get("rate")), "freq": t_.get("freq"),
             "ic": it.get("ic") or None, "memo": it.get("memo"),
+            "lender": it.get("lender") or None, "branch": it.get("branch") or None, "start": it.get("start"), "anchor": it.get("anchor"),
+            "collateral": it.get("collateral") or None,
         }
         for k, v in vals.items():
             m.cell(row=i, column=col[k], value=v)
@@ -308,7 +314,10 @@ def parse_package(data: bytes, filename: str) -> dict:
               "fv_method": meth.get(str(v["fv_method"] or "").strip()), "level": None,
               "level_reason": str(v["level_reason"] or "").strip(), "unobservable": str(v["unobservable"] or "").strip() in ("○", "〇", "1", "TRUE", "True", "はい"),
               "dr": None, "dr_basis": str(v["dr_basis"] or "").strip(), "maturity": _date(v["maturity"], errors, w + " 最終期日"),
-              "terms": None, "cf": [], "ic": str(v["ic"] or "").strip(), "memo": str(v["memo"] or "").strip()}
+              "terms": None, "cf": [], "ic": str(v["ic"] or "").strip(), "memo": str(v["memo"] or "").strip(),
+              "lender": str(v["lender"] or "").strip(), "branch": str(v["branch"] or "").strip(),
+              "start": _date(v["start"], errors, w + " 実行日"), "anchor": _date(v["anchor"], errors, w + " 利払・返済の基準日"),
+              "collateral": str(v["collateral"] or "").strip()}
         if v["fv_method"] and not it["fv_method"]:
             errors.append(f"{w}：時価の算定方法「{v['fv_method']}」が選択肢にありません")
         if acc == "securities" and v["holding"] and str(v["holding"]).strip() not in hold:
@@ -341,6 +350,10 @@ def parse_package(data: bytes, filename: str) -> dict:
             S(f"items.{iid}.terms.method", "明細", i, f"{txt}　返済方法：{v['method']}　間隔：{v['freq'] or ''}か月", letters["method"])
         if it["maturity"]:
             S(f"items.{iid}.maturity", "明細", i, f"{txt}　最終期日：{it['maturity']}", letters["maturity"])
+        if it["anchor"]:
+            S(f"items.{iid}.anchor", "明細", i, f"{txt}　利払・返済の基準日：{it['anchor']}", letters["anchor"])
+        if it["start"]:
+            S(f"items.{iid}.start", "明細", i, f"{txt}　実行日：{it['start']}", letters["start"])
         if it["level"]:
             S(f"items.{iid}.level", "明細", i, f"{txt}　レベル：{it['level']}", letters["level"])
         items.append(it)

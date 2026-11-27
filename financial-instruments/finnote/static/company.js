@@ -1,9 +1,11 @@
 // 単体（会社別）の画面：基本情報・収集パッケージ／試算表／明細（有価証券・債権・債務・デリバティブ）／割引計算／計算結果
 import { S, h, api, yen, num2, pct, parseNum, toast, V, VC, node, srcBadge, modal, companyName, loadState, loadCalc, fmtNode, periodName, go, ask, say, dl } from './util.js'
+import { companyLoans } from './loans.js'
+import { LOAN_ACCTS } from './engine/calc.js'
 
 export const TABS = [
   ['basic', '基本情報・収集パッケージ'], ['tb', '試算表（BS残高）'], ['sec', '有価証券'], ['recv', '債権・貸付金'],
-  ['debt', '債務・借入金'], ['deriv', 'デリバティブ'], ['dcf', '割引計算'], ['result', '計算結果・照合'],
+  ['debt', '債務・借入金'], ['deriv', 'デリバティブ'], ['dcf', '割引計算'], ['loans', '借入金・貸付金の明細'], ['result', '計算結果・照合'],
 ]
 export const CO = { code: null, year: 'cur', tab: 'basic', data: null, dirty: false, changed: new Set() }
 let MAIN = null
@@ -28,6 +30,7 @@ export function tabStatus(k) {
   const has = {
     basic: !!CO.data.fy_end, tb: Object.keys(CO.data.tb || {}).length > 0,
     dcf: Object.values(r.items).some((i) => i.method === 'dcf'), result: true,
+    loans: (CO.data.items || []).some((it) => LOAN_ACCTS.includes(it.account)),
   }[k] ?? (CO.data.items || []).some((it) => acc[it.account]?.group === k)
   return has ? { icon: '✓', cls: 'ok', title: '入力済み・確認事項なし' } : { icon: '・', cls: 'todo', title: '入力なし' }
 }
@@ -73,7 +76,7 @@ function render() {
   if (!CO.data) { main.replaceChildren(h('div', { class: 'alert alert-warn' }, 'この会社・年度のデータがありません。')); return }
   const c = company()
   const i = TABS.findIndex(([k]) => k === CO.tab)
-  const body = { basic: basicTab, tb: tbTab, sec: () => itemsTab('sec'), recv: () => itemsTab('recv'), debt: () => itemsTab('debt'), deriv: () => itemsTab('deriv'), dcf: dcfTab, result: resultTab }[CO.tab]
+  const body = { basic: basicTab, tb: tbTab, sec: () => itemsTab('sec'), recv: () => itemsTab('recv'), debt: () => itemsTab('debt'), deriv: () => itemsTab('deriv'), dcf: dcfTab, loans: () => companyLoans(CO.code, CO.year), result: resultTab }[CO.tab]
   main.replaceChildren(
     h('div', { class: 'crumb' }, '単体（会社別）'),
     h('div', { class: 'page-head' }, h('h1', null, `${c.code} ${c.name}`),
@@ -232,7 +235,7 @@ function itemsTab(group) {
   const head = ['', group === 'sec' ? null : '科目', '銘柄・相手先・内容', group === 'sec' ? '保有区分' : null, group === 'sec' ? '種類' : null,
     group === 'deriv' ? `時価＝計上額（${cur()}）` : `計上額（${cur()}）`, group === 'sec' ? `取得原価（${cur()}）` : null,
     group === 'deriv' ? null : `時価（${cur()}・入力）`, '時価の算定方法', 'レベル', group === 'deriv' ? null : '最終期日',
-    group === 'recv' || group === 'debt' ? 'グループ内の相手先' : null, '時価（円）', '差額（円）', '判定', ''].filter((x) => x !== null)
+    group === 'recv' || group === 'debt' ? 'グループ内の相手先' : null, group === 'recv' || group === 'debt' ? '借入先・貸付先（支店）' : null, '時価（円）', '差額（円）', '判定', ''].filter((x) => x !== null)
   const rows = items.map((it, n) => {
     const a = acc[it.account]
     const rr = r[it.id]
@@ -252,6 +255,7 @@ function itemsTab(group) {
       h('td', null, selIn(it, 'level', `items.${it.id}.level`, [['', `自動${rr?.level_guess ? '（L' + rr.level_guess + '）' : ''}`], [1, 'レベル1'], [2, 'レベル2'], [3, 'レベル3']], { disabled: dis, number: true })),
       group === 'deriv' ? null : h('td', null, textIn(it, 'maturity', `items.${it.id}.maturity`, { type: 'date' })),
       group === 'recv' || group === 'debt' ? h('td', null, selIn(it, 'ic', `items.${it.id}.ic`, [['', '—（外部）'], ...codes.map((c) => [c, `${c} ${companyName(c)}`])])) : null,
+      group === 'recv' || group === 'debt' ? h('td', null, LOAN_ACCTS.includes(it.account) ? [textIn(it, 'lender', `items.${it.id}.lender`, { placeholder: '借入先・貸付先' }), textIn(it, 'branch', `items.${it.id}.branch`, { placeholder: '支店', style: 'margin-top:2px' })] : h('span', { class: 'small muted' }, '—')) : null,
       ...calcCells(it),
       h('td', { class: 'nowrap' }, h('button', { class: 'btn btn-sm', onclick: () => detail(it) }, '詳細'), ' ',
         h('button', { class: 'btn btn-sm btn-danger', title: '行を削除', onclick: async () => { if (!(await ask(`「${it.name || a?.label}」を削除しますか？`, { ok: '削除する', danger: true }))) return; d.items.splice(d.items.indexOf(it), 1); mark(`items.${it.id}`); render() } }, '×')))
@@ -330,7 +334,13 @@ function detail(it) {
         it.terms ? [h('div', null, '契約利率'), h('div', { class: 'row' }, pctIn(it.terms, 'rate', p('terms.rate')), src(p('terms.rate'))),
           h('div', null, '返済・利払の間隔（月）'), h('input', { type: 'number', min: 1, max: 12, value: it.terms.freq || 6, onchange: (e) => { it.terms.freq = Number(e.target.value) || 6; mark(p('terms.freq')) } })] : null,
         h('div', null, 'グループ内の相手先'), selIn(it, 'ic', p('ic'), [['', '—（外部）'], ...S.state.companies.filter((c) => c.code !== CO.code).map((c) => [c.code, `${c.code} ${c.name}`])]),
-        h('div', null, '備考'), textIn(it, 'memo', p('memo'))),
+        h('div', null, '備考'), textIn(it, 'memo', p('memo')),
+        LOAN_ACCTS.includes(it.account) ? [
+          h('div', null, '借入先・貸付先'), textIn(it, 'lender', p('lender'), { placeholder: '例：A銀行（グループ会社は上の相手先で指定）' }),
+          h('div', null, '支店'), textIn(it, 'branch', p('branch'), { placeholder: '例：本店営業部' }),
+          h('div', null, '実行日（借入・貸付・発行日）'), h('div', { class: 'row' }, textIn(it, 'start', p('start'), { type: 'date' }), src(p('start'))),
+          h('div', null, '利払・返済の基準日'), h('div', { class: 'row' }, textIn(it, 'anchor', p('anchor'), { type: 'date' }), src(p('anchor')), h('span', { class: 'small muted' }, '約定の支払日のどれか1つ（空欄は期末日を起点）')),
+          h('div', null, '担保'), textIn(it, 'collateral', p('collateral'), { placeholder: '例：無担保・不動産' })] : null),
       rr?.level_steps ? h('div', null, h('h3', null, 'レベルの判定の記録'), h('ul', { class: 'steps' }, rr.level_steps.map(([c, yes]) => h('li', { class: yes ? 'yes' : 'no' }, h('span', { class: 'rule' }, yes ? '該当する' : '該当しない'), '　', c)),
         h('li', { class: 'yes' }, h('span', { class: 'rule' }, `自動判定：レベル${rr.level_guess}`), rr.level_override ? `　→ 入力によりレベル${rr.level}（理由：${it.level_reason || '空欄'}）` : ''))) : null,
       a?.short || it.holding === 'no_market' ? null : cfTable(),

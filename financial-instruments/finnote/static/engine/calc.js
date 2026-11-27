@@ -5,6 +5,8 @@ import { Trace, pySum } from './trace.js'
 import { ACC, ACCOUNTS, BUCKETS, FV_METHODS, ROW_LABELS, SEC_TYPES, TECHNIQUE_TEXT, rowKey } from './masters.js'
 
 export const YEARS = ['prior', 'cur']
+// 借入金・貸付金として返済予定・利息・借入先別の集計をする科目
+export const LOAN_ACCTS = ['lt_loans', 'deposits', 'st_loans', 'bonds', 'lt_debt', 'lease']
 
 // ---- 日付（"YYYY-MM-DD" の文字列で扱う） ------------------------------------------------
 const pad = (n, w = 2) => String(n).padStart(w, '0')
@@ -28,6 +30,13 @@ export function addMonths(x, m) {
   const last = lastDay(y, mo)
   const day = d0 === lastDay(y0, mo0) ? last : Math.min(d0, last)   // 月末から月末へ
   return iso(y, mo, day)
+}
+export const monthsBetween = (a, b) => { const [y1, m1] = parts(a); const [y2, m2] = parts(b); return (y2 - y1) * 12 + (m2 - m1) }
+export function lenderOf(it, ic, cos) {
+  if (ic) return [`group:${ic}`, `${ic} ${cos[ic] ?? ''}（グループ会社）`.replace('  ', ' ')]
+  const name = (it.lender || '').trim() || (it.name || '').trim() || '（借入先・貸付先の記入なし）'
+  const br = (it.branch || '').trim()
+  return [`ext:${name}／${br}`, name + (br ? `／${br}` : '')]
 }
 export const daysBetween = (a, b) => { const [y1, m1, d1] = parts(a); const [y2, m2, d2] = parts(b); return Math.round((Date.UTC(y2, m2 - 1, d2) - Date.UTC(y1, m1 - 1, d1)) / 86400000) }
 export function bucketOf(pay, fyEnd, kind) {
@@ -83,8 +92,8 @@ const blank = (s) => !(s || '').trim()
 
 // ---- 会社別の計算 --------------------------------------------------------------------
 class Company {
-  constructor(tr, code, y, co, cy, group, codes) {
-    Object.assign(this, { tr, code, y, co, cy, group, codes })
+  constructor(tr, code, y, co, cy, group, codes, cos = {}) {
+    Object.assign(this, { tr, code, y, co, cy, group, codes, cos })
     this.P = `${code}:${y}`
     this.cur = (cy.currency || co.currency || 'JPY').toUpperCase()
     this.foreign = this.cur !== 'JPY'
@@ -156,6 +165,9 @@ class Company {
     const sched = this.schedule(it, I, nm, tab, info.base)
     info.sched = sched.map((r) => ({ k: r.k, date: r.date, gen: r.gen }))
     info.terms = it.terms ?? null
+    const t_ = it.terms || {}
+    Object.assign(info, { lender: (it.lender || '').trim(), branch: (it.branch || '').trim(), start: d(it.start), anchor: d(it.anchor),
+      collateral: (it.collateral || '').trim(), maturity: d(it.maturity), rate: it.terms && Object.keys(t_).length && t_.method ? num(t_.rate) : null })
 
     if (meas === 'fv' || meas === 'amort') {
       if (meth === 'dcf') {
@@ -196,6 +208,8 @@ class Company {
     if (ic && !this.codes.has(ic)) this.warn(`「${nm}」のグループ内相手先「${ic}」は会社の一覧にありません（連結消去の対象になりません）`, tab, iid)
     if (ic === this.code) this.warn(`「${nm}」のグループ内相手先が自社になっています`, tab, iid)
     info.ic = ic && this.codes.has(ic) && ic !== this.code ? ic : ''
+    ;[info.lender_key, info.lender_label] = lenderOf(it, info.ic, this.cos)
+    if (LOAN_ACCTS.includes(acct.key)) this.interest(it, I, nm, acct, sched, tab, info)
 
     let rk = rowKey(acct.key, it.holding)
     if (acct.key === 'derivatives') rk = tr.get(`${I}:fv`) >= 0 ? 'derivatives:a' : 'derivatives:l'
@@ -205,6 +219,7 @@ class Company {
       book: info.node.book, fv: info.node.fv ?? null, cost: info.node.cost ?? null, book_fc: `${I}:book`,
       fv_fc: meas === 'fv' || meas === 'amort' ? `${I}:fv` : null, cost_fc: info.node.cost ? `${I}:cost` : null,
       fx: this.foreign ? `${P}:fx` : null, afs_side: '', dr_basis: info.dr_basis ?? '',
+      side: acct.side, lender_key: info.lender_key, lender_label: info.lender_label, acc: info.node.acc ?? null, yint: info.node.yint ?? null,
     }
     if (rk === 'derivatives:l') {
       tr.add(`${I}:fv_abs`, `${nm} 時価（負債の表示額＝符号を反転）`, -tr.get(rec.fv), '{0} × −1', [rec.fv])
@@ -222,6 +237,7 @@ class Company {
     const { tr } = this
     const iid = it.id
     const out = []
+    this.gridInfo = null
     if (!this.fyEnd) return []
     const all = it.cf || []
     const cfs = all.map((r, idx) => [idx, r]).filter(([, r]) => d(r.date))
@@ -241,31 +257,39 @@ class Company {
     if (!it.terms || !Object.keys(t).length || !t.method || !mat || !this.fyEnd) return []
     const freq = Math.trunc(Number(t.freq) || (t.method === 'bullet' ? 12 : 6))
     if (mat <= this.fyEnd) { this.warn(`「${nm}」の最終期日（${mat}）が期末日以前です`, tab, iid); return [] }
-    const dates = []
-    for (let k = 1; ; k++) {
-      const x = addMonths(this.fyEnd, freq * k)
-      if (x >= mat) { dates.push(mat); break }
-      dates.push(x)
+    const anchor = d(it.anchor) || this.fyEnd
+    let j = Math.floor(monthsBetween(anchor, this.fyEnd) / freq) - 1
+    while (addMonths(anchor, freq * j) > this.fyEnd) j--
+    while (addMonths(anchor, freq * (j + 1)) <= this.fyEnd) j++
+    const j0 = j
+    const dates = [], grid = []
+    for (;;) {
+      j++
+      const x = addMonths(anchor, freq * j)
+      if (x >= mat) { dates.push(mat); grid.push(x === mat); break }
+      dates.push(x); grid.push(true)
     }
     const n = dates.length
-    tr.add(`${I}:n`, `${nm} 返済回数`, n, null, [], { type: 'calc', note: `期末日 ${this.fyEnd} から ${freq}か月ごと、最終期日 ${mat} まで：${n}回` }, 'count', 'input')
+    const startNote = d(it.anchor) ? `基準日 ${anchor} から（期末日 ${this.fyEnd} より後の約定日）` : `期末日 ${this.fyEnd} から`
+    tr.add(`${I}:n`, `${nm} 返済回数`, n, null, [], { type: 'calc', note: `${startNote} ${freq}か月ごと、最終期日 ${mat} まで：${n}回` }, 'count', 'input')
+    this.gridInfo = { anchor, freq, j0, last: addMonths(anchor, freq * j0) }
     tr.input(`${I}:crate`, `${nm} 契約利率`, num(t.rate) || 0.0, this.src(`items.${iid}.terms.rate`), 'rate')
     let bal = `${I}:cf:0:bal`
     tr.add(bal, `${nm} 第1回 期首元本`, tr.get(base), '{0}', [base], null, this.u)
-    let prev = this.fyEnd
+    let prev = addMonths(anchor, freq * j0)
     dates.forEach((x, k) => {
       const p = `${I}:cf:${k}:p`, i = `${I}:cf:${k}:i`
       if (t.method === 'equal') tr.add(p, `${nm} 第${k + 1}回 元本（${x}・元金均等）`, tr.get(base) / n, '{0} ÷ {1}', [base, `${I}:n`], null, this.u)
       else if (k === n - 1) tr.add(p, `${nm} 第${k + 1}回 元本（${x}・満期一括）`, tr.get(bal), '{0}', [bal], null, this.u)
       else tr.add(p, `${nm} 第${k + 1}回 元本（${x}）`, 0.0, '0（満期一括返済のため）', [], null, this.u)
       const basis = Math.trunc(Number(this.group.days_basis) || 365)
-      if (x === addMonths(this.fyEnd, freq * (k + 1))) {
+      if (grid[k]) {
         tr.add(i, `${nm} 第${k + 1}回 利息（${x}）`, tr.get(bal) * tr.get(`${I}:crate`) * freq / 12, `{0} × {1} × ${freq} ÷ 12`, [bal, `${I}:crate`], null, this.u,
           'calc', `利息 ＝ 期首元本 × 契約利率 × ${freq}か月 ÷ 12か月`)
       } else {
         const pd = `${I}:cf:${k}:pdays`
         const dd = daysBetween(prev, x)
-        tr.add(pd, `${nm} 第${k + 1}回 利息の計算日数`, dd, null, [], { type: 'calc', note: `前回 ${prev} から ${x} まで：${dd}日（1期間 ${freq}か月より短い端数期間）` }, 'days', 'input')
+        tr.add(pd, `${nm} 第${k + 1}回 利息の計算日数`, dd, null, [], { type: 'calc', note: `前回の約定日 ${prev} から ${x} まで：${dd}日（1期間 ${freq}か月より短い端数期間）` }, 'days', 'input')
         tr.add(i, `${nm} 第${k + 1}回 利息（${x}・端数期間）`, tr.get(bal) * tr.get(`${I}:crate`) * dd / basis, `{0} × {1} × {2} ÷ ${basis}`, [bal, `${I}:crate`, pd], null, this.u,
           'calc', `端数期間の利息 ＝ 期首元本 × 契約利率 × 日数 ÷ ${basis}（割引計算と同じ日数の基準）`)
       }
@@ -319,12 +343,62 @@ class Company {
       tr.add(`${C}:df`, `${nm} 第${k + 1}回 割引係数`, df, '1 ÷ （1 ＋ {0}）^{1}', [drid, `${C}:t`], null, 'ratio', 'calc',
         `割引係数 ＝ 1 ÷（1 ＋ 割引率）の（期間）乗。年複利・日数÷${basis}`)
       tr.add(`${C}:pv`, `${nm} 第${k + 1}回 現在価値`, tr.get(`${C}:amt`) * df, '{0} × {1}', [`${C}:amt`, `${C}:df`], null, this.u)
+      tr.add(`${C}:disc`, `${nm} 第${k + 1}回 割引額（元利金 − 現在価値）`, tr.get(`${C}:amt`) - tr.get(`${C}:pv`), '{0} − {1}', [`${C}:amt`, `${C}:pv`], null, this.u)
       pvs.push(`${C}:pv`)
       this.cfrecs.push({ year: this.y, co: this.code, item: iid, name: nm, k: k + 1, date: r.date, fy_end: this.fyEnd || '', p: r.p, i: r.i, dr: drid,
         df: `${C}:df`, pv: `${C}:pv`, basis, currency: this.cur })
     }
     tr.sum(`${I}:fv`, `${nm} 時価（割引現在価値）`, pvs, this.u, '各回の元利金の現在価値の合計')
     return true
+  }
+
+  // 利息（当期の受取・支払利息、期末の未収・未払利息）：calc.py の interest と同じ
+  interest(it, I, nm, acct, sched, tab, info) {
+    const { tr } = this
+    const g = this.gridInfo
+    if (!sched.length || !g || !sched[0].gen) {
+      if (info.ic && acct.side !== 'deriv') this.warn(`「${info.name}」はグループ内取引ですが、返済条件（返済方法・利率・間隔）がないため、消去する利息・未収未払利息を計算できません`, tab, it.id)
+      return
+    }
+    const basis = Math.trunc(Number(this.group.days_basis) || 365)
+    const base = info.base
+    const asset = acct.side === 'asset'
+    const last = g.last
+    const ad = daysBetween(last, this.fyEnd)
+    tr.add(`${I}:accdays`, `${nm} 未収・未払利息の日数`, ad, null, [], { type: 'calc', note: `直前の約定日 ${last} から期末日 ${this.fyEnd} まで：${ad}日` }, 'days', 'input')
+    tr.add(`${I}:acc`, `${nm} ${asset ? '未収利息' : '未払利息'}（期末日まで日割り）`, tr.get(base) * tr.get(`${I}:crate`) * ad / basis,
+      `{0} × {1} × {2} ÷ ${basis}`, [base, `${I}:crate`, `${I}:accdays`], null, this.u, 'calc', `期末残高 × 利率 × 直前の約定日から期末日までの日数 ÷ ${basis}`)
+    const ys = addMonths(this.fyEnd, -12)
+    const start = d(it.start)
+    const gridPast = []
+    for (let jj = g.j0; ; jj--) {
+      const x = addMonths(g.anchor, g.freq * jj)
+      if (x <= ys) break
+      gridPast.unshift(x)
+    }
+    const points = [...new Set([ys, this.fyEnd, ...gridPast])].sort()
+    const equal = (it.terms || {}).method === 'equal'
+    const inst = `${I}:cf:0:p`
+    const ids = []
+    for (let q = 0; q < points.length - 1; q++) {
+      const a = points[q], b = points[q + 1]
+      if (start && b <= start) continue
+      const a2 = start ? (a > start ? a : start) : a
+      const c = equal ? gridPast.filter((x) => b <= x && x <= this.fyEnd).length : 0
+      const Q = `${I}:yi:${q}`
+      if (c) {
+        tr.add(`${Q}:bal`, `${nm} 当期の利息 期間${q + 1}の残高（${a2}〜${b}）`, tr.get(base) + tr.get(inst) * c, `{0} ＋ {1} × ${c}`, [base, inst], null, this.u, 'calc',
+          `期末残高に、この期間の後〜期末日に返済した${c}回分の元本を足し戻した額（元金均等は毎回同じ元本額として推定）`)
+      } else tr.add(`${Q}:bal`, `${nm} 当期の利息 期間${q + 1}の残高（${a2}〜${b}）`, tr.get(base), '{0}', [base], null, this.u)
+      const dd = daysBetween(a2, b)
+      tr.add(`${Q}:days`, `${nm} 当期の利息 期間${q + 1}の日数`, dd, null, [], { type: 'calc', note: `${a2} の翌日から ${b} まで：${dd}日` + (start && a2 === start ? '（実行日から）' : '') }, 'days', 'input')
+      tr.add(`${Q}:int`, `${nm} 当期の利息 期間${q + 1}`, tr.get(`${Q}:bal`) * tr.get(`${I}:crate`) * dd / basis, `{0} × {1} × {2} ÷ ${basis}`,
+        [`${Q}:bal`, `${I}:crate`, `${Q}:days`], null, this.u)
+      ids.push(`${Q}:int`)
+    }
+    tr.sum(`${I}:yint`, `${nm} 当期の${asset ? '受取' : '支払'}利息（日割りの積上げ・推定）`, ids, this.u, `期首から期末日までを約定日で区切り、各期間の残高 × 利率 × 日数 ÷ ${basis} の合計`)
+    info.node.acc = this.J(`${I}:acc`)
+    info.node.yint = this.J(`${I}:yint`)
   }
 
   buckets(it, I, nm, acct, meas, sched, tab, info) {
@@ -567,7 +641,7 @@ function techniques(y, recs, cos, itemsByCo) {
 }
 
 function icChecks(y, recs, tr, cos) {
-  const out = []
+  const out = [], res = []
   const pairs = new Map()
   for (const r of recs) {
     if (r.year !== y || !r.icco) continue
@@ -577,16 +651,29 @@ function icChecks(y, recs, tr, cos) {
     if (!pairs.has(key)) pairs.set(key, { asset: [], liability: [] })
     pairs.get(key)[side].push(r)
   }
+  const names = { book: ['元本（期末残高）', '債権', '債務'], yint: ['当期の利息', '受取利息', '支払利息'], acc: ['未収・未払利息', '未収利息', '未払利息'] }
   for (const [key, v] of pairs) {
     const [cr, db] = key.split('\u0000')
-    const a = pySum(v.asset.map((r) => tr.get(r.book)))
-    const lb = pySum(v.liability.map((r) => tr.get(r.book)))
-    if (Math.abs(a - lb) >= 1) {
-      out.push({ company: '連結', year: y, tab: 'elim',
-        text: `グループ内取引：${cr} ${cos[cr] ?? ''}の${db}向け債権 ${f0(a)}円 と ${db} ${cos[db] ?? ''}の${cr}向け債務 ${f0(lb)}円 が一致しません（差 ${f0(a - lb)}円）` })
+    const pr = { creditor: cr, debtor: db, items: { asset: v.asset.map((r) => r.item), liability: v.liability.map((r) => r.item) }, rows: {} }
+    for (const [f, [lab, la, ll]] of Object.entries(names)) {
+      const P = `C:${y}:ic:${cr}:${db}:${f}`
+      const ia = v.asset.filter((r) => r[f]).map((r) => r[f])
+      const il = v.liability.filter((r) => r[f]).map((r) => r[f])
+      tr.sum(P + ':a', `グループ内取引 ${cr}→${db} ${la}（${cr}）`, ia)
+      tr.sum(P + ':l', `グループ内取引 ${cr}→${db} ${ll}（${db}）`, il)
+      tr.add(P + ':diff', `グループ内取引 ${cr}→${db} ${lab}の差（${la} − ${ll}）`, tr.get(P + ':a') - tr.get(P + ':l'), '{0} − {1}', [P + ':a', P + ':l'])
+      pr.rows[f] = { label: lab, a: P + ':a', l: P + ':l', diff: P + ':diff', a_label: la, l_label: ll }
+      const a = tr.get(P + ':a'), lb = tr.get(P + ':l')
+      if (f === 'book' && Math.abs(a - lb) >= 1) {
+        out.push({ company: '連結', year: y, tab: 'elim',
+          text: `グループ内取引：${cr} ${cos[cr] ?? ''}の${db}向け債権 ${f0(a)}円 と ${db} ${cos[db] ?? ''}の${cr}向け債務 ${f0(lb)}円 が一致しません（差 ${f0(a - lb)}円）` })
+      } else if (f !== 'book' && (ia.length || il.length) && Math.abs(a - lb) >= 1) {
+        out.push({ company: '連結', year: y, tab: 'elim', text: `グループ内取引：${cr}→${db} の${lab}が一致しません（${la} ${f0(a)}円・${ll} ${f0(lb)}円、差 ${f0(a - lb)}円）` })
+      }
     }
+    res.push(pr)
   }
-  return out
+  return [out, res]
 }
 
 export function computeAll(state) {
@@ -603,7 +690,7 @@ export function computeAll(state) {
     for (const y of YEARS) {
       const cy = (state.cy[c.code] || {})[y]
       if (!cy) continue
-      const comp = new Company(tr, c.code, y, c, cy, group, codes)
+      const comp = new Company(tr, c.code, y, c, cy, group, codes, Object.fromEntries(companies.map((x) => [x.code, x.name])))
       results[c.code][y] = comp.run()
       recs = recs.concat(comp.recs); brecs = brecs.concat(comp.brecs); cfrecs = cfrecs.concat(comp.cfrecs)
       for (const it of cy.items || []) itemsByCo[c.code][it.id] = it
@@ -617,10 +704,11 @@ export function computeAll(state) {
   for (const y of YEARS) {
     const warnings = []
     for (const c of companies) for (const w of (results[c.code][y] || {}).warnings || []) warnings.push({ ...w, company: c.code, year: y })
-    warnings.push(...icChecks(y, recs, tr, cos))
+    const [icW, icPairs] = icChecks(y, recs, tr, cos)
+    warnings.push(...icW)
     const [tech, l3] = techniques(y, recs, cos, itemsByCo)
     const omitted = ACCOUNTS.filter((a) => a.short && recs.some((r) => r.acct === a.key && r.year === y && r.ic === '外部')).map((a) => a.label)
-    notes[y] = { tables: tables[y], techniques: tech, level3: l3, omitted, warnings }
+    notes[y] = { tables: tables[y], techniques: tech, level3: l3, omitted, warnings, ic_pairs: icPairs }
   }
   return { trace: tr.nodes, results, notes, records: { items: recs, buckets: brecs, cf: cfrecs } }
 }

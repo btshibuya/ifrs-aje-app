@@ -31,7 +31,7 @@ from finnote.store import Store  # noqa: E402
 
 # 依存の順（先に読み込まれるものから）
 MODULES = ["engine/masters.js", "engine/trace.js", "engine/calc.js", "engine/xlsx.js", "engine/webapi.js",
-           "util.js", "panel.js", "company.js", "sidebar.js", "notes.js", "app.js"]
+           "util.js", "panel.js", "loans.js", "company.js", "sidebar.js", "notes.js", "app.js"]
 
 IMPORT_RE = re.compile(r"^import\s+(?:(\*\s+as\s+\w+|\{[^}]*\})\s+from\s+)?'([^']+)'\s*;?\s*$", re.M)
 EXPORT_RE = re.compile(r"^export\s+(async\s+function|function|const|let|class)\s+(\w+)", re.M)

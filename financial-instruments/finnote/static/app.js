@@ -1,9 +1,10 @@
 // 画面の切替え（#/...）と、ホーム・連結消去・確認事項・設定・変更履歴の画面
-import { S, h, api, yen, loadState, loadCalc, toast, VC, node, periodName, curPath, go, ask, say, dl } from './util.js'
+import { S, h, api, yen, loadState, loadCalc, toast, VC, node, periodName, curPath, go, ask, say, dl, companyName } from './util.js'
 import './panel.js'
 import { highlight } from './panel.js'
 import { companyPage, invalidateCompany, hasUnsaved, TABS } from './company.js'
 import { notesPage } from './notes.js'
+import { schedPage, suppPage } from './loans.js'
 import { renderSidebar, scrollToId } from './sidebar.js'
 
 const main = document.getElementById('main')
@@ -41,6 +42,8 @@ async function routeInner() {
     if (parts[0] === 'co') return await companyPage(main, parts[1], parts[2], q.get('y'))
     if (parts[0] === 'notes') return notesPage(main)
     if (parts[0] === 'elim') return elimPage()
+    if (parts[0] === 'sched') return schedPage(main, q)
+    if (parts[0] === 'supp') return suppPage(main)
     if (parts[0] === 'checks') return checksPage()
     if (parts[0] === 'settings') return settingsPage()
     if (parts[0] === 'audit') return await auditPage()
@@ -101,7 +104,19 @@ function elimPage() {
     h('div', { class: 'crumb' }, '連結'),
     h('h2', { class: 'step-title' }, h('span', { class: 'nav-no' }, '2'), '連結消去（グループ内取引）'),
     h('div', { class: 'small sub' }, '明細の「グループ内の相手先」に会社コードがある行は、連結の注記から除きます（注記のセルは「消去前 − グループ内取引の消去」の式になります）。貸し手の債権と借り手の債務が一致するかを照合します。'),
-    ws.length ? h('div', { class: 'alert alert-warn' }, h('ul', null, ws.map((w) => h('li', null, w.text)))) : h('div', { class: 'alert alert-ok' }, '債権と債務は一致しています'),
+    ws.length ? h('div', { class: 'alert alert-warn' }, h('ul', null, ws.map((w) => h('li', null, w.text)))) : h('div', { class: 'alert alert-ok' }, '債権と債務・利息・未収未払利息は一致しています'),
+    h('h3', null, '内部取引の消去額（貸し手と借り手の組ごと・円換算後）'),
+    h('div', { class: 'small sub' }, '元本は期末残高、当期の利息は期中の残高 × 利率の日割りの合計（推定）、未収・未払利息は期末残高 × 利率 × 直前の約定日から期末日までの日数 ÷ 365。数値を押すと計算過程を確かめられます。'),
+    ['prior', 'cur'].map((y) => h('div', null, h('div', { class: 'small', style: 'margin:6px 0' }, h('span', { class: 'yr-tag' }, y === 'cur' ? '当期' : '前期'), periodName(y)),
+      (S.calc.notes[y].ic_pairs || []).length ? h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' },
+        h('thead', null, h('tr', null, ['貸し手 → 借り手', '項目', '貸し手の計上額', '借り手の計上額', '差', '消去の仕訳（例）'].map((t) => h('th', null, t)))),
+        h('tbody', null, S.calc.notes[y].ic_pairs.flatMap((pr) => Object.entries(pr.rows).map(([f, r], n) => h('tr', null,
+          n === 0 ? h('td', { rowspan: 3, style: 'vertical-align:top' }, h('b', null, `${pr.creditor} → ${pr.debtor}`), h('div', { class: 'small muted' }, `${companyName(pr.creditor)} → ${companyName(pr.debtor)}`)) : null,
+          h('td', null, r.label), VC(r.a, `${r.a_label} ${yen(node(r.a)?.value)}`), VC(r.l, `${r.l_label} ${yen(node(r.l)?.value)}`),
+          VC(r.diff, h('span', { class: Math.abs(node(r.diff)?.value || 0) >= 1 ? 'red' : 'green' }, yen(node(r.diff)?.value))),
+          h('td', { class: 'small' }, { book: '（借）借入金　／（貸）貸付金', yint: '（借）受取利息　／（貸）支払利息', acc: '（借）未払費用　／（貸）未収収益' }[f]))))))) :
+        h('div', { class: 'small muted' }, 'グループ内の貸付金・借入金はありません'))),
+    h('h3', null, '消去の対象になった明細'),
     ['prior', 'cur'].map((y) => h('div', null, h('h3', null, periodName(y)),
       h('table', { class: 'tbl' }, h('thead', null, h('tr', null, ['会社', '科目', '銘柄・相手先', '相手先', '計上額（円）', '時価（円）'].map((t) => h('th', null, t)))),
         h('tbody', null, recs.filter((r) => r.year === y).map((r) => h('tr', null, h('td', null, h('a', { href: `#/co/${r.co}/${acc[r.acct].group}?y=${y}` }, r.co)), h('td', null, acc[r.acct].label), h('td', null, r.name), h('td', null, r.icco),
@@ -121,7 +136,7 @@ function checksPage() {
   const cos = Object.fromEntries(S.state.companies.map((c) => [c.code, c.name]))
   main.replaceChildren(
     h('div', { class: 'crumb' }, '連結'),
-    h('h2', { class: 'step-title' }, h('span', { class: 'nav-no' }, '4'), `確認事項（${ws.length}件）`),
+    h('h2', { class: 'step-title' }, h('span', { class: 'nav-no' }, '6'), `確認事項（${ws.length}件）`),
     h('div', { class: 'small sub', style: 'margin-bottom:8px' }, '計算のたびに自動で点検した結果です（試算表との照合・償還予定額の合計・割引計算の前提・レベルの理由・グループ内取引の一致など）。行を押すと該当の画面を開きます。'),
     ws.length ? h('table', { class: 'tbl' }, h('thead', null, h('tr', null, ['会社', '年度', '画面', '内容'].map((t) => h('th', null, t)))),
       h('tbody', null, ws.map((w) => h('tr', { class: 'vcell', onclick: () => { if (w.company === '連結') { go('#/elim'); return } go(`#/co/${w.company}/${w.tab}?y=${w.y}`); if (w.item) setTimeout(() => scrollToId('it-' + w.item), 500) } },

@@ -189,6 +189,14 @@ function drillTable(rootId) {
   return h('div', { class: 'drill' }, h('table', { class: 'tbl drill-tbl' }, h('thead', null, h('tr', null, h('th', null, '項目（▶で内訳を開く・名前を押すとその値へ移動）'), h('th', null, '値'), h('th', null, '値を入れた式'))), tbody))
 }
 
+// 注記の償還予定額・返済予定額のセルから、会社別 → 借入先・貸付先別 → 返済予定表へ
+function schedLink(id) {
+  const m = /^C:(cur|prior):(repay|redeem):([a-z_]+):/.exec(id)
+  if (!m || !['lt_loans', 'deposits', 'st_loans', 'bonds', 'lt_debt', 'lease'].includes(m[3])) return null
+  return h('div', { class: 'alert alert-info', style: 'margin:8px 0' }, h('a', { href: `#/sched?side=${m[2] === 'repay' ? 'debt' : 'loan'}&y=${m[1]}&gran=bucket&view=after&acct=${m[3]}` },
+    '会社別 → 借入先・貸付先別 → 返済予定表 でたどる →'))
+}
+
 export function openNode(id, push = true) {
   const n = node(id)
   const p = panel()
@@ -218,6 +226,7 @@ export function openNode(id, push = true) {
     n.note && !n.pct ? h('div', { class: 'small sub' }, '※ ' + n.note) : null,
     srcBlock(n),
     n.pct ? pctExplain(n) : null,
+    schedLink(id),
     n.pct ? companyTable(n.pct[0], n.pct[1]) : companyTable(id),
     refsByCo.length ? h('h3', null, '計算過程のドリルダウン') : null,
     refsByCo.length ? drillTable(id) : null,

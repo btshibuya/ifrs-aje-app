@@ -52,7 +52,7 @@ def compare(py: dict, js: dict) -> list[str]:
             errs.append(f"{k} value：{p['value']!r} ≠ {j['value']!r}")
     for y in ("prior", "cur"):
         pn, jn = py["notes"][y], js["notes"][y]
-        for key in ("warnings", "techniques", "level3", "omitted"):
+        for key in ("warnings", "techniques", "level3", "omitted", "ic_pairs"):
             if pn[key] != jn[key]:
                 errs.append(f"{y} {key} が違う：{pn[key]} ≠ {jn[key]}")
         for pt, jt in zip(pn["tables"], jn["tables"]):
@@ -95,10 +95,16 @@ def _states(tmp_path) -> dict[str, dict]:
                    new_item("derivatives", name="デリバ", book=-5, fv=-6, fv_method="manual", level=3),
                    new_item("bonds", name="額面", book=99, redemption=100, fv_method="dcf", dr=0.01, maturity="2027-02-15", terms={"method": "bullet", "rate": 0.02, "freq": 6}),
                    new_item("lt_loans", name="B向け", book=40, fv_method="book", maturity="2030-01-30", ic="B"),
-                   new_item("unknown", name="不明", book=1)]
+                   new_item("unknown", name="不明", book=1),
+                   new_item("lt_loans", name="B向け基準日", book=1200, fv_method="dcf", dr=0.02, maturity="2027-11-15", anchor="2026-11-30",
+                            start="2025-12-10", ic="B", terms={"method": "equal", "rate": 0.03, "freq": 3}, lender="無視される", branch="支店"),
+                   new_item("st_loans", name="短期", book=100, maturity="2026-07-31", anchor="2026-07-31", start="2025-10-15",
+                            terms={"method": "bullet", "rate": 0.01, "freq": 12}, lender="E銀行", branch="新宿支店")]
     cy["tb"] = {"lt_loans": 1000, "afs_reserve": 7}
     cyb = new_cy("2026-01-30", "EUR")
     cyb["items"] = [new_item("lt_debt", name="A借入", book=0.3, fv_method="book", maturity="2030-01-30", ic="A"),
+                    new_item("lt_debt", name="A基準日", book=8.0, fv_method="dcf", dr=0.02, maturity="2027-11-15", anchor="2026-11-30",
+                             start="2025-12-10", ic="A", terms={"method": "equal", "rate": 0.031, "freq": 3}),
                     new_item("cash", name="cash", book=12.5)]
     out["その他の境界"] = {"group": copy.deepcopy(out["デモ"]["group"]), "companies": [new_company("A", "A社", 0, "JPY", True), new_company("B", "B社", 1, "EUR")],
                        "cy": {"A": {"cur": cy}, "B": {"cur": cyb}}}
@@ -150,7 +156,8 @@ def _package_cases():
     wb = load_workbook(io.BytesIO(data))
     m = wb["明細"]
     rows = [
-        ["", "長期貸付金", "％書式", None, None, 100, None, None, None, "割引計算", None, None, None, 0.015, "根拠", dt.datetime(2030, 3, 31), "満期一括", 0.02, 12, "P01", None],
+        ["", "長期貸付金", "％書式", None, None, 100, None, None, None, "割引計算", None, None, None, 0.015, "根拠", dt.datetime(2030, 3, 31), "満期一括", 0.02, 12, "P01", None,
+         "F銀行", "大阪支店", dt.datetime(2024, 4, 1), "2027/9/30", "不動産"],
         ["", "長期貸付金", "文字の％", None, None, "1,000", None, None, None, None, "2", "理由", "○", "1.5％", None, "2031/9/30", "元金均等", "1.2", "6", None, "備考"],
         ["", "架空の科目", "誤り", None, None, 1],
         ["", "有価証券及び投資有価証券", "種類なし", "その他有価証券", None, 10.5, None, 5],

@@ -60,6 +60,7 @@ def new_item(account: str, **kw) -> dict:
         "book": None, "fv": None, "cost": None, "redemption": None,
         "fv_method": None, "level": None, "level_reason": "", "unobservable": False,
         "dr": None, "dr_basis": "", "maturity": None, "terms": None, "cf": [], "ic": "", "memo": "",
+        "lender": "", "branch": "", "start": None, "anchor": None, "collateral": "",
     }
     it.update(kw)
     return it

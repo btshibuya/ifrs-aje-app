@@ -101,6 +101,9 @@ def main(settings: dict | None = None, edge: bool = False) -> int:
         checked += 2
         if abs(xr[cx["割引係数"]] - T[r["df"]]["value"]) > 1e-12:
             errors.append(f"割引計算 {r['name']} 第{r['k']}回 割引係数：Excel {xr[cx['割引係数']]} ≠ アプリ {T[r['df']]['value']}")
+        checked += 1
+        if abs(xr[cx["割引額"]] - T[r["pv"].replace(":pv", ":disc")]["value"]) > 0.01:
+            errors.append(f"割引計算 {r['name']} 第{r['k']}回 割引額：Excel {xr[cx['割引額']]} ≠ アプリ {T[r['pv'].replace(':pv', ':disc')]['value']}")
         if abs(xr[cx["現在価値"]] - T[r["pv"]]["value"]) > 0.01:
             errors.append(f"割引計算 {r['name']} 第{r['k']}回 現在価値：Excel {xr[cx['現在価値']]} ≠ アプリ {T[r['pv']]['value']}")
     label = (settings or "既定（千円・切捨て）") if not edge else "境界ケースを追加"
