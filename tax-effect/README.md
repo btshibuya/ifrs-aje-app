@@ -144,3 +144,8 @@ python installer/build_windows.py   # → installer/dist/TaxEffectTool_Setup_<�
 - **連結特有の項目**（連結 → 連結特有の項目）：未実現利益・子会社の留保利益の税効果を自動計算
 - **増減分析**（連結注記の最後）：繰延税金資産・負債の前期末 → 当期末
 - **確認・質疑**（左のメニュー）：数値ごとに確認済みの記録と質問・コメント。閲覧用HTMLで書いたものも取り込める
+
+## 先祖返りの防止（正解の数値）
+- `docs/golden/demo_input_state.json`（デモの入力）・`docs/golden/demo_expected.json`（正解の数値）。`tests/test_golden.py` が毎回照合する
+- 仕様を意図して変えたときだけ `python scripts/export_golden.py` で作り直し、`docs/改善記録.md` に理由と変わった数値を書く
+- 引き継ぎの資料：`../docs/引き継ぎ書_注記アプリ.md`・`../docs/指示と決定の記録_注記アプリ.md`・`../docs/仕様書_連結税効果注記ツール.md`・`../docs/先祖返り防止チェックリスト.md`

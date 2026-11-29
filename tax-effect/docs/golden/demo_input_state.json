@@ -1,0 +1,7717 @@
+{
+ "companies": [
+  {
+   "code": "P00",
+   "foreign": false,
+   "is_parent": true,
+   "large": true,
+   "name": "東都ホールディングス",
+   "order": 0,
+   "tsg": true
+  },
+  {
+   "code": "S01",
+   "foreign": false,
+   "is_parent": false,
+   "large": true,
+   "name": "東都精機",
+   "order": 1,
+   "tsg": true
+  },
+  {
+   "code": "S02",
+   "foreign": false,
+   "is_parent": false,
+   "large": true,
+   "name": "西海サービス",
+   "order": 2,
+   "tsg": false
+  },
+  {
+   "code": "S03",
+   "foreign": true,
+   "is_parent": false,
+   "large": true,
+   "name": "Toto America Inc.",
+   "order": 3,
+   "tsg": false
+  }
+ ],
+ "consol_items": {
+  "retained": [
+   {
+    "company": "S03",
+    "dividend": {
+     "cur": 600000000,
+     "pp": 260000000,
+     "prior": 400000000
+    },
+    "exclusion": 0.95,
+    "id": "r1",
+    "label": "Toto America の留保利益（配当で回収する見込み）",
+    "withholding": 0.0
+   }
+  ],
+  "unrealized": [
+   {
+    "amounts": {
+     "cur": 50000000,
+     "pp": 20000000,
+     "prior": 28000000
+    },
+    "buyer": "P00",
+    "id": "u1",
+    "label": "棚卸資産（S01 → P00 の販売）",
+    "seller": "S01"
+   }
+  ]
+ },
+ "cy": {
+  "P00": {
+   "cur": {
+    "classification": {
+     "env_change": false,
+     "expire_expected": null,
+     "expired_past3": false,
+     "history": [
+      {
+       "income": 690000000,
+       "temporary": 0
+      },
+      {
+       "income": 700000000,
+       "temporary": 0
+      },
+      {
+       "income": 760000000,
+       "temporary": 0
+      },
+      {
+       "income": 0,
+       "temporary": 0
+      }
+     ],
+     "loss_materiality": 0,
+     "loss_temporary_cause": false,
+     "next_year_loss_expected": false,
+     "override": null,
+     "override_reason": "",
+     "sufficient_multiple": 1.0,
+     "volatile": null,
+     "volatility_ratio": 2.0
+    },
+    "fy_end": "2027-03-31",
+    "fy_start": "2026-04-01",
+    "nol": [],
+    "opening": {
+     "net_dta_pl": null,
+     "va": null
+    },
+    "per_capita_items": [
+     {
+      "amount": 3800000.0,
+      "authority": "東京都知事",
+      "form": "第六号様式",
+      "id": "77998e9674",
+      "label": "東京都知事 均等割額（第六号様式）",
+      "tax": "道府県民税"
+     }
+    ],
+    "perm": [
+     {
+      "amount": 12000000.0,
+      "category": "entertainment",
+      "id": "134e9706bd",
+      "kind": "add",
+      "label": "交際費等の損金不算入額"
+     },
+     {
+      "amount": 5000000.0,
+      "category": "nondeductible",
+      "id": "62c0043f3d",
+      "kind": "add",
+      "label": "役員給与の損金不算入額"
+     },
+     {
+      "amount": 60000000.0,
+      "category": "dividend",
+      "id": "c6571c141e",
+      "kind": "ded",
+      "label": "受取配当等の益金不算入額"
+     }
+    ],
+    "pl": {
+     "booked_deferred": -21276000,
+     "current_tax": 283440800,
+     "pbt": 944000000,
+     "per_capita": 3800000.0,
+     "tax_credits": 25000000.0
+    },
+    "profile": {
+     "capital": null,
+     "capital_surplus": null,
+     "gaikei": true,
+     "gaikei_mode": "manual",
+     "gaikei_next": null,
+     "gaikei_relief": false,
+     "income_far": null,
+     "jurisdictions": [
+      {
+       "code": "TOKYO23",
+       "ratio": 1.0
+      }
+     ],
+     "mode": "auto",
+     "paid_in_add": null,
+     "parent_paid_in": null,
+     "prev_gaikei": null,
+     "reduced_ent": true,
+     "small_corp": false,
+     "wholly_owned": false
+    },
+    "rates": {
+     "current": {
+      "corp": 0.232,
+      "defense": 0.0,
+      "enterprise": 0.0118,
+      "enterprise_std": 0.01,
+      "flat": 0,
+      "inhabitant": 0.104,
+      "local_corp": 0.103,
+      "special": 2.6
+     },
+     "far": {
+      "corp": 0.232,
+      "defense": 0.0,
+      "enterprise": 0.0118,
+      "enterprise_std": 0.01,
+      "flat": 0,
+      "inhabitant": 0.104,
+      "local_corp": 0.103,
+      "special": 2.6
+     },
+     "near": {
+      "corp": 0.232,
+      "defense": 0.0,
+      "enterprise": 0.0118,
+      "enterprise_std": 0.01,
+      "flat": 0,
+      "inhabitant": 0.104,
+      "local_corp": 0.103,
+      "special": 2.6
+     },
+     "old": {}
+    },
+    "rates_old_auto": true,
+    "recover": {
+     "horizon": 5,
+     "income": [
+      950000000,
+      950000000,
+      950000000,
+      950000000,
+      950000000
+     ],
+     "income_nat": null
+    },
+    "src": {
+     "per_capita_items.77998e9674.amount": {
+      "bbox": [
+       396.3878,
+       136.5209962,
+       434.6378,
+       145.0209962
+      ],
+      "column": "①",
+      "doc": 2,
+      "form": "第六号様式（道府県民税・事業税の申告書）",
+      "page": 5,
+      "row_bbox": [
+       40.0,
+       136.5209962,
+       434.6378,
+       145.0209962
+      ],
+      "row_label": "均等割額",
+      "text": "3,800,000",
+      "type": "pdf"
+     },
+     "perm.134e9706bd.amount": {
+      "bbox": [
+       512.7756,
+       170.5209962,
+       555.2756,
+       179.0209962
+      ],
+      "column": "③",
+      "doc": 2,
+      "form": "別表四",
+      "page": 1,
+      "row_bbox": [
+       40.0,
+       170.5209962,
+       555.2756,
+       179.0209962
+      ],
+      "row_label": "交際費等の損金不算入額",
+      "text": "12,000,000",
+      "type": "pdf"
+     },
+     "perm.62c0043f3d.amount": {
+      "bbox": [
+       517.0256,
+       187.5209962,
+       555.2756,
+       196.0209962
+      ],
+      "column": "③",
+      "doc": 2,
+      "form": "別表四",
+      "page": 1,
+      "row_bbox": [
+       40.0,
+       187.5209962,
+       555.2756,
+       196.0209962
+      ],
+      "row_label": "役員給与の損金不算入額",
+      "text": "5,000,000",
+      "type": "pdf"
+     },
+     "perm.c6571c141e.amount": {
+      "bbox": [
+       512.7756,
+       391.52099620000007,
+       555.2756,
+       400.02099620000007
+      ],
+      "column": "③",
+      "doc": 2,
+      "form": "別表四",
+      "page": 1,
+      "row_bbox": [
+       40.0,
+       391.52099620000007,
+       555.2756,
+       400.02099620000007
+      ],
+      "row_label": "受取配当等の益金不算入額",
+      "text": "60,000,000",
+      "type": "pdf"
+     },
+     "pl.per_capita": {
+      "bbox": [
+       396.3878,
+       136.5209962,
+       434.6378,
+       145.0209962
+      ],
+      "column": "①",
+      "doc": 2,
+      "form": "第六号様式（道府県民税・事業税の申告書）",
+      "note": "住民税均等割（東京都知事 均等割額（第六号様式） 3,800,000円）",
+      "page": 5,
+      "row_bbox": [
+       40.0,
+       136.5209962,
+       434.6378,
+       145.0209962
+      ],
+      "row_label": "均等割額",
+      "text": "3,800,000",
+      "type": "pdf"
+     },
+     "pl.tax_credits": {
+      "bbox": [
+       392.1378,
+       170.5209962,
+       434.6378,
+       179.0209962
+      ],
+      "column": "①",
+      "doc": 2,
+      "form": "別表一",
+      "page": 4,
+      "row_bbox": [
+       40.0,
+       170.5209962,
+       434.6378,
+       179.0209962
+      ],
+      "row_label": "法人税額の特別控除額",
+      "text": "25,000,000",
+      "type": "pdf"
+     },
+     "taxable_income": {
+      "bbox": [
+       314.3419,
+       476.52099620000007,
+       361.0919,
+       485.02099620000007
+      ],
+      "column": "①",
+      "doc": 2,
+      "form": "別表四",
+      "page": 1,
+      "row_bbox": [
+       40.0,
+       476.52099620000007,
+       361.0919,
+       485.02099620000007
+      ],
+      "row_label": "所得金額又は欠損金額",
+      "text": "966,500,000",
+      "type": "pdf"
+     },
+     "temp.2ec09a2732.closing": {
+      "bbox": [
+       500.0256,
+       340.52099620000007,
+       555.2755999999999,
+       349.02099620000007
+      ],
+      "column": "④",
+      "doc": 2,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       340.52099620000007,
+       555.2755999999999,
+       349.02099620000007
+      ],
+      "row_label": "繰延税金資産",
+      "text": "△214,000,000",
+      "type": "pdf"
+     },
+     "temp.2ec09a2732.opening": {
+      "bbox": [
+       281.5689,
+       340.52099620000007,
+       336.8189,
+       349.02099620000007
+      ],
+      "column": "①",
+      "doc": 2,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       340.52099620000007,
+       555.2755999999999,
+       349.02099620000007
+      ],
+      "row_label": "繰延税金資産",
+      "text": "△200,000,000",
+      "type": "pdf"
+     },
+     "temp.3dfc8284db.closing": {
+      "bbox": [
+       508.5256,
+       238.5209962,
+       555.2755999999999,
+       247.0209962
+      ],
+      "column": "④",
+      "doc": 2,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       238.5209962,
+       555.2755999999999,
+       247.0209962
+      ],
+      "row_label": "減価償却超過額",
+      "text": "105,000,000",
+      "type": "pdf"
+     },
+     "temp.3dfc8284db.opening": {
+      "bbox": [
+       294.3189,
+       238.5209962,
+       336.8189,
+       247.0209962
+      ],
+      "column": "①",
+      "doc": 2,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       238.5209962,
+       555.2755999999999,
+       247.0209962
+      ],
+      "row_label": "減価償却超過額",
+      "text": "80,000,000",
+      "type": "pdf"
+     },
+     "temp.565896964e.closing": {
+      "bbox": [
+       512.7756,
+       357.52099620000007,
+       555.2756,
+       366.02099620000007
+      ],
+      "column": "④",
+      "doc": 2,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       357.52099620000007,
+       555.2756,
+       366.02099620000007
+      ],
+      "row_label": "繰延税金負債",
+      "text": "12,400,000",
+      "type": "pdf"
+     },
+     "temp.565896964e.opening": {
+      "bbox": [
+       294.3189,
+       357.52099620000007,
+       336.8189,
+       366.02099620000007
+      ],
+      "column": "①",
+      "doc": 2,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       357.52099620000007,
+       555.2756,
+       366.02099620000007
+      ],
+      "row_label": "繰延税金負債",
+      "text": "12,400,000",
+      "type": "pdf"
+     },
+     "temp.56f215990d.closing": {
+      "bbox": [
+       504.2756,
+       425.52099620000007,
+       555.2755999999999,
+       434.02099620000007
+      ],
+      "column": "④",
+      "doc": 2,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       425.52099620000007,
+       555.2755999999999,
+       434.02099620000007
+      ],
+      "row_label": "未納道府県民税",
+      "text": "△10,000,000",
+      "type": "pdf"
+     },
+     "temp.56f215990d.opening": {
+      "bbox": [
+       290.0689,
+       425.52099620000007,
+       336.8189,
+       434.02099620000007
+      ],
+      "column": "①",
+      "doc": 2,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       425.52099620000007,
+       555.2755999999999,
+       434.02099620000007
+      ],
+      "row_label": "未納道府県民税",
+      "text": "△9,000,000",
+      "type": "pdf"
+     },
+     "temp.63bc0ee936.closing": {
+      "bbox": [
+       500.0256,
+       170.5209962,
+       555.2755999999999,
+       179.0209962
+      ],
+      "column": "④",
+      "doc": 2,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       170.5209962,
+       555.2755999999999,
+       179.0209962
+      ],
+      "row_label": "別途積立金",
+      "text": "1,000,000,000",
+      "type": "pdf"
+     },
+     "temp.63bc0ee936.opening": {
+      "bbox": [
+       281.5689,
+       170.5209962,
+       336.8189,
+       179.0209962
+      ],
+      "column": "①",
+      "doc": 2,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       170.5209962,
+       555.2755999999999,
+       179.0209962
+      ],
+      "row_label": "別途積立金",
+      "text": "1,000,000,000",
+      "type": "pdf"
+     },
+     "temp.8495027bb1.closing": {
+      "bbox": [
+       500.0256,
+       408.52099620000007,
+       555.2755999999999,
+       417.02099620000007
+      ],
+      "column": "④",
+      "doc": 2,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       408.52099620000007,
+       555.2755999999999,
+       417.02099620000007
+      ],
+      "row_label": "未納法人税及び未納地方法人税",
+      "text": "△130,000,000",
+      "type": "pdf"
+     },
+     "temp.8495027bb1.opening": {
+      "bbox": [
+       281.5689,
+       408.52099620000007,
+       336.8189,
+       417.02099620000007
+      ],
+      "column": "①",
+      "doc": 2,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       408.52099620000007,
+       555.2755999999999,
+       417.02099620000007
+      ],
+      "row_label": "未納法人税及び未納地方法人税",
+      "text": "△120,000,000",
+      "type": "pdf"
+     },
+     "temp.8ac1c38a07.closing": {
+      "bbox": [
+       512.7756,
+       204.5209962,
+       555.2756,
+       213.0209962
+      ],
+      "column": "⑥",
+      "doc": 2,
+      "form": "別表五（二）",
+      "page": 3,
+      "row_bbox": [
+       40.0,
+       204.5209962,
+       555.2756,
+       213.0209962
+      ],
+      "row_label": "事業税及び特別法人事業税当期分（確定）5",
+      "text": "35,000,000",
+      "type": "pdf"
+     },
+     "temp.8ac1c38a07.opening": {
+      "bbox": [
+       220.0459,
+       187.5209962,
+       262.54589999999996,
+       196.0209962
+      ],
+      "column": "①",
+      "doc": 2,
+      "form": "別表五（二）",
+      "page": 3,
+      "row_bbox": [
+       40.0,
+       187.5209962,
+       555.2756,
+       196.0209962
+      ],
+      "row_label": "事業税及び特別法人事業税前期分",
+      "text": "32,000,000",
+      "type": "pdf"
+     },
+     "temp.8f3ab8ef38.closing": {
+      "bbox": [
+       508.5256,
+       204.5209962,
+       555.2755999999999,
+       213.0209962
+      ],
+      "column": "④",
+      "doc": 2,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       204.5209962,
+       555.2755999999999,
+       213.0209962
+      ],
+      "row_label": "賞与引当金",
+      "text": "120,000,000",
+      "type": "pdf"
+     },
+     "temp.8f3ab8ef38.opening": {
+      "bbox": [
+       290.0689,
+       204.5209962,
+       336.8189,
+       213.0209962
+      ],
+      "column": "①",
+      "doc": 2,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       204.5209962,
+       555.2755999999999,
+       213.0209962
+      ],
+      "row_label": "賞与引当金",
+      "text": "110,000,000",
+      "type": "pdf"
+     },
+     "temp.99df93de3c.closing": {
+      "bbox": [
+       508.5256,
+       391.52099620000007,
+       555.2755999999999,
+       400.02099620000007
+      ],
+      "column": "④",
+      "doc": 2,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       391.52099620000007,
+       555.2755999999999,
+       400.02099620000007
+      ],
+      "row_label": "納税充当金",
+      "text": "110,000,000",
+      "type": "pdf"
+     },
+     "temp.99df93de3c.opening": {
+      "bbox": [
+       290.0689,
+       391.52099620000007,
+       336.8189,
+       400.02099620000007
+      ],
+      "column": "①",
+      "doc": 2,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       391.52099620000007,
+       555.2755999999999,
+       400.02099620000007
+      ],
+      "row_label": "納税充当金",
+      "text": "100,000,000",
+      "type": "pdf"
+     },
+     "temp.b6e6c8a9af.closing": {
+      "bbox": [
+       500.0256,
+       374.52099620000007,
+       555.2755999999999,
+       383.02099620000007
+      ],
+      "column": "④",
+      "doc": 2,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       374.52099620000007,
+       555.2755999999999,
+       383.02099620000007
+      ],
+      "row_label": "繰越損益金",
+      "text": "2,800,000,000",
+      "type": "pdf"
+     },
+     "temp.b6e6c8a9af.opening": {
+      "bbox": [
+       281.5689,
+       374.52099620000007,
+       336.8189,
+       383.02099620000007
+      ],
+      "column": "①",
+      "doc": 2,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       374.52099620000007,
+       555.2755999999999,
+       383.02099620000007
+      ],
+      "row_label": "繰越損益金",
+      "text": "2,500,000,000",
+      "type": "pdf"
+     },
+     "temp.b935110054.closing": {
+      "bbox": [
+       508.5256,
+       221.5209962,
+       555.2755999999999,
+       230.0209962
+      ],
+      "column": "④",
+      "doc": 2,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       221.5209962,
+       555.2755999999999,
+       230.0209962
+      ],
+      "row_label": "退職給付引当金",
+      "text": "425,000,000",
+      "type": "pdf"
+     },
+     "temp.b935110054.opening": {
+      "bbox": [
+       290.0689,
+       221.5209962,
+       336.8189,
+       230.0209962
+      ],
+      "column": "①",
+      "doc": 2,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       221.5209962,
+       555.2755999999999,
+       230.0209962
+      ],
+      "row_label": "退職給付引当金",
+      "text": "400,000,000",
+      "type": "pdf"
+     },
+     "temp.ca142f8fd3.closing": {
+      "bbox": [
+       504.2756,
+       323.5209962,
+       555.2755999999999,
+       332.02099620000007
+      ],
+      "column": "④",
+      "doc": 2,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       323.5209962,
+       555.2755999999999,
+       332.02099620000007
+      ],
+      "row_label": "圧縮積立金認容",
+      "text": "△38,000,000",
+      "type": "pdf"
+     },
+     "temp.ca142f8fd3.opening": {
+      "bbox": [
+       285.8189,
+       323.5209962,
+       336.8189,
+       332.02099620000007
+      ],
+      "column": "①",
+      "doc": 2,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       323.5209962,
+       555.2755999999999,
+       332.02099620000007
+      ],
+      "row_label": "圧縮積立金認容",
+      "text": "△40,000,000",
+      "type": "pdf"
+     },
+     "temp.ca5be0ecdd.closing": {
+      "bbox": [
+       512.7756,
+       306.5209962,
+       555.2756,
+       315.0209962
+      ],
+      "column": "④",
+      "doc": 2,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       306.5209962,
+       555.2756,
+       315.0209962
+      ],
+      "row_label": "投資有価証券評価損",
+      "text": "25,000,000",
+      "type": "pdf"
+     },
+     "temp.ca5be0ecdd.opening": {
+      "bbox": [
+       294.3189,
+       306.5209962,
+       336.8189,
+       315.0209962
+      ],
+      "column": "①",
+      "doc": 2,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       306.5209962,
+       555.2756,
+       315.0209962
+      ],
+      "row_label": "投資有価証券評価損",
+      "text": "25,000,000",
+      "type": "pdf"
+     },
+     "temp.d9c0e861a3.closing": {
+      "bbox": [
+       512.7756,
+       187.5209962,
+       555.2756,
+       196.0209962
+      ],
+      "column": "④",
+      "doc": 2,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       187.5209962,
+       555.2756,
+       196.0209962
+      ],
+      "row_label": "圧縮積立金",
+      "text": "27,600,000",
+      "type": "pdf"
+     },
+     "temp.d9c0e861a3.opening": {
+      "bbox": [
+       294.3189,
+       187.5209962,
+       336.8189,
+       196.0209962
+      ],
+      "column": "①",
+      "doc": 2,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       187.5209962,
+       555.2756,
+       196.0209962
+      ],
+      "row_label": "圧縮積立金",
+      "text": "27,600,000",
+      "type": "pdf"
+     },
+     "temp.de7b98c7c8.closing": {
+      "bbox": [
+       512.7756,
+       255.5209962,
+       555.2756,
+       264.0209962
+      ],
+      "column": "④",
+      "doc": 2,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       255.5209962,
+       555.2756,
+       264.0209962
+      ],
+      "row_label": "減損損失",
+      "text": "60,000,000",
+      "type": "pdf"
+     },
+     "temp.de7b98c7c8.opening": {
+      "bbox": [
+       294.3189,
+       255.5209962,
+       336.8189,
+       264.0209962
+      ],
+      "column": "①",
+      "doc": 2,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       255.5209962,
+       555.2756,
+       264.0209962
+      ],
+      "row_label": "減損損失",
+      "text": "60,000,000",
+      "type": "pdf"
+     },
+     "temp.e4973d9821.closing": {
+      "bbox": [
+       504.2756,
+       289.5209962,
+       555.2755999999999,
+       298.0209962
+      ],
+      "column": "④",
+      "doc": 2,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       289.5209962,
+       555.2755999999999,
+       298.0209962
+      ],
+      "row_label": "資産除去費用",
+      "text": "△16,500,000",
+      "type": "pdf"
+     },
+     "temp.e4973d9821.opening": {
+      "bbox": [
+       285.8189,
+       289.5209962,
+       336.8189,
+       298.0209962
+      ],
+      "column": "①",
+      "doc": 2,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       289.5209962,
+       555.2755999999999,
+       298.0209962
+      ],
+      "row_label": "資産除去費用",
+      "text": "△18,000,000",
+      "type": "pdf"
+     },
+     "temp.f46d42ed67.closing": {
+      "bbox": [
+       512.7756,
+       272.5209962,
+       555.2756,
+       281.0209962
+      ],
+      "column": "④",
+      "doc": 2,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       272.5209962,
+       555.2756,
+       281.0209962
+      ],
+      "row_label": "資産除去債務",
+      "text": "31,000,000",
+      "type": "pdf"
+     },
+     "temp.f46d42ed67.opening": {
+      "bbox": [
+       294.3189,
+       272.5209962,
+       336.8189,
+       281.0209962
+      ],
+      "column": "①",
+      "doc": 2,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       272.5209962,
+       555.2756,
+       281.0209962
+      ],
+      "row_label": "資産除去債務",
+      "text": "30,000,000",
+      "type": "pdf"
+     },
+     "temp.f66514df33.closing": {
+      "bbox": [
+       512.7756,
+       153.5209962,
+       555.2756,
+       162.0209962
+      ],
+      "column": "④",
+      "doc": 2,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       153.5209962,
+       555.2756,
+       162.0209962
+      ],
+      "row_label": "利益準備金",
+      "text": "50,000,000",
+      "type": "pdf"
+     },
+     "temp.f66514df33.opening": {
+      "bbox": [
+       294.3189,
+       153.5209962,
+       336.8189,
+       162.0209962
+      ],
+      "column": "①",
+      "doc": 2,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       153.5209962,
+       555.2756,
+       162.0209962
+      ],
+      "row_label": "利益準備金",
+      "text": "50,000,000",
+      "type": "pdf"
+     }
+    },
+    "status": {
+     "pdf": true,
+     "reviewed": false
+    },
+    "taxable_income": 966500000.0,
+    "temp": [
+     {
+      "closing": 50000000.0,
+      "id": "f66514df33",
+      "kind": "auto",
+      "label": "利益準備金",
+      "note_item": "",
+      "opening": 50000000.0,
+      "reversal": "unschedulable",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 1000000000.0,
+      "id": "63bc0ee936",
+      "kind": "auto",
+      "label": "別途積立金",
+      "note_item": "",
+      "opening": 1000000000.0,
+      "reversal": "unschedulable",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 27600000.0,
+      "id": "d9c0e861a3",
+      "kind": "auto",
+      "label": "圧縮積立金",
+      "note_item": "",
+      "opening": 27600000.0,
+      "reversal": "unschedulable",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 120000000.0,
+      "id": "8f3ab8ef38",
+      "kind": "auto",
+      "label": "賞与引当金",
+      "note_item": "",
+      "opening": 110000000.0,
+      "reversal": "short",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 425000000.0,
+      "id": "b935110054",
+      "kind": "auto",
+      "label": "退職給付引当金",
+      "note_item": "",
+      "opening": 400000000.0,
+      "reversal": "long",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 105000000.0,
+      "id": "3dfc8284db",
+      "kind": "auto",
+      "label": "減価償却超過額",
+      "note_item": "",
+      "opening": 80000000.0,
+      "reversal": "long",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 60000000.0,
+      "id": "de7b98c7c8",
+      "kind": "auto",
+      "label": "減損損失",
+      "note_item": "",
+      "opening": 60000000.0,
+      "reversal": "unschedulable",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 31000000.0,
+      "id": "f46d42ed67",
+      "kind": "auto",
+      "label": "資産除去債務",
+      "note_item": "",
+      "opening": 30000000.0,
+      "reversal": "long",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": -16500000.0,
+      "id": "e4973d9821",
+      "kind": "auto",
+      "label": "資産除去費用",
+      "note_item": "",
+      "opening": -18000000.0,
+      "reversal": "long",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 25000000.0,
+      "id": "ca5be0ecdd",
+      "kind": "auto",
+      "label": "投資有価証券評価損",
+      "note_item": "",
+      "opening": 25000000.0,
+      "reversal": "unschedulable",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": -38000000.0,
+      "id": "ca142f8fd3",
+      "kind": "auto",
+      "label": "圧縮積立金認容",
+      "note_item": "",
+      "opening": -40000000.0,
+      "reversal": "long",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": -214000000.0,
+      "id": "2ec09a2732",
+      "kind": "auto",
+      "label": "繰延税金資産",
+      "note_item": "",
+      "opening": -200000000.0,
+      "reversal": "unschedulable",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 12400000.0,
+      "id": "565896964e",
+      "kind": "auto",
+      "label": "繰延税金負債",
+      "note_item": "",
+      "opening": 12400000.0,
+      "reversal": "unschedulable",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 2800000000.0,
+      "id": "b6e6c8a9af",
+      "kind": "auto",
+      "label": "繰越損益金",
+      "note_item": "",
+      "opening": 2500000000.0,
+      "reversal": "unschedulable",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 110000000.0,
+      "id": "99df93de3c",
+      "kind": "auto",
+      "label": "納税充当金",
+      "note_item": "",
+      "opening": 100000000.0,
+      "reversal": "unschedulable",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": -130000000.0,
+      "id": "8495027bb1",
+      "kind": "auto",
+      "label": "未納法人税及び未納地方法人税",
+      "note_item": "",
+      "opening": -120000000.0,
+      "reversal": "unschedulable",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": -10000000.0,
+      "id": "56f215990d",
+      "kind": "auto",
+      "label": "未納道府県民税",
+      "note_item": "",
+      "opening": -9000000.0,
+      "reversal": "unschedulable",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 35000000.0,
+      "id": "8ac1c38a07",
+      "kind": "deductible",
+      "label": "未払事業税",
+      "note_item": "",
+      "opening": 32000000.0,
+      "reversal": "short",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     }
+    ]
+   },
+   "pp": {
+    "classification": {
+     "env_change": false,
+     "expire_expected": null,
+     "expired_past3": false,
+     "history": [
+      {
+       "income": 640000000,
+       "temporary": 0
+      },
+      {
+       "income": 690000000,
+       "temporary": 0
+      },
+      {
+       "income": 700000000,
+       "temporary": 0
+      },
+      {
+       "income": 0,
+       "temporary": 0
+      }
+     ],
+     "loss_materiality": 0,
+     "loss_temporary_cause": false,
+     "next_year_loss_expected": false,
+     "override": null,
+     "override_reason": "",
+     "sufficient_multiple": 1.0,
+     "volatile": null,
+     "volatility_ratio": 2.0
+    },
+    "fy_end": "2025-03-31",
+    "fy_start": "2024-04-01",
+    "nol": [],
+    "nol_deduction": 0,
+    "opening": {
+     "net_dta_pl": null,
+     "va": null
+    },
+    "per_capita_items": [
+     {
+      "amount": 3800000.0,
+      "authority": "東京都知事",
+      "form": "第六号様式",
+      "id": "5ae900439d",
+      "label": "東京都知事 均等割額（第六号様式）",
+      "tax": "道府県民税"
+     }
+    ],
+    "perm": [],
+    "pl": {
+     "booked_deferred": null,
+     "current_tax": 0,
+     "pbt": 0,
+     "per_capita": 0,
+     "tax_credits": 0
+    },
+    "profile": {
+     "capital": null,
+     "capital_surplus": null,
+     "gaikei": true,
+     "gaikei_mode": "manual",
+     "gaikei_next": null,
+     "gaikei_relief": false,
+     "income_far": null,
+     "jurisdictions": [
+      {
+       "code": "TOKYO23",
+       "ratio": 1.0
+      }
+     ],
+     "mode": "auto",
+     "paid_in_add": null,
+     "parent_paid_in": null,
+     "prev_gaikei": null,
+     "reduced_ent": true,
+     "small_corp": false,
+     "wholly_owned": false
+    },
+    "rates": {
+     "current": {
+      "corp": 0.232,
+      "defense": 0.0,
+      "enterprise": 0.0118,
+      "enterprise_std": 0.01,
+      "flat": 0,
+      "inhabitant": 0.104,
+      "local_corp": 0.103,
+      "special": 2.6
+     },
+     "far": {
+      "corp": 0.232,
+      "defense": 0.0,
+      "enterprise": 0.0118,
+      "enterprise_std": 0.01,
+      "flat": 0,
+      "inhabitant": 0.104,
+      "local_corp": 0.103,
+      "special": 2.6
+     },
+     "near": {
+      "corp": 0.232,
+      "defense": 0.0,
+      "enterprise": 0.0118,
+      "enterprise_std": 0.01,
+      "flat": 0,
+      "inhabitant": 0.104,
+      "local_corp": 0.103,
+      "special": 2.6
+     },
+     "old": {}
+    },
+    "rates_old_auto": true,
+    "recover": {
+     "horizon": 5,
+     "income": [
+      900000000,
+      900000000,
+      900000000,
+      900000000,
+      900000000
+     ],
+     "income_nat": null
+    },
+    "src": {
+     "temp.120af981b2.closing": {
+      "note": "デモ：前期の別表五（一）の期首①から作成",
+      "type": "manual"
+     },
+     "temp.1398cd266c.closing": {
+      "note": "デモ：前期の別表五（一）の期首①から作成",
+      "type": "manual"
+     },
+     "temp.205dfdd2ea.closing": {
+      "note": "デモ：前期の別表五（一）の期首①から作成",
+      "type": "manual"
+     },
+     "temp.329f36fcf3.closing": {
+      "note": "デモ：前期の別表五（一）の期首①から作成",
+      "type": "manual"
+     },
+     "temp.33cc13f762.closing": {
+      "note": "デモ：前期の別表五（一）の期首①から作成",
+      "type": "manual"
+     },
+     "temp.3f88e63be5.closing": {
+      "note": "デモ：前期の別表五（一）の期首①から作成",
+      "type": "manual"
+     },
+     "temp.82cfea15c3.closing": {
+      "note": "デモ：前期の別表五（一）の期首①から作成",
+      "type": "manual"
+     },
+     "temp.8d4fdc4366.closing": {
+      "note": "デモ：前期の別表五（一）の期首①から作成",
+      "type": "manual"
+     },
+     "temp.9f440c483a.closing": {
+      "note": "デモ：前期の別表五（一）の期首①から作成",
+      "type": "manual"
+     },
+     "temp.a0a11c3ed6.closing": {
+      "note": "デモ：前期の別表五（一）の期首①から作成",
+      "type": "manual"
+     },
+     "temp.a2a73ddc9b.closing": {
+      "note": "デモ：前期の別表五（一）の期首①から作成",
+      "type": "manual"
+     },
+     "temp.aaf6b83ce9.closing": {
+      "note": "デモ：前期の別表五（一）の期首①から作成",
+      "type": "manual"
+     },
+     "temp.acf645d8ec.closing": {
+      "note": "デモ：前期の別表五（一）の期首①から作成",
+      "type": "manual"
+     },
+     "temp.ba799cf9bd.closing": {
+      "note": "デモ：前期の別表五（一）の期首①から作成",
+      "type": "manual"
+     },
+     "temp.c26f91de3c.closing": {
+      "note": "デモ：前期の別表五（一）の期首①から作成",
+      "type": "manual"
+     },
+     "temp.d362afa137.closing": {
+      "note": "デモ：前期の別表五（一）の期首①から作成",
+      "type": "manual"
+     },
+     "temp.e0fc28a89b.closing": {
+      "note": "デモ：前期の別表五（一）の期首①から作成",
+      "type": "manual"
+     },
+     "temp.ffd74dc41e.closing": {
+      "note": "デモ：前期の別表五（一）の期首①から作成",
+      "type": "manual"
+     }
+    },
+    "status": {
+     "pdf": false,
+     "reviewed": true
+    },
+    "taxable_income": 0,
+    "temp": [
+     {
+      "closing": 50000000.0,
+      "id": "a0a11c3ed6",
+      "kind": "auto",
+      "label": "利益準備金",
+      "note_item": "",
+      "opening": null,
+      "reversal": "unschedulable",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 1000000000.0,
+      "id": "8d4fdc4366",
+      "kind": "auto",
+      "label": "別途積立金",
+      "note_item": "",
+      "opening": null,
+      "reversal": "unschedulable",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 27600000.0,
+      "id": "329f36fcf3",
+      "kind": "auto",
+      "label": "圧縮積立金",
+      "note_item": "",
+      "opening": null,
+      "reversal": "unschedulable",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 100000000.0,
+      "id": "c26f91de3c",
+      "kind": "auto",
+      "label": "賞与引当金",
+      "note_item": "",
+      "opening": null,
+      "reversal": "short",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 380000000.0,
+      "id": "aaf6b83ce9",
+      "kind": "auto",
+      "label": "退職給付引当金",
+      "note_item": "",
+      "opening": null,
+      "reversal": "long",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 60000000.0,
+      "id": "d362afa137",
+      "kind": "auto",
+      "label": "減価償却超過額",
+      "note_item": "",
+      "opening": null,
+      "reversal": "long",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 60000000.0,
+      "id": "82cfea15c3",
+      "kind": "auto",
+      "label": "減損損失",
+      "note_item": "",
+      "opening": null,
+      "reversal": "unschedulable",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 29000000.0,
+      "id": "e0fc28a89b",
+      "kind": "auto",
+      "label": "資産除去債務",
+      "note_item": "",
+      "opening": null,
+      "reversal": "long",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": -19500000.0,
+      "id": "9f440c483a",
+      "kind": "auto",
+      "label": "資産除去費用",
+      "note_item": "",
+      "opening": null,
+      "reversal": "long",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 25000000.0,
+      "id": "205dfdd2ea",
+      "kind": "auto",
+      "label": "投資有価証券評価損",
+      "note_item": "",
+      "opening": null,
+      "reversal": "unschedulable",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": -40000000.0,
+      "id": "ffd74dc41e",
+      "kind": "auto",
+      "label": "圧縮積立金認容",
+      "note_item": "",
+      "opening": null,
+      "reversal": "long",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": -185000000.0,
+      "id": "33cc13f762",
+      "kind": "auto",
+      "label": "繰延税金資産",
+      "note_item": "",
+      "opening": null,
+      "reversal": "unschedulable",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 12400000.0,
+      "id": "acf645d8ec",
+      "kind": "auto",
+      "label": "繰延税金負債",
+      "note_item": "",
+      "opening": null,
+      "reversal": "unschedulable",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 2300000000.0,
+      "id": "120af981b2",
+      "kind": "auto",
+      "label": "繰越損益金",
+      "note_item": "",
+      "opening": null,
+      "reversal": "unschedulable",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 90000000.0,
+      "id": "ba799cf9bd",
+      "kind": "auto",
+      "label": "納税充当金",
+      "note_item": "",
+      "opening": null,
+      "reversal": "unschedulable",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": -110000000.0,
+      "id": "3f88e63be5",
+      "kind": "auto",
+      "label": "未納法人税及び未納地方法人税",
+      "note_item": "",
+      "opening": null,
+      "reversal": "unschedulable",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": -8000000.0,
+      "id": "1398cd266c",
+      "kind": "auto",
+      "label": "未納道府県民税",
+      "note_item": "",
+      "opening": null,
+      "reversal": "unschedulable",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 30000000.0,
+      "id": "a2a73ddc9b",
+      "kind": "deductible",
+      "label": "未払事業税",
+      "note_item": "",
+      "opening": null,
+      "reversal": "short",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     }
+    ]
+   },
+   "prior": {
+    "classification": {
+     "env_change": false,
+     "expire_expected": null,
+     "expired_past3": false,
+     "history": [
+      {
+       "income": 640000000,
+       "temporary": 0
+      },
+      {
+       "income": 690000000,
+       "temporary": 0
+      },
+      {
+       "income": 700000000,
+       "temporary": 0
+      },
+      {
+       "income": 0,
+       "temporary": 0
+      }
+     ],
+     "loss_materiality": 0,
+     "loss_temporary_cause": false,
+     "next_year_loss_expected": false,
+     "override": null,
+     "override_reason": "",
+     "sufficient_multiple": 1.0,
+     "volatile": null,
+     "volatility_ratio": 2.0
+    },
+    "fy_end": "2026-03-31",
+    "fy_start": "2025-04-01",
+    "nol": [],
+    "opening": {
+     "net_dta_pl": null,
+     "va": null
+    },
+    "per_capita_items": [
+     {
+      "amount": 3800000.0,
+      "authority": "東京都知事",
+      "form": "第六号様式",
+      "id": "5ae900439d",
+      "label": "東京都知事 均等割額（第六号様式）",
+      "tax": "道府県民税"
+     }
+    ],
+    "perm": [
+     {
+      "amount": 11000000.0,
+      "category": "entertainment",
+      "id": "935f1e0e39",
+      "kind": "add",
+      "label": "交際費等の損金不算入額"
+     },
+     {
+      "amount": 4000000.0,
+      "category": "nondeductible",
+      "id": "35f6897318",
+      "kind": "add",
+      "label": "役員給与の損金不算入額"
+     },
+     {
+      "amount": 55000000.0,
+      "category": "dividend",
+      "id": "2e1f8fbe90",
+      "kind": "ded",
+      "label": "受取配当等の益金不算入額"
+     }
+    ],
+    "pl": {
+     "booked_deferred": -18348400,
+     "current_tax": 238854900,
+     "pbt": 827000000,
+     "per_capita": 3800000.0,
+     "tax_credits": 22000000.0
+    },
+    "profile": {
+     "capital": null,
+     "capital_surplus": null,
+     "gaikei": true,
+     "gaikei_mode": "manual",
+     "gaikei_next": null,
+     "gaikei_relief": false,
+     "income_far": null,
+     "jurisdictions": [
+      {
+       "code": "TOKYO23",
+       "ratio": 1.0
+      }
+     ],
+     "mode": "auto",
+     "paid_in_add": null,
+     "parent_paid_in": null,
+     "prev_gaikei": null,
+     "reduced_ent": true,
+     "small_corp": false,
+     "wholly_owned": false
+    },
+    "rates": {
+     "current": {
+      "corp": 0.232,
+      "defense": 0.0,
+      "enterprise": 0.0118,
+      "enterprise_std": 0.01,
+      "flat": 0,
+      "inhabitant": 0.104,
+      "local_corp": 0.103,
+      "special": 2.6
+     },
+     "far": {
+      "corp": 0.232,
+      "defense": 0.0,
+      "enterprise": 0.0118,
+      "enterprise_std": 0.01,
+      "flat": 0,
+      "inhabitant": 0.104,
+      "local_corp": 0.103,
+      "special": 2.6
+     },
+     "near": {
+      "corp": 0.232,
+      "defense": 0.0,
+      "enterprise": 0.0118,
+      "enterprise_std": 0.01,
+      "flat": 0,
+      "inhabitant": 0.104,
+      "local_corp": 0.103,
+      "special": 2.6
+     },
+     "old": {}
+    },
+    "rates_old_auto": true,
+    "recover": {
+     "horizon": 5,
+     "income": [
+      900000000,
+      900000000,
+      900000000,
+      900000000,
+      900000000
+     ],
+     "income_nat": null
+    },
+    "src": {
+     "per_capita_items.5ae900439d.amount": {
+      "bbox": [
+       396.3878,
+       136.5209962,
+       434.6378,
+       145.0209962
+      ],
+      "column": "①",
+      "doc": 1,
+      "form": "第六号様式（道府県民税・事業税の申告書）",
+      "page": 5,
+      "row_bbox": [
+       40.0,
+       136.5209962,
+       434.6378,
+       145.0209962
+      ],
+      "row_label": "均等割額",
+      "text": "3,800,000",
+      "type": "pdf"
+     },
+     "perm.2e1f8fbe90.amount": {
+      "bbox": [
+       512.7756,
+       374.52099620000007,
+       555.2756,
+       383.02099620000007
+      ],
+      "column": "③",
+      "doc": 1,
+      "form": "別表四",
+      "page": 1,
+      "row_bbox": [
+       40.0,
+       374.52099620000007,
+       555.2756,
+       383.02099620000007
+      ],
+      "row_label": "受取配当等の益金不算入額",
+      "text": "55,000,000",
+      "type": "pdf"
+     },
+     "perm.35f6897318.amount": {
+      "bbox": [
+       517.0256,
+       187.5209962,
+       555.2756,
+       196.0209962
+      ],
+      "column": "③",
+      "doc": 1,
+      "form": "別表四",
+      "page": 1,
+      "row_bbox": [
+       40.0,
+       187.5209962,
+       555.2756,
+       196.0209962
+      ],
+      "row_label": "役員給与の損金不算入額",
+      "text": "4,000,000",
+      "type": "pdf"
+     },
+     "perm.935f1e0e39.amount": {
+      "bbox": [
+       512.7756,
+       170.5209962,
+       555.2756,
+       179.0209962
+      ],
+      "column": "③",
+      "doc": 1,
+      "form": "別表四",
+      "page": 1,
+      "row_bbox": [
+       40.0,
+       170.5209962,
+       555.2756,
+       179.0209962
+      ],
+      "row_label": "交際費等の損金不算入額",
+      "text": "11,000,000",
+      "type": "pdf"
+     },
+     "pl.per_capita": {
+      "bbox": [
+       396.3878,
+       136.5209962,
+       434.6378,
+       145.0209962
+      ],
+      "column": "①",
+      "doc": 1,
+      "form": "第六号様式（道府県民税・事業税の申告書）",
+      "note": "住民税均等割（東京都知事 均等割額（第六号様式） 3,800,000円）",
+      "page": 5,
+      "row_bbox": [
+       40.0,
+       136.5209962,
+       434.6378,
+       145.0209962
+      ],
+      "row_label": "均等割額",
+      "text": "3,800,000",
+      "type": "pdf"
+     },
+     "pl.tax_credits": {
+      "bbox": [
+       392.1378,
+       170.5209962,
+       434.6378,
+       179.0209962
+      ],
+      "column": "①",
+      "doc": 1,
+      "form": "別表一",
+      "page": 4,
+      "row_bbox": [
+       40.0,
+       170.5209962,
+       434.6378,
+       179.0209962
+      ],
+      "row_label": "法人税額の特別控除額",
+      "text": "22,000,000",
+      "type": "pdf"
+     },
+     "taxable_income": {
+      "bbox": [
+       314.3419,
+       459.52099620000007,
+       361.0919,
+       468.02099620000007
+      ],
+      "column": "①",
+      "doc": 1,
+      "form": "別表四",
+      "page": 1,
+      "row_bbox": [
+       40.0,
+       459.52099620000007,
+       361.0919,
+       468.02099620000007
+      ],
+      "row_label": "所得金額又は欠損金額",
+      "text": "839,500,000",
+      "type": "pdf"
+     },
+     "temp.071b2950dd.closing": {
+      "bbox": [
+       512.7756,
+       238.5209962,
+       555.2756,
+       247.0209962
+      ],
+      "column": "④",
+      "doc": 1,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       238.5209962,
+       555.2756,
+       247.0209962
+      ],
+      "row_label": "減価償却超過額",
+      "text": "80,000,000",
+      "type": "pdf"
+     },
+     "temp.071b2950dd.opening": {
+      "bbox": [
+       294.3189,
+       238.5209962,
+       336.8189,
+       247.0209962
+      ],
+      "column": "①",
+      "doc": 1,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       238.5209962,
+       555.2756,
+       247.0209962
+      ],
+      "row_label": "減価償却超過額",
+      "text": "60,000,000",
+      "type": "pdf"
+     },
+     "temp.07497e27d0.closing": {
+      "bbox": [
+       500.0256,
+       170.5209962,
+       555.2755999999999,
+       179.0209962
+      ],
+      "column": "④",
+      "doc": 1,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       170.5209962,
+       555.2755999999999,
+       179.0209962
+      ],
+      "row_label": "別途積立金",
+      "text": "1,000,000,000",
+      "type": "pdf"
+     },
+     "temp.07497e27d0.opening": {
+      "bbox": [
+       281.5689,
+       170.5209962,
+       336.8189,
+       179.0209962
+      ],
+      "column": "①",
+      "doc": 1,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       170.5209962,
+       555.2755999999999,
+       179.0209962
+      ],
+      "row_label": "別途積立金",
+      "text": "1,000,000,000",
+      "type": "pdf"
+     },
+     "temp.1f015c9305.closing": {
+      "bbox": [
+       508.5256,
+       425.52099620000007,
+       555.2755999999999,
+       434.02099620000007
+      ],
+      "column": "④",
+      "doc": 1,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       425.52099620000007,
+       555.2755999999999,
+       434.02099620000007
+      ],
+      "row_label": "未納道府県民税",
+      "text": "△9,000,000",
+      "type": "pdf"
+     },
+     "temp.1f015c9305.opening": {
+      "bbox": [
+       290.0689,
+       425.52099620000007,
+       336.8189,
+       434.02099620000007
+      ],
+      "column": "①",
+      "doc": 1,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       425.52099620000007,
+       555.2755999999999,
+       434.02099620000007
+      ],
+      "row_label": "未納道府県民税",
+      "text": "△8,000,000",
+      "type": "pdf"
+     },
+     "temp.2d690ce002.closing": {
+      "bbox": [
+       504.2756,
+       323.5209962,
+       555.2755999999999,
+       332.02099620000007
+      ],
+      "column": "④",
+      "doc": 1,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       323.5209962,
+       555.2755999999999,
+       332.02099620000007
+      ],
+      "row_label": "圧縮積立金認容",
+      "text": "△40,000,000",
+      "type": "pdf"
+     },
+     "temp.2d690ce002.opening": {
+      "bbox": [
+       285.8189,
+       323.5209962,
+       336.8189,
+       332.02099620000007
+      ],
+      "column": "①",
+      "doc": 1,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       323.5209962,
+       555.2755999999999,
+       332.02099620000007
+      ],
+      "row_label": "圧縮積立金認容",
+      "text": "△40,000,000",
+      "type": "pdf"
+     },
+     "temp.2e4c6849a5.closing": {
+      "bbox": [
+       512.7756,
+       272.5209962,
+       555.2756,
+       281.0209962
+      ],
+      "column": "④",
+      "doc": 1,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       272.5209962,
+       555.2756,
+       281.0209962
+      ],
+      "row_label": "資産除去債務",
+      "text": "30,000,000",
+      "type": "pdf"
+     },
+     "temp.2e4c6849a5.opening": {
+      "bbox": [
+       294.3189,
+       272.5209962,
+       336.8189,
+       281.0209962
+      ],
+      "column": "①",
+      "doc": 1,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       272.5209962,
+       555.2756,
+       281.0209962
+      ],
+      "row_label": "資産除去債務",
+      "text": "29,000,000",
+      "type": "pdf"
+     },
+     "temp.4f04116b91.closing": {
+      "bbox": [
+       512.7756,
+       153.5209962,
+       555.2756,
+       162.0209962
+      ],
+      "column": "④",
+      "doc": 1,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       153.5209962,
+       555.2756,
+       162.0209962
+      ],
+      "row_label": "利益準備金",
+      "text": "50,000,000",
+      "type": "pdf"
+     },
+     "temp.4f04116b91.opening": {
+      "bbox": [
+       294.3189,
+       153.5209962,
+       336.8189,
+       162.0209962
+      ],
+      "column": "①",
+      "doc": 1,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       153.5209962,
+       555.2756,
+       162.0209962
+      ],
+      "row_label": "利益準備金",
+      "text": "50,000,000",
+      "type": "pdf"
+     },
+     "temp.5cf2d171d3.closing": {
+      "bbox": [
+       500.0256,
+       408.52099620000007,
+       555.2755999999999,
+       417.02099620000007
+      ],
+      "column": "④",
+      "doc": 1,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       408.52099620000007,
+       555.2755999999999,
+       417.02099620000007
+      ],
+      "row_label": "未納法人税及び未納地方法人税",
+      "text": "△120,000,000",
+      "type": "pdf"
+     },
+     "temp.5cf2d171d3.opening": {
+      "bbox": [
+       281.5689,
+       408.52099620000007,
+       336.8189,
+       417.02099620000007
+      ],
+      "column": "①",
+      "doc": 1,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       408.52099620000007,
+       555.2755999999999,
+       417.02099620000007
+      ],
+      "row_label": "未納法人税及び未納地方法人税",
+      "text": "△110,000,000",
+      "type": "pdf"
+     },
+     "temp.6d9cc51d5c.closing": {
+      "bbox": [
+       504.2756,
+       289.5209962,
+       555.2755999999999,
+       298.0209962
+      ],
+      "column": "④",
+      "doc": 1,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       289.5209962,
+       555.2755999999999,
+       298.0209962
+      ],
+      "row_label": "資産除去費用",
+      "text": "△18,000,000",
+      "type": "pdf"
+     },
+     "temp.6d9cc51d5c.opening": {
+      "bbox": [
+       285.8189,
+       289.5209962,
+       336.8189,
+       298.0209962
+      ],
+      "column": "①",
+      "doc": 1,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       289.5209962,
+       555.2755999999999,
+       298.0209962
+      ],
+      "row_label": "資産除去費用",
+      "text": "△19,500,000",
+      "type": "pdf"
+     },
+     "temp.8e742e0666.closing": {
+      "bbox": [
+       500.0256,
+       340.52099620000007,
+       555.2755999999999,
+       349.02099620000007
+      ],
+      "column": "④",
+      "doc": 1,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       340.52099620000007,
+       555.2755999999999,
+       349.02099620000007
+      ],
+      "row_label": "繰延税金資産",
+      "text": "△200,000,000",
+      "type": "pdf"
+     },
+     "temp.8e742e0666.opening": {
+      "bbox": [
+       281.5689,
+       340.52099620000007,
+       336.8189,
+       349.02099620000007
+      ],
+      "column": "①",
+      "doc": 1,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       340.52099620000007,
+       555.2755999999999,
+       349.02099620000007
+      ],
+      "row_label": "繰延税金資産",
+      "text": "△185,000,000",
+      "type": "pdf"
+     },
+     "temp.8f87f8a05c.closing": {
+      "bbox": [
+       512.7756,
+       357.52099620000007,
+       555.2756,
+       366.02099620000007
+      ],
+      "column": "④",
+      "doc": 1,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       357.52099620000007,
+       555.2756,
+       366.02099620000007
+      ],
+      "row_label": "繰延税金負債",
+      "text": "12,400,000",
+      "type": "pdf"
+     },
+     "temp.8f87f8a05c.opening": {
+      "bbox": [
+       294.3189,
+       357.52099620000007,
+       336.8189,
+       366.02099620000007
+      ],
+      "column": "①",
+      "doc": 1,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       357.52099620000007,
+       555.2756,
+       366.02099620000007
+      ],
+      "row_label": "繰延税金負債",
+      "text": "12,400,000",
+      "type": "pdf"
+     },
+     "temp.a93bd1cef0.closing": {
+      "bbox": [
+       508.5256,
+       204.5209962,
+       555.2755999999999,
+       213.0209962
+      ],
+      "column": "④",
+      "doc": 1,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       204.5209962,
+       555.2755999999999,
+       213.0209962
+      ],
+      "row_label": "賞与引当金",
+      "text": "110,000,000",
+      "type": "pdf"
+     },
+     "temp.a93bd1cef0.opening": {
+      "bbox": [
+       290.0689,
+       204.5209962,
+       336.8189,
+       213.0209962
+      ],
+      "column": "①",
+      "doc": 1,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       204.5209962,
+       555.2755999999999,
+       213.0209962
+      ],
+      "row_label": "賞与引当金",
+      "text": "100,000,000",
+      "type": "pdf"
+     },
+     "temp.b41e02ab43.closing": {
+      "bbox": [
+       512.7756,
+       255.5209962,
+       555.2756,
+       264.0209962
+      ],
+      "column": "④",
+      "doc": 1,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       255.5209962,
+       555.2756,
+       264.0209962
+      ],
+      "row_label": "減損損失",
+      "text": "60,000,000",
+      "type": "pdf"
+     },
+     "temp.b41e02ab43.opening": {
+      "bbox": [
+       294.3189,
+       255.5209962,
+       336.8189,
+       264.0209962
+      ],
+      "column": "①",
+      "doc": 1,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       255.5209962,
+       555.2756,
+       264.0209962
+      ],
+      "row_label": "減損損失",
+      "text": "60,000,000",
+      "type": "pdf"
+     },
+     "temp.b7a78f819f.closing": {
+      "bbox": [
+       508.5256,
+       221.5209962,
+       555.2755999999999,
+       230.0209962
+      ],
+      "column": "④",
+      "doc": 1,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       221.5209962,
+       555.2755999999999,
+       230.0209962
+      ],
+      "row_label": "退職給付引当金",
+      "text": "400,000,000",
+      "type": "pdf"
+     },
+     "temp.b7a78f819f.opening": {
+      "bbox": [
+       290.0689,
+       221.5209962,
+       336.8189,
+       230.0209962
+      ],
+      "column": "①",
+      "doc": 1,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       221.5209962,
+       555.2755999999999,
+       230.0209962
+      ],
+      "row_label": "退職給付引当金",
+      "text": "380,000,000",
+      "type": "pdf"
+     },
+     "temp.dd1c6c4640.closing": {
+      "bbox": [
+       500.0256,
+       374.52099620000007,
+       555.2755999999999,
+       383.02099620000007
+      ],
+      "column": "④",
+      "doc": 1,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       374.52099620000007,
+       555.2755999999999,
+       383.02099620000007
+      ],
+      "row_label": "繰越損益金",
+      "text": "2,500,000,000",
+      "type": "pdf"
+     },
+     "temp.dd1c6c4640.opening": {
+      "bbox": [
+       281.5689,
+       374.52099620000007,
+       336.8189,
+       383.02099620000007
+      ],
+      "column": "①",
+      "doc": 1,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       374.52099620000007,
+       555.2755999999999,
+       383.02099620000007
+      ],
+      "row_label": "繰越損益金",
+      "text": "2,300,000,000",
+      "type": "pdf"
+     },
+     "temp.ddebe8eece.closing": {
+      "bbox": [
+       508.5256,
+       391.52099620000007,
+       555.2755999999999,
+       400.02099620000007
+      ],
+      "column": "④",
+      "doc": 1,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       391.52099620000007,
+       555.2755999999999,
+       400.02099620000007
+      ],
+      "row_label": "納税充当金",
+      "text": "100,000,000",
+      "type": "pdf"
+     },
+     "temp.ddebe8eece.opening": {
+      "bbox": [
+       294.3189,
+       391.52099620000007,
+       336.8189,
+       400.02099620000007
+      ],
+      "column": "①",
+      "doc": 1,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       391.52099620000007,
+       555.2755999999999,
+       400.02099620000007
+      ],
+      "row_label": "納税充当金",
+      "text": "90,000,000",
+      "type": "pdf"
+     },
+     "temp.e83e880c59.closing": {
+      "bbox": [
+       512.7756,
+       187.5209962,
+       555.2756,
+       196.0209962
+      ],
+      "column": "④",
+      "doc": 1,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       187.5209962,
+       555.2756,
+       196.0209962
+      ],
+      "row_label": "圧縮積立金",
+      "text": "27,600,000",
+      "type": "pdf"
+     },
+     "temp.e83e880c59.opening": {
+      "bbox": [
+       294.3189,
+       187.5209962,
+       336.8189,
+       196.0209962
+      ],
+      "column": "①",
+      "doc": 1,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       187.5209962,
+       555.2756,
+       196.0209962
+      ],
+      "row_label": "圧縮積立金",
+      "text": "27,600,000",
+      "type": "pdf"
+     },
+     "temp.f6955e9dcb.closing": {
+      "bbox": [
+       512.7756,
+       187.5209962,
+       555.2756,
+       196.0209962
+      ],
+      "column": "⑥",
+      "doc": 1,
+      "form": "別表五（二）",
+      "page": 3,
+      "row_bbox": [
+       40.0,
+       187.5209962,
+       555.2756,
+       196.0209962
+      ],
+      "row_label": "事業税及び特別法人事業税当期分（確定）4",
+      "text": "32,000,000",
+      "type": "pdf"
+     },
+     "temp.f6955e9dcb.opening": {
+      "bbox": [
+       220.0459,
+       170.5209962,
+       262.54589999999996,
+       179.0209962
+      ],
+      "column": "①",
+      "doc": 1,
+      "form": "別表五（二）",
+      "page": 3,
+      "row_bbox": [
+       40.0,
+       170.5209962,
+       555.2756,
+       179.0209962
+      ],
+      "row_label": "事業税及び特別法人事業税前期分",
+      "text": "30,000,000",
+      "type": "pdf"
+     },
+     "temp.feb312d9af.closing": {
+      "bbox": [
+       512.7756,
+       306.5209962,
+       555.2756,
+       315.0209962
+      ],
+      "column": "④",
+      "doc": 1,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       306.5209962,
+       555.2756,
+       315.0209962
+      ],
+      "row_label": "投資有価証券評価損",
+      "text": "25,000,000",
+      "type": "pdf"
+     },
+     "temp.feb312d9af.opening": {
+      "bbox": [
+       294.3189,
+       306.5209962,
+       336.8189,
+       315.0209962
+      ],
+      "column": "①",
+      "doc": 1,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       306.5209962,
+       555.2756,
+       315.0209962
+      ],
+      "row_label": "投資有価証券評価損",
+      "text": "25,000,000",
+      "type": "pdf"
+     }
+    },
+    "status": {
+     "pdf": true,
+     "reviewed": false
+    },
+    "taxable_income": 839500000.0,
+    "temp": [
+     {
+      "closing": 50000000.0,
+      "id": "4f04116b91",
+      "kind": "auto",
+      "label": "利益準備金",
+      "note_item": "",
+      "opening": 50000000.0,
+      "reversal": "unschedulable",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 1000000000.0,
+      "id": "07497e27d0",
+      "kind": "auto",
+      "label": "別途積立金",
+      "note_item": "",
+      "opening": 1000000000.0,
+      "reversal": "unschedulable",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 27600000.0,
+      "id": "e83e880c59",
+      "kind": "auto",
+      "label": "圧縮積立金",
+      "note_item": "",
+      "opening": 27600000.0,
+      "reversal": "unschedulable",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 110000000.0,
+      "id": "a93bd1cef0",
+      "kind": "auto",
+      "label": "賞与引当金",
+      "note_item": "",
+      "opening": 100000000.0,
+      "reversal": "short",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 400000000.0,
+      "id": "b7a78f819f",
+      "kind": "auto",
+      "label": "退職給付引当金",
+      "note_item": "",
+      "opening": 380000000.0,
+      "reversal": "long",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 80000000.0,
+      "id": "071b2950dd",
+      "kind": "auto",
+      "label": "減価償却超過額",
+      "note_item": "",
+      "opening": 60000000.0,
+      "reversal": "long",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 60000000.0,
+      "id": "b41e02ab43",
+      "kind": "auto",
+      "label": "減損損失",
+      "note_item": "",
+      "opening": 60000000.0,
+      "reversal": "unschedulable",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 30000000.0,
+      "id": "2e4c6849a5",
+      "kind": "auto",
+      "label": "資産除去債務",
+      "note_item": "",
+      "opening": 29000000.0,
+      "reversal": "long",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": -18000000.0,
+      "id": "6d9cc51d5c",
+      "kind": "auto",
+      "label": "資産除去費用",
+      "note_item": "",
+      "opening": -19500000.0,
+      "reversal": "long",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 25000000.0,
+      "id": "feb312d9af",
+      "kind": "auto",
+      "label": "投資有価証券評価損",
+      "note_item": "",
+      "opening": 25000000.0,
+      "reversal": "unschedulable",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": -40000000.0,
+      "id": "2d690ce002",
+      "kind": "auto",
+      "label": "圧縮積立金認容",
+      "note_item": "",
+      "opening": -40000000.0,
+      "reversal": "long",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": -200000000.0,
+      "id": "8e742e0666",
+      "kind": "auto",
+      "label": "繰延税金資産",
+      "note_item": "",
+      "opening": -185000000.0,
+      "reversal": "unschedulable",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 12400000.0,
+      "id": "8f87f8a05c",
+      "kind": "auto",
+      "label": "繰延税金負債",
+      "note_item": "",
+      "opening": 12400000.0,
+      "reversal": "unschedulable",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 2500000000.0,
+      "id": "dd1c6c4640",
+      "kind": "auto",
+      "label": "繰越損益金",
+      "note_item": "",
+      "opening": 2300000000.0,
+      "reversal": "unschedulable",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 100000000.0,
+      "id": "ddebe8eece",
+      "kind": "auto",
+      "label": "納税充当金",
+      "note_item": "",
+      "opening": 90000000.0,
+      "reversal": "unschedulable",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": -120000000.0,
+      "id": "5cf2d171d3",
+      "kind": "auto",
+      "label": "未納法人税及び未納地方法人税",
+      "note_item": "",
+      "opening": -110000000.0,
+      "reversal": "unschedulable",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": -9000000.0,
+      "id": "1f015c9305",
+      "kind": "auto",
+      "label": "未納道府県民税",
+      "note_item": "",
+      "opening": -8000000.0,
+      "reversal": "unschedulable",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 32000000.0,
+      "id": "f6955e9dcb",
+      "kind": "deductible",
+      "label": "未払事業税",
+      "note_item": "",
+      "opening": 30000000.0,
+      "reversal": "short",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     }
+    ]
+   }
+  },
+  "S01": {
+   "cur": {
+    "classification": {
+     "env_change": false,
+     "expire_expected": null,
+     "expired_past3": false,
+     "history": [
+      {
+       "income": 25000000,
+       "temporary": 0
+      },
+      {
+       "income": 64000000,
+       "temporary": 0
+      },
+      {
+       "income": 70000000,
+       "temporary": 0
+      },
+      {
+       "income": 0,
+       "temporary": 0
+      }
+     ],
+     "loss_materiality": 0,
+     "loss_temporary_cause": false,
+     "next_year_loss_expected": false,
+     "override": null,
+     "override_reason": "",
+     "sufficient_multiple": 1.0,
+     "volatile": null,
+     "volatility_ratio": 2.0
+    },
+    "fy_end": "2027-03-31",
+    "fy_start": "2026-04-01",
+    "nol": [
+     {
+      "amount": 18000000.0,
+      "amount_ent": 18000000.0,
+      "amount_inh": 4176000.0,
+      "id": "523712b4cb",
+      "inh_basis": "tax",
+      "kind": "青色欠損",
+      "specific": true,
+      "vintage_end": "2021-03-31",
+      "vintage_start": "2020-04-01"
+     }
+    ],
+    "nol_deduction": 12000000.0,
+    "opening": {
+     "net_dta_pl": null,
+     "va": null
+    },
+    "per_capita_items": [
+     {
+      "amount": 530000.0,
+      "authority": "東京都知事",
+      "form": "第六号様式",
+      "id": "916f752763",
+      "label": "東京都知事 均等割額（第六号様式）",
+      "tax": "道府県民税"
+     }
+    ],
+    "perm": [
+     {
+      "amount": 2800000.0,
+      "category": "entertainment",
+      "id": "a5adc4d553",
+      "kind": "add",
+      "label": "交際費等の損金不算入額"
+     }
+    ],
+    "pl": {
+     "booked_deferred": -4316571,
+     "current_tax": 17487760,
+     "pbt": 37000000,
+     "per_capita": 530000.0,
+     "tax_credits": 0.0
+    },
+    "profile": {
+     "capital": null,
+     "capital_surplus": null,
+     "gaikei": true,
+     "gaikei_mode": "manual",
+     "gaikei_next": null,
+     "gaikei_relief": false,
+     "income_far": null,
+     "jurisdictions": [
+      {
+       "code": "TOKYO23",
+       "ratio": 1.0
+      }
+     ],
+     "mode": "auto",
+     "paid_in_add": null,
+     "parent_paid_in": null,
+     "prev_gaikei": null,
+     "reduced_ent": true,
+     "small_corp": false,
+     "wholly_owned": false
+    },
+    "rates": {
+     "current": {
+      "corp": 0.232,
+      "defense": 0.0,
+      "enterprise": 0.0118,
+      "enterprise_std": 0.01,
+      "flat": 0,
+      "inhabitant": 0.104,
+      "local_corp": 0.103,
+      "special": 2.6
+     },
+     "far": {
+      "corp": 0.232,
+      "defense": 0.0,
+      "enterprise": 0.0118,
+      "enterprise_std": 0.01,
+      "flat": 0,
+      "inhabitant": 0.104,
+      "local_corp": 0.103,
+      "special": 2.6
+     },
+     "near": {
+      "corp": 0.232,
+      "defense": 0.0,
+      "enterprise": 0.0118,
+      "enterprise_std": 0.01,
+      "flat": 0,
+      "inhabitant": 0.104,
+      "local_corp": 0.103,
+      "special": 2.6
+     },
+     "old": {}
+    },
+    "rates_old_auto": true,
+    "recover": {
+     "horizon": 5,
+     "income": [
+      30000000,
+      30000000,
+      25000000,
+      25000000,
+      25000000
+     ],
+     "income_nat": null
+    },
+    "src": {
+     "nol.523712b4cb.amount": {
+      "bbox": [
+       512.7756,
+       136.5209962,
+       555.2756,
+       145.0209962
+      ],
+      "column": "③",
+      "doc": 4,
+      "form": "別表七（一）",
+      "page": 4,
+      "row_bbox": [
+       40.0,
+       136.5209962,
+       555.2756,
+       145.0209962
+      ],
+      "row_label": "令和2・4・1〜令和3・3・31青色欠損",
+      "text": "18,000,000",
+      "type": "pdf"
+     },
+     "nol.523712b4cb.amount_ent": {
+      "bbox": [
+       512.7756,
+       136.5209962,
+       555.2756,
+       145.0209962
+      ],
+      "column": "③",
+      "doc": 4,
+      "form": "第六号様式別表九（事業税の欠損金）",
+      "page": 6,
+      "row_bbox": [
+       40.0,
+       136.5209962,
+       555.2756,
+       145.0209962
+      ],
+      "row_label": "令和2・4・1〜令和3・3・31",
+      "text": "18,000,000",
+      "type": "pdf"
+     },
+     "nol.523712b4cb.amount_inh": {
+      "bbox": [
+       517.0256,
+       136.5209962,
+       555.2756,
+       145.0209962
+      ],
+      "column": "③",
+      "doc": 4,
+      "form": "住民税の控除対象額",
+      "page": 7,
+      "row_bbox": [
+       40.0,
+       136.5209962,
+       555.2756,
+       145.0209962
+      ],
+      "row_label": "令和2・4・1〜令和3・3・31",
+      "text": "4,176,000",
+      "type": "pdf"
+     },
+     "nol_deduction": {
+      "bbox": [
+       318.5919,
+       323.5209962,
+       361.0919,
+       332.02099620000007
+      ],
+      "column": "①",
+      "doc": 4,
+      "form": "別表四",
+      "page": 1,
+      "row_bbox": [
+       40.0,
+       323.5209962,
+       555.2756,
+       332.02099620000007
+      ],
+      "row_label": "欠損金又は災害損失金等の当期控除額",
+      "text": "12,000,000",
+      "type": "pdf"
+     },
+     "per_capita_items.916f752763.amount": {
+      "bbox": [
+       404.8878,
+       136.5209962,
+       434.6378,
+       145.0209962
+      ],
+      "column": "①",
+      "doc": 4,
+      "form": "第六号様式（道府県民税・事業税の申告書）",
+      "page": 8,
+      "row_bbox": [
+       40.0,
+       136.5209962,
+       434.6378,
+       145.0209962
+      ],
+      "row_label": "均等割額",
+      "text": "530,000",
+      "type": "pdf"
+     },
+     "perm.a5adc4d553.amount": {
+      "bbox": [
+       517.0256,
+       153.5209962,
+       555.2756,
+       162.0209962
+      ],
+      "column": "③",
+      "doc": 4,
+      "form": "別表四",
+      "page": 1,
+      "row_bbox": [
+       40.0,
+       153.5209962,
+       555.2756,
+       162.0209962
+      ],
+      "row_label": "交際費等の損金不算入額",
+      "text": "2,800,000",
+      "type": "pdf"
+     },
+     "pl.per_capita": {
+      "bbox": [
+       404.8878,
+       136.5209962,
+       434.6378,
+       145.0209962
+      ],
+      "column": "①",
+      "doc": 4,
+      "form": "第六号様式（道府県民税・事業税の申告書）",
+      "note": "住民税均等割（東京都知事 均等割額（第六号様式） 530,000円）",
+      "page": 8,
+      "row_bbox": [
+       40.0,
+       136.5209962,
+       434.6378,
+       145.0209962
+      ],
+      "row_label": "均等割額",
+      "text": "530,000",
+      "type": "pdf"
+     },
+     "pl.tax_credits": {
+      "bbox": [
+       430.3878,
+       170.5209962,
+       434.6378,
+       179.0209962
+      ],
+      "column": "①",
+      "doc": 4,
+      "form": "別表一",
+      "page": 5,
+      "row_bbox": [
+       40.0,
+       170.5209962,
+       434.6378,
+       179.0209962
+      ],
+      "row_label": "法人税額の特別控除額",
+      "text": "0",
+      "type": "pdf"
+     },
+     "taxable_income": {
+      "bbox": [
+       318.5919,
+       357.52099620000007,
+       361.0919,
+       366.02099620000007
+      ],
+      "column": "①",
+      "doc": 4,
+      "form": "別表四",
+      "page": 1,
+      "row_bbox": [
+       40.0,
+       357.52099620000007,
+       361.0919,
+       366.02099620000007
+      ],
+      "row_label": "所得金額又は欠損金額",
+      "text": "53,800,000",
+      "type": "pdf"
+     },
+     "temp.11456da5c2.closing": {
+      "bbox": [
+       508.5256,
+       238.5209962,
+       555.2755999999999,
+       247.0209962
+      ],
+      "column": "④",
+      "doc": 4,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       238.5209962,
+       555.2755999999999,
+       247.0209962
+      ],
+      "row_label": "繰越損益金",
+      "text": "345,000,000",
+      "type": "pdf"
+     },
+     "temp.11456da5c2.opening": {
+      "bbox": [
+       290.0689,
+       238.5209962,
+       336.8189,
+       247.0209962
+      ],
+      "column": "①",
+      "doc": 4,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       238.5209962,
+       555.2755999999999,
+       247.0209962
+      ],
+      "row_label": "繰越損益金",
+      "text": "318,000,000",
+      "type": "pdf"
+     },
+     "temp.56d4ba4f9f.closing": {
+      "bbox": [
+       512.7756,
+       255.5209962,
+       555.2756,
+       264.0209962
+      ],
+      "column": "④",
+      "doc": 4,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       255.5209962,
+       555.2756,
+       264.0209962
+      ],
+      "row_label": "納税充当金",
+      "text": "16,000,000",
+      "type": "pdf"
+     },
+     "temp.56d4ba4f9f.opening": {
+      "bbox": [
+       294.3189,
+       255.5209962,
+       336.8189,
+       264.0209962
+      ],
+      "column": "①",
+      "doc": 4,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       255.5209962,
+       555.2756,
+       264.0209962
+      ],
+      "row_label": "納税充当金",
+      "text": "18,000,000",
+      "type": "pdf"
+     },
+     "temp.61e27df468.closing": {
+      "bbox": [
+       512.7756,
+       187.5209962,
+       555.2756,
+       196.0209962
+      ],
+      "column": "④",
+      "doc": 4,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       187.5209962,
+       555.2756,
+       196.0209962
+      ],
+      "row_label": "棚卸資産評価損",
+      "text": "12,000,000",
+      "type": "pdf"
+     },
+     "temp.61e27df468.opening": {
+      "bbox": [
+       298.5689,
+       187.5209962,
+       336.8189,
+       196.0209962
+      ],
+      "column": "①",
+      "doc": 4,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       187.5209962,
+       555.2756,
+       196.0209962
+      ],
+      "row_label": "棚卸資産評価損",
+      "text": "8,000,000",
+      "type": "pdf"
+     },
+     "temp.a9abba524c.closing": {
+      "bbox": [
+       517.0256,
+       153.5209962,
+       555.2756,
+       162.0209962
+      ],
+      "column": "⑥",
+      "doc": 4,
+      "form": "別表五（二）",
+      "page": 3,
+      "row_bbox": [
+       40.0,
+       153.5209962,
+       555.2756,
+       162.0209962
+      ],
+      "row_label": "事業税及び特別法人事業税当期分（確定）2",
+      "text": "6,000,000",
+      "type": "pdf"
+     },
+     "temp.a9abba524c.opening": {
+      "bbox": [
+       224.2959,
+       136.5209962,
+       262.54589999999996,
+       145.0209962
+      ],
+      "column": "①",
+      "doc": 4,
+      "form": "別表五（二）",
+      "page": 3,
+      "row_bbox": [
+       40.0,
+       136.5209962,
+       555.2756,
+       145.0209962
+      ],
+      "row_label": "事業税及び特別法人事業税前期分",
+      "text": "7,000,000",
+      "type": "pdf"
+     },
+     "temp.b96676a45d.closing": {
+      "bbox": [
+       512.7756,
+       221.5209962,
+       555.2756,
+       230.0209962
+      ],
+      "column": "④",
+      "doc": 4,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       221.5209962,
+       555.2756,
+       230.0209962
+      ],
+      "row_label": "減損損失",
+      "text": "20,000,000",
+      "type": "pdf"
+     },
+     "temp.b96676a45d.opening": {
+      "bbox": [
+       332.5689,
+       221.5209962,
+       336.8189,
+       230.0209962
+      ],
+      "column": "①",
+      "doc": 4,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       221.5209962,
+       555.2756,
+       230.0209962
+      ],
+      "row_label": "減損損失",
+      "text": "0",
+      "type": "pdf"
+     },
+     "temp.bf97e95d32.closing": {
+      "bbox": [
+       512.7756,
+       170.5209962,
+       555.2756,
+       179.0209962
+      ],
+      "column": "④",
+      "doc": 4,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       170.5209962,
+       555.2756,
+       179.0209962
+      ],
+      "row_label": "賞与引当金",
+      "text": "45,000,000",
+      "type": "pdf"
+     },
+     "temp.bf97e95d32.opening": {
+      "bbox": [
+       294.3189,
+       170.5209962,
+       336.8189,
+       179.0209962
+      ],
+      "column": "①",
+      "doc": 4,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       170.5209962,
+       555.2756,
+       179.0209962
+      ],
+      "row_label": "賞与引当金",
+      "text": "40,000,000",
+      "type": "pdf"
+     },
+     "temp.f49b676877.closing": {
+      "bbox": [
+       512.7756,
+       153.5209962,
+       555.2756,
+       162.0209962
+      ],
+      "column": "④",
+      "doc": 4,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       153.5209962,
+       555.2756,
+       162.0209962
+      ],
+      "row_label": "利益準備金",
+      "text": "10,000,000",
+      "type": "pdf"
+     },
+     "temp.f49b676877.opening": {
+      "bbox": [
+       294.3189,
+       153.5209962,
+       336.8189,
+       162.0209962
+      ],
+      "column": "①",
+      "doc": 4,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       153.5209962,
+       555.2756,
+       162.0209962
+      ],
+      "row_label": "利益準備金",
+      "text": "10,000,000",
+      "type": "pdf"
+     },
+     "temp.fd67118914.closing": {
+      "bbox": [
+       517.0256,
+       204.5209962,
+       555.2756,
+       213.0209962
+      ],
+      "column": "④",
+      "doc": 4,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       204.5209962,
+       555.2756,
+       213.0209962
+      ],
+      "row_label": "貸倒引当金",
+      "text": "5,000,000",
+      "type": "pdf"
+     },
+     "temp.fd67118914.opening": {
+      "bbox": [
+       298.5689,
+       204.5209962,
+       336.8189,
+       213.0209962
+      ],
+      "column": "①",
+      "doc": 4,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       204.5209962,
+       555.2756,
+       213.0209962
+      ],
+      "row_label": "貸倒引当金",
+      "text": "5,000,000",
+      "type": "pdf"
+     }
+    },
+    "status": {
+     "pdf": true,
+     "reviewed": false
+    },
+    "taxable_income": 53800000.0,
+    "temp": [
+     {
+      "closing": 10000000.0,
+      "id": "f49b676877",
+      "kind": "auto",
+      "label": "利益準備金",
+      "note_item": "",
+      "opening": 10000000.0,
+      "reversal": "unschedulable",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 45000000.0,
+      "id": "bf97e95d32",
+      "kind": "auto",
+      "label": "賞与引当金",
+      "note_item": "",
+      "opening": 40000000.0,
+      "reversal": "short",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 12000000.0,
+      "id": "61e27df468",
+      "kind": "auto",
+      "label": "棚卸資産評価損",
+      "note_item": "",
+      "opening": 8000000.0,
+      "reversal": "short",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 5000000.0,
+      "id": "fd67118914",
+      "kind": "auto",
+      "label": "貸倒引当金",
+      "note_item": "",
+      "opening": 5000000.0,
+      "reversal": "short",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 20000000.0,
+      "id": "b96676a45d",
+      "kind": "auto",
+      "label": "減損損失",
+      "note_item": "",
+      "opening": 0.0,
+      "reversal": "scheduled",
+      "sched": [
+       4000000,
+       4000000,
+       4000000,
+       4000000,
+       4000000
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 345000000.0,
+      "id": "11456da5c2",
+      "kind": "auto",
+      "label": "繰越損益金",
+      "note_item": "",
+      "opening": 318000000.0,
+      "reversal": "unschedulable",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 16000000.0,
+      "id": "56d4ba4f9f",
+      "kind": "auto",
+      "label": "納税充当金",
+      "note_item": "",
+      "opening": 18000000.0,
+      "reversal": "unschedulable",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 6000000.0,
+      "id": "a9abba524c",
+      "kind": "deductible",
+      "label": "未払事業税",
+      "note_item": "",
+      "opening": 7000000.0,
+      "reversal": "short",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     }
+    ]
+   },
+   "pp": {
+    "classification": {
+     "env_change": false,
+     "expire_expected": null,
+     "expired_past3": false,
+     "history": [
+      {
+       "income": 60000000,
+       "temporary": 0
+      },
+      {
+       "income": 25000000,
+       "temporary": 0
+      },
+      {
+       "income": 64000000,
+       "temporary": 0
+      },
+      {
+       "income": 0,
+       "temporary": 0
+      }
+     ],
+     "loss_materiality": 0,
+     "loss_temporary_cause": false,
+     "next_year_loss_expected": false,
+     "override": null,
+     "override_reason": "",
+     "sufficient_multiple": 1.0,
+     "volatile": null,
+     "volatility_ratio": 2.0
+    },
+    "fy_end": "2025-03-31",
+    "fy_start": "2024-04-01",
+    "nol": [
+     {
+      "amount": 42000000,
+      "id": "e06cb6e680",
+      "vintage_end": "2021-03-31",
+      "vintage_start": "2020-04-01"
+     }
+    ],
+    "nol_deduction": 0,
+    "opening": {
+     "net_dta_pl": null,
+     "va": null
+    },
+    "per_capita_items": [
+     {
+      "amount": 530000.0,
+      "authority": "東京都知事",
+      "form": "第六号様式",
+      "id": "dd97e7a4b9",
+      "label": "東京都知事 均等割額（第六号様式）",
+      "tax": "道府県民税"
+     }
+    ],
+    "perm": [],
+    "pl": {
+     "booked_deferred": null,
+     "current_tax": 0,
+     "pbt": 0,
+     "per_capita": 0,
+     "tax_credits": 0
+    },
+    "profile": {
+     "capital": null,
+     "capital_surplus": null,
+     "gaikei": true,
+     "gaikei_mode": "manual",
+     "gaikei_next": null,
+     "gaikei_relief": false,
+     "income_far": null,
+     "jurisdictions": [
+      {
+       "code": "TOKYO23",
+       "ratio": 1.0
+      }
+     ],
+     "mode": "auto",
+     "paid_in_add": null,
+     "parent_paid_in": null,
+     "prev_gaikei": null,
+     "reduced_ent": true,
+     "small_corp": false,
+     "wholly_owned": false
+    },
+    "rates": {
+     "current": {
+      "corp": 0.232,
+      "defense": 0.0,
+      "enterprise": 0.0118,
+      "enterprise_std": 0.01,
+      "flat": 0,
+      "inhabitant": 0.104,
+      "local_corp": 0.103,
+      "special": 2.6
+     },
+     "far": {
+      "corp": 0.232,
+      "defense": 0.0,
+      "enterprise": 0.0118,
+      "enterprise_std": 0.01,
+      "flat": 0,
+      "inhabitant": 0.104,
+      "local_corp": 0.103,
+      "special": 2.6
+     },
+     "near": {
+      "corp": 0.232,
+      "defense": 0.0,
+      "enterprise": 0.0118,
+      "enterprise_std": 0.01,
+      "flat": 0,
+      "inhabitant": 0.104,
+      "local_corp": 0.103,
+      "special": 2.6
+     },
+     "old": {}
+    },
+    "rates_old_auto": true,
+    "recover": {
+     "horizon": 5,
+     "income": [
+      30000000,
+      30000000,
+      30000000,
+      30000000,
+      30000000
+     ],
+     "income_nat": null
+    },
+    "src": {
+     "temp.1529bd2783.closing": {
+      "note": "デモ：前期の別表五（一）の期首①から作成",
+      "type": "manual"
+     },
+     "temp.162d8f895f.closing": {
+      "note": "デモ：前期の別表五（一）の期首①から作成",
+      "type": "manual"
+     },
+     "temp.3e8081679c.closing": {
+      "note": "デモ：前期の別表五（一）の期首①から作成",
+      "type": "manual"
+     },
+     "temp.67b66d0e7c.closing": {
+      "note": "デモ：前期の別表五（一）の期首①から作成",
+      "type": "manual"
+     },
+     "temp.7be7391090.closing": {
+      "note": "デモ：前期の別表五（一）の期首①から作成",
+      "type": "manual"
+     },
+     "temp.e1819d0ffc.closing": {
+      "note": "デモ：前期の別表五（一）の期首①から作成",
+      "type": "manual"
+     },
+     "temp.f952b379a4.closing": {
+      "note": "デモ：前期の別表五（一）の期首①から作成",
+      "type": "manual"
+     }
+    },
+    "status": {
+     "pdf": false,
+     "reviewed": true
+    },
+    "taxable_income": 0,
+    "temp": [
+     {
+      "closing": 10000000.0,
+      "id": "7be7391090",
+      "kind": "auto",
+      "label": "利益準備金",
+      "note_item": "",
+      "opening": null,
+      "reversal": "unschedulable",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 36000000.0,
+      "id": "3e8081679c",
+      "kind": "auto",
+      "label": "賞与引当金",
+      "note_item": "",
+      "opening": null,
+      "reversal": "short",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 6000000.0,
+      "id": "67b66d0e7c",
+      "kind": "auto",
+      "label": "棚卸資産評価損",
+      "note_item": "",
+      "opening": null,
+      "reversal": "short",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 5000000.0,
+      "id": "f952b379a4",
+      "kind": "auto",
+      "label": "貸倒引当金",
+      "note_item": "",
+      "opening": null,
+      "reversal": "short",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 300000000.0,
+      "id": "e1819d0ffc",
+      "kind": "auto",
+      "label": "繰越損益金",
+      "note_item": "",
+      "opening": null,
+      "reversal": "unschedulable",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 15000000.0,
+      "id": "162d8f895f",
+      "kind": "auto",
+      "label": "納税充当金",
+      "note_item": "",
+      "opening": null,
+      "reversal": "unschedulable",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 0,
+      "id": "1529bd2783",
+      "kind": "deductible",
+      "label": "未払事業税",
+      "note_item": "",
+      "opening": null,
+      "reversal": "short",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     }
+    ]
+   },
+   "prior": {
+    "classification": {
+     "env_change": false,
+     "expire_expected": null,
+     "expired_past3": false,
+     "history": [
+      {
+       "income": 60000000,
+       "temporary": 0
+      },
+      {
+       "income": 25000000,
+       "temporary": 0
+      },
+      {
+       "income": 64000000,
+       "temporary": 0
+      },
+      {
+       "income": 0,
+       "temporary": 0
+      }
+     ],
+     "loss_materiality": 0,
+     "loss_temporary_cause": false,
+     "next_year_loss_expected": false,
+     "override": null,
+     "override_reason": "",
+     "sufficient_multiple": 1.0,
+     "volatile": null,
+     "volatility_ratio": 2.0
+    },
+    "fy_end": "2026-03-31",
+    "fy_start": "2025-04-01",
+    "nol": [
+     {
+      "amount": 30000000.0,
+      "amount_ent": 30000000.0,
+      "amount_inh": 6960000.0,
+      "id": "26aada8268",
+      "inh_basis": "tax",
+      "kind": "青色欠損",
+      "specific": true,
+      "vintage_end": "2021-03-31",
+      "vintage_start": "2020-04-01"
+     }
+    ],
+    "nol_deduction": 12000000.0,
+    "opening": {
+     "net_dta_pl": null,
+     "va": null
+    },
+    "per_capita_items": [
+     {
+      "amount": 530000.0,
+      "authority": "東京都知事",
+      "form": "第六号様式",
+      "id": "dd97e7a4b9",
+      "label": "東京都知事 均等割額（第六号様式）",
+      "tax": "道府県民税"
+     }
+    ],
+    "perm": [
+     {
+      "amount": 2500000.0,
+      "category": "entertainment",
+      "id": "ace0684251",
+      "kind": "add",
+      "label": "交際費等の損金不算入額"
+     }
+    ],
+    "pl": {
+     "booked_deferred": -366112,
+     "current_tax": 15380700,
+     "pbt": 47000000,
+     "per_capita": 530000.0,
+     "tax_credits": 0.0
+    },
+    "profile": {
+     "capital": null,
+     "capital_surplus": null,
+     "gaikei": true,
+     "gaikei_mode": "manual",
+     "gaikei_next": null,
+     "gaikei_relief": false,
+     "income_far": null,
+     "jurisdictions": [
+      {
+       "code": "TOKYO23",
+       "ratio": 1.0
+      }
+     ],
+     "mode": "auto",
+     "paid_in_add": null,
+     "parent_paid_in": null,
+     "prev_gaikei": null,
+     "reduced_ent": true,
+     "small_corp": false,
+     "wholly_owned": false
+    },
+    "rates": {
+     "current": {
+      "corp": 0.232,
+      "defense": 0.0,
+      "enterprise": 0.0118,
+      "enterprise_std": 0.01,
+      "flat": 0,
+      "inhabitant": 0.104,
+      "local_corp": 0.103,
+      "special": 2.6
+     },
+     "far": {
+      "corp": 0.232,
+      "defense": 0.0,
+      "enterprise": 0.0118,
+      "enterprise_std": 0.01,
+      "flat": 0,
+      "inhabitant": 0.104,
+      "local_corp": 0.103,
+      "special": 2.6
+     },
+     "near": {
+      "corp": 0.232,
+      "defense": 0.0,
+      "enterprise": 0.0118,
+      "enterprise_std": 0.01,
+      "flat": 0,
+      "inhabitant": 0.104,
+      "local_corp": 0.103,
+      "special": 2.6
+     },
+     "old": {}
+    },
+    "rates_old_auto": true,
+    "recover": {
+     "horizon": 5,
+     "income": [
+      30000000,
+      30000000,
+      30000000,
+      30000000,
+      30000000
+     ],
+     "income_nat": null
+    },
+    "src": {
+     "nol.26aada8268.amount": {
+      "bbox": [
+       512.7756,
+       136.5209962,
+       555.2756,
+       145.0209962
+      ],
+      "column": "③",
+      "doc": 3,
+      "form": "別表七（一）",
+      "page": 4,
+      "row_bbox": [
+       40.0,
+       136.5209962,
+       555.2756,
+       145.0209962
+      ],
+      "row_label": "令和2・4・1〜令和3・3・31青色欠損",
+      "text": "30,000,000",
+      "type": "pdf"
+     },
+     "nol.26aada8268.amount_ent": {
+      "bbox": [
+       512.7756,
+       136.5209962,
+       555.2756,
+       145.0209962
+      ],
+      "column": "③",
+      "doc": 3,
+      "form": "第六号様式別表九（事業税の欠損金）",
+      "page": 6,
+      "row_bbox": [
+       40.0,
+       136.5209962,
+       555.2756,
+       145.0209962
+      ],
+      "row_label": "令和2・4・1〜令和3・3・31",
+      "text": "30,000,000",
+      "type": "pdf"
+     },
+     "nol.26aada8268.amount_inh": {
+      "bbox": [
+       517.0256,
+       136.5209962,
+       555.2756,
+       145.0209962
+      ],
+      "column": "③",
+      "doc": 3,
+      "form": "住民税の控除対象額",
+      "page": 7,
+      "row_bbox": [
+       40.0,
+       136.5209962,
+       555.2756,
+       145.0209962
+      ],
+      "row_label": "令和2・4・1〜令和3・3・31",
+      "text": "6,960,000",
+      "type": "pdf"
+     },
+     "nol_deduction": {
+      "bbox": [
+       318.5919,
+       306.5209962,
+       361.0919,
+       315.0209962
+      ],
+      "column": "①",
+      "doc": 3,
+      "form": "別表四",
+      "page": 1,
+      "row_bbox": [
+       40.0,
+       306.5209962,
+       555.2756,
+       315.0209962
+      ],
+      "row_label": "欠損金又は災害損失金等の当期控除額",
+      "text": "12,000,000",
+      "type": "pdf"
+     },
+     "per_capita_items.dd97e7a4b9.amount": {
+      "bbox": [
+       404.8878,
+       136.5209962,
+       434.6378,
+       145.0209962
+      ],
+      "column": "①",
+      "doc": 3,
+      "form": "第六号様式（道府県民税・事業税の申告書）",
+      "page": 8,
+      "row_bbox": [
+       40.0,
+       136.5209962,
+       434.6378,
+       145.0209962
+      ],
+      "row_label": "均等割額",
+      "text": "530,000",
+      "type": "pdf"
+     },
+     "perm.ace0684251.amount": {
+      "bbox": [
+       517.0256,
+       153.5209962,
+       555.2756,
+       162.0209962
+      ],
+      "column": "③",
+      "doc": 3,
+      "form": "別表四",
+      "page": 1,
+      "row_bbox": [
+       40.0,
+       153.5209962,
+       555.2756,
+       162.0209962
+      ],
+      "row_label": "交際費等の損金不算入額",
+      "text": "2,500,000",
+      "type": "pdf"
+     },
+     "pl.per_capita": {
+      "bbox": [
+       404.8878,
+       136.5209962,
+       434.6378,
+       145.0209962
+      ],
+      "column": "①",
+      "doc": 3,
+      "form": "第六号様式（道府県民税・事業税の申告書）",
+      "note": "住民税均等割（東京都知事 均等割額（第六号様式） 530,000円）",
+      "page": 8,
+      "row_bbox": [
+       40.0,
+       136.5209962,
+       434.6378,
+       145.0209962
+      ],
+      "row_label": "均等割額",
+      "text": "530,000",
+      "type": "pdf"
+     },
+     "pl.tax_credits": {
+      "bbox": [
+       430.3878,
+       170.5209962,
+       434.6378,
+       179.0209962
+      ],
+      "column": "①",
+      "doc": 3,
+      "form": "別表一",
+      "page": 5,
+      "row_bbox": [
+       40.0,
+       170.5209962,
+       434.6378,
+       179.0209962
+      ],
+      "row_label": "法人税額の特別控除額",
+      "text": "0",
+      "type": "pdf"
+     },
+     "taxable_income": {
+      "bbox": [
+       318.5919,
+       340.52099620000007,
+       361.0919,
+       349.02099620000007
+      ],
+      "column": "①",
+      "doc": 3,
+      "form": "別表四",
+      "page": 1,
+      "row_bbox": [
+       40.0,
+       340.52099620000007,
+       361.0919,
+       349.02099620000007
+      ],
+      "row_label": "所得金額又は欠損金額",
+      "text": "48,500,000",
+      "type": "pdf"
+     },
+     "temp.2440fde393.closing": {
+      "bbox": [
+       517.0256,
+       187.5209962,
+       555.2756,
+       196.0209962
+      ],
+      "column": "④",
+      "doc": 3,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       187.5209962,
+       555.2756,
+       196.0209962
+      ],
+      "row_label": "棚卸資産評価損",
+      "text": "8,000,000",
+      "type": "pdf"
+     },
+     "temp.2440fde393.opening": {
+      "bbox": [
+       298.5689,
+       187.5209962,
+       336.8189,
+       196.0209962
+      ],
+      "column": "①",
+      "doc": 3,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       187.5209962,
+       555.2756,
+       196.0209962
+      ],
+      "row_label": "棚卸資産評価損",
+      "text": "6,000,000",
+      "type": "pdf"
+     },
+     "temp.78a868b85b.closing": {
+      "bbox": [
+       512.7756,
+       153.5209962,
+       555.2756,
+       162.0209962
+      ],
+      "column": "④",
+      "doc": 3,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       153.5209962,
+       555.2756,
+       162.0209962
+      ],
+      "row_label": "利益準備金",
+      "text": "10,000,000",
+      "type": "pdf"
+     },
+     "temp.78a868b85b.opening": {
+      "bbox": [
+       294.3189,
+       153.5209962,
+       336.8189,
+       162.0209962
+      ],
+      "column": "①",
+      "doc": 3,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       153.5209962,
+       555.2756,
+       162.0209962
+      ],
+      "row_label": "利益準備金",
+      "text": "10,000,000",
+      "type": "pdf"
+     },
+     "temp.a3b49e909b.closing": {
+      "bbox": [
+       517.0256,
+       204.5209962,
+       555.2756,
+       213.0209962
+      ],
+      "column": "④",
+      "doc": 3,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       204.5209962,
+       555.2756,
+       213.0209962
+      ],
+      "row_label": "貸倒引当金",
+      "text": "5,000,000",
+      "type": "pdf"
+     },
+     "temp.a3b49e909b.opening": {
+      "bbox": [
+       298.5689,
+       204.5209962,
+       336.8189,
+       213.0209962
+      ],
+      "column": "①",
+      "doc": 3,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       204.5209962,
+       555.2756,
+       213.0209962
+      ],
+      "row_label": "貸倒引当金",
+      "text": "5,000,000",
+      "type": "pdf"
+     },
+     "temp.b09b6bcb13.closing": {
+      "bbox": [
+       512.7756,
+       238.5209962,
+       555.2756,
+       247.0209962
+      ],
+      "column": "④",
+      "doc": 3,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       238.5209962,
+       555.2756,
+       247.0209962
+      ],
+      "row_label": "納税充当金",
+      "text": "18,000,000",
+      "type": "pdf"
+     },
+     "temp.b09b6bcb13.opening": {
+      "bbox": [
+       294.3189,
+       238.5209962,
+       336.8189,
+       247.0209962
+      ],
+      "column": "①",
+      "doc": 3,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       238.5209962,
+       555.2756,
+       247.0209962
+      ],
+      "row_label": "納税充当金",
+      "text": "15,000,000",
+      "type": "pdf"
+     },
+     "temp.ca842661d8.closing": {
+      "bbox": [
+       517.0256,
+       136.5209962,
+       555.2756,
+       145.0209962
+      ],
+      "column": "⑥",
+      "doc": 3,
+      "form": "別表五（二）",
+      "page": 3,
+      "row_bbox": [
+       40.0,
+       136.5209962,
+       555.2756,
+       145.0209962
+      ],
+      "row_label": "事業税及び特別法人事業税当期分（確定）1",
+      "text": "7,000,000",
+      "type": "pdf"
+     },
+     "temp.df0d18bdde.closing": {
+      "bbox": [
+       508.5256,
+       221.5209962,
+       555.2755999999999,
+       230.0209962
+      ],
+      "column": "④",
+      "doc": 3,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       221.5209962,
+       555.2755999999999,
+       230.0209962
+      ],
+      "row_label": "繰越損益金",
+      "text": "318,000,000",
+      "type": "pdf"
+     },
+     "temp.df0d18bdde.opening": {
+      "bbox": [
+       290.0689,
+       221.5209962,
+       336.8189,
+       230.0209962
+      ],
+      "column": "①",
+      "doc": 3,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       221.5209962,
+       555.2755999999999,
+       230.0209962
+      ],
+      "row_label": "繰越損益金",
+      "text": "300,000,000",
+      "type": "pdf"
+     },
+     "temp.fb94d1271e.closing": {
+      "bbox": [
+       512.7756,
+       170.5209962,
+       555.2756,
+       179.0209962
+      ],
+      "column": "④",
+      "doc": 3,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       170.5209962,
+       555.2756,
+       179.0209962
+      ],
+      "row_label": "賞与引当金",
+      "text": "40,000,000",
+      "type": "pdf"
+     },
+     "temp.fb94d1271e.opening": {
+      "bbox": [
+       294.3189,
+       170.5209962,
+       336.8189,
+       179.0209962
+      ],
+      "column": "①",
+      "doc": 3,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       170.5209962,
+       555.2756,
+       179.0209962
+      ],
+      "row_label": "賞与引当金",
+      "text": "36,000,000",
+      "type": "pdf"
+     }
+    },
+    "status": {
+     "pdf": true,
+     "reviewed": false
+    },
+    "taxable_income": 48500000.0,
+    "temp": [
+     {
+      "closing": 10000000.0,
+      "id": "78a868b85b",
+      "kind": "auto",
+      "label": "利益準備金",
+      "note_item": "",
+      "opening": 10000000.0,
+      "reversal": "unschedulable",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 40000000.0,
+      "id": "fb94d1271e",
+      "kind": "auto",
+      "label": "賞与引当金",
+      "note_item": "",
+      "opening": 36000000.0,
+      "reversal": "short",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 8000000.0,
+      "id": "2440fde393",
+      "kind": "auto",
+      "label": "棚卸資産評価損",
+      "note_item": "",
+      "opening": 6000000.0,
+      "reversal": "short",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 5000000.0,
+      "id": "a3b49e909b",
+      "kind": "auto",
+      "label": "貸倒引当金",
+      "note_item": "",
+      "opening": 5000000.0,
+      "reversal": "short",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 318000000.0,
+      "id": "df0d18bdde",
+      "kind": "auto",
+      "label": "繰越損益金",
+      "note_item": "",
+      "opening": 300000000.0,
+      "reversal": "unschedulable",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 18000000.0,
+      "id": "b09b6bcb13",
+      "kind": "auto",
+      "label": "納税充当金",
+      "note_item": "",
+      "opening": 15000000.0,
+      "reversal": "unschedulable",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 7000000.0,
+      "id": "ca842661d8",
+      "kind": "deductible",
+      "label": "未払事業税",
+      "note_item": "",
+      "opening": null,
+      "reversal": "short",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     }
+    ]
+   }
+  },
+  "S02": {
+   "cur": {
+    "classification": {
+     "env_change": false,
+     "expire_expected": null,
+     "expired_past3": false,
+     "history": [
+      {
+       "income": 5000000,
+       "temporary": 0
+      },
+      {
+       "income": 8000000,
+       "temporary": 0
+      },
+      {
+       "income": -22200000,
+       "temporary": 0
+      },
+      {
+       "income": 0,
+       "temporary": 0
+      }
+     ],
+     "loss_materiality": 0,
+     "loss_temporary_cause": false,
+     "next_year_loss_expected": false,
+     "override": null,
+     "override_reason": "",
+     "sufficient_multiple": 1.0,
+     "volatile": null,
+     "volatility_ratio": 2.0
+    },
+    "fy_end": "2027-03-31",
+    "fy_start": "2026-04-01",
+    "large": true,
+    "nol": [
+     {
+      "amount": 45800000.0,
+      "amount_ent": 46800000.0,
+      "amount_inh": null,
+      "id": "837cced96f",
+      "inh_basis": null,
+      "kind": "青色欠損",
+      "specific": false,
+      "vintage_end": "2019-03-31",
+      "vintage_start": "2018-04-01"
+     },
+     {
+      "amount": 40000000.0,
+      "amount_ent": 40000000.0,
+      "amount_inh": null,
+      "id": "e52041362b",
+      "inh_basis": null,
+      "kind": "青色欠損",
+      "specific": false,
+      "vintage_end": "2023-03-31",
+      "vintage_start": "2022-04-01"
+     },
+     {
+      "amount": 22200000.0,
+      "amount_ent": 22200000.0,
+      "amount_inh": null,
+      "id": "76f9a49135",
+      "inh_basis": null,
+      "kind": "青色欠損",
+      "specific": false,
+      "vintage_end": "2026-03-31",
+      "vintage_start": "2025-04-01"
+     }
+    ],
+    "nol_deduction": 4200000.0,
+    "opening": {
+     "net_dta_pl": null,
+     "va": null
+    },
+    "per_capita_items": [
+     {
+      "amount": 50000.0,
+      "authority": "神奈川県知事",
+      "form": "第六号様式",
+      "id": "eac69184ec",
+      "label": "神奈川県知事 均等割額（第六号様式）",
+      "tax": "道府県民税"
+     },
+     {
+      "amount": 130000.0,
+      "authority": "横浜市長",
+      "form": "第二十号様式",
+      "id": "535bb4ddd2",
+      "label": "横浜市長 均等割額（第二十号様式）",
+      "tax": "市町村民税"
+     },
+     {
+      "amount": 180000.0,
+      "authority": "東京都知事",
+      "form": "第六号様式",
+      "id": "a75ae0c803",
+      "label": "東京都知事 均等割額（第六号様式）",
+      "tax": "道府県民税"
+     }
+    ],
+    "perm": [
+     {
+      "amount": 700000.0,
+      "category": "entertainment",
+      "id": "ee67c80c25",
+      "kind": "add",
+      "label": "交際費等の損金不算入額"
+     }
+    ],
+    "pl": {
+     "booked_deferred": 492525,
+     "current_tax": 1657800,
+     "pbt": 9600000,
+     "per_capita": 360000.0,
+     "tax_credits": 0
+    },
+    "profile": {
+     "capital": null,
+     "capital_surplus": null,
+     "gaikei": true,
+     "gaikei_mode": "manual",
+     "gaikei_next": null,
+     "gaikei_relief": false,
+     "income_far": null,
+     "jurisdictions": [
+      {
+       "code": "STD",
+       "ratio": 0.7
+      },
+      {
+       "code": "TOKYO23",
+       "ratio": 0.3
+      }
+     ],
+     "mode": "auto",
+     "paid_in_add": null,
+     "parent_paid_in": null,
+     "prev_gaikei": null,
+     "reduced_ent": true,
+     "small_corp": false,
+     "wholly_owned": false
+    },
+    "rates": {
+     "current": {
+      "corp": 0.232,
+      "defense": 0.0,
+      "enterprise": 0.0118,
+      "enterprise_std": 0.01,
+      "flat": 0,
+      "inhabitant": 0.104,
+      "local_corp": 0.103,
+      "special": 2.6
+     },
+     "far": {
+      "corp": 0.232,
+      "defense": 0.0,
+      "enterprise": 0.0118,
+      "enterprise_std": 0.01,
+      "flat": 0,
+      "inhabitant": 0.104,
+      "local_corp": 0.103,
+      "special": 2.6
+     },
+     "near": {
+      "corp": 0.232,
+      "defense": 0.0,
+      "enterprise": 0.0118,
+      "enterprise_std": 0.01,
+      "flat": 0,
+      "inhabitant": 0.104,
+      "local_corp": 0.103,
+      "special": 2.6
+     },
+     "old": {}
+    },
+    "rates_old_auto": true,
+    "recover": {
+     "horizon": 5,
+     "income": [
+      12000000,
+      0,
+      0,
+      0,
+      0
+     ],
+     "income_nat": null
+    },
+    "src": {
+     "nol.76f9a49135.amount": {
+      "bbox": [
+       512.7756,
+       170.5209962,
+       555.2756,
+       179.0209962
+      ],
+      "column": "③",
+      "doc": 6,
+      "form": "別表七（一）",
+      "page": 4,
+      "row_bbox": [
+       40.0,
+       170.5209962,
+       555.2756,
+       179.0209962
+      ],
+      "row_label": "令和7・4・1〜令和8・3・31青色欠損",
+      "text": "22,200,000",
+      "type": "pdf"
+     },
+     "nol.76f9a49135.amount_ent": {
+      "bbox": [
+       512.7756,
+       170.5209962,
+       555.2756,
+       179.0209962
+      ],
+      "column": "③",
+      "doc": 6,
+      "form": "第六号様式別表九（事業税の欠損金）",
+      "page": 5,
+      "row_bbox": [
+       40.0,
+       170.5209962,
+       555.2756,
+       179.0209962
+      ],
+      "row_label": "令和7・4・1〜令和8・3・31",
+      "text": "22,200,000",
+      "type": "pdf"
+     },
+     "nol.837cced96f.amount": {
+      "bbox": [
+       512.7756,
+       136.5209962,
+       555.2756,
+       145.0209962
+      ],
+      "column": "③",
+      "doc": 6,
+      "form": "別表七（一）",
+      "page": 4,
+      "row_bbox": [
+       40.0,
+       136.5209962,
+       555.2756,
+       145.0209962
+      ],
+      "row_label": "平成30・4・1〜平成31・3・31青色欠損",
+      "text": "45,800,000",
+      "type": "pdf"
+     },
+     "nol.837cced96f.amount_ent": {
+      "bbox": [
+       512.7756,
+       136.5209962,
+       555.2756,
+       145.0209962
+      ],
+      "column": "③",
+      "doc": 6,
+      "form": "第六号様式別表九（事業税の欠損金）",
+      "page": 5,
+      "row_bbox": [
+       40.0,
+       136.5209962,
+       555.2756,
+       145.0209962
+      ],
+      "row_label": "平成30・4・1〜平成31・3・31",
+      "text": "46,800,000",
+      "type": "pdf"
+     },
+     "nol.e52041362b.amount": {
+      "bbox": [
+       512.7756,
+       153.5209962,
+       555.2756,
+       162.0209962
+      ],
+      "column": "③",
+      "doc": 6,
+      "form": "別表七（一）",
+      "page": 4,
+      "row_bbox": [
+       40.0,
+       153.5209962,
+       555.2756,
+       162.0209962
+      ],
+      "row_label": "令和4・4・1〜令和5・3・31青色欠損",
+      "text": "40,000,000",
+      "type": "pdf"
+     },
+     "nol.e52041362b.amount_ent": {
+      "bbox": [
+       512.7756,
+       153.5209962,
+       555.2756,
+       162.0209962
+      ],
+      "column": "③",
+      "doc": 6,
+      "form": "第六号様式別表九（事業税の欠損金）",
+      "page": 5,
+      "row_bbox": [
+       40.0,
+       153.5209962,
+       555.2756,
+       162.0209962
+      ],
+      "row_label": "令和4・4・1〜令和5・3・31",
+      "text": "40,000,000",
+      "type": "pdf"
+     },
+     "nol_deduction": {
+      "bbox": [
+       322.8419,
+       289.5209962,
+       361.0919,
+       298.0209962
+      ],
+      "column": "①",
+      "doc": 6,
+      "form": "別表四",
+      "page": 1,
+      "row_bbox": [
+       40.0,
+       289.5209962,
+       555.2756,
+       298.0209962
+      ],
+      "row_label": "欠損金又は災害損失金等の当期控除額",
+      "text": "4,200,000",
+      "type": "pdf"
+     },
+     "per_capita_items.535bb4ddd2.amount": {
+      "bbox": [
+       404.8878,
+       136.5209962,
+       434.6378,
+       145.0209962
+      ],
+      "column": "①",
+      "doc": 6,
+      "form": "第二十号様式（市町村民税の申告書）",
+      "page": 7,
+      "row_bbox": [
+       40.0,
+       136.5209962,
+       434.6378,
+       145.0209962
+      ],
+      "row_label": "均等割額",
+      "text": "130,000",
+      "type": "pdf"
+     },
+     "per_capita_items.a75ae0c803.amount": {
+      "bbox": [
+       404.8878,
+       136.5209962,
+       434.6378,
+       145.0209962
+      ],
+      "column": "①",
+      "doc": 6,
+      "form": "第六号様式（道府県民税・事業税の申告書）",
+      "page": 8,
+      "row_bbox": [
+       40.0,
+       136.5209962,
+       434.6378,
+       145.0209962
+      ],
+      "row_label": "均等割額",
+      "text": "180,000",
+      "type": "pdf"
+     },
+     "per_capita_items.eac69184ec.amount": {
+      "bbox": [
+       409.1378,
+       136.5209962,
+       434.6378,
+       145.0209962
+      ],
+      "column": "①",
+      "doc": 6,
+      "form": "第六号様式（道府県民税・事業税の申告書）",
+      "page": 6,
+      "row_bbox": [
+       40.0,
+       136.5209962,
+       434.6378,
+       145.0209962
+      ],
+      "row_label": "均等割額",
+      "text": "50,000",
+      "type": "pdf"
+     },
+     "perm.ee67c80c25.amount": {
+      "bbox": [
+       525.5256,
+       153.5209962,
+       555.2756,
+       162.0209962
+      ],
+      "column": "③",
+      "doc": 6,
+      "form": "別表四",
+      "page": 1,
+      "row_bbox": [
+       40.0,
+       153.5209962,
+       555.2756,
+       162.0209962
+      ],
+      "row_label": "交際費等の損金不算入額",
+      "text": "700,000",
+      "type": "pdf"
+     },
+     "pl.per_capita": {
+      "bbox": [
+       409.1378,
+       136.5209962,
+       434.6378,
+       145.0209962
+      ],
+      "column": "①",
+      "doc": 6,
+      "form": "第六号様式（道府県民税・事業税の申告書）",
+      "note": "住民税均等割（神奈川県知事 均等割額（第六号様式） 50,000円、横浜市長 均等割額（第二十号様式） 130,000円、東京都知事 均等割額（第六号様式） 180,000円）",
+      "page": 6,
+      "row_bbox": [
+       40.0,
+       136.5209962,
+       434.6378,
+       145.0209962
+      ],
+      "row_label": "均等割額",
+      "text": "50,000",
+      "type": "pdf"
+     },
+     "taxable_income": {
+      "bbox": [
+       322.8419,
+       323.5209962,
+       361.0919,
+       332.02099620000007
+      ],
+      "column": "①",
+      "doc": 6,
+      "form": "別表四",
+      "page": 1,
+      "row_bbox": [
+       40.0,
+       323.5209962,
+       361.0919,
+       332.02099620000007
+      ],
+      "row_label": "所得金額又は欠損金額",
+      "text": "4,200,000",
+      "type": "pdf"
+     },
+     "temp.006956ecf3.closing": {
+      "bbox": [
+       512.7756,
+       170.5209962,
+       555.2756,
+       179.0209962
+      ],
+      "column": "④",
+      "doc": 6,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       170.5209962,
+       555.2756,
+       179.0209962
+      ],
+      "row_label": "減損損失",
+      "text": "28,000,000",
+      "type": "pdf"
+     },
+     "temp.006956ecf3.opening": {
+      "bbox": [
+       294.3189,
+       170.5209962,
+       336.8189,
+       179.0209962
+      ],
+      "column": "①",
+      "doc": 6,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       170.5209962,
+       555.2756,
+       179.0209962
+      ],
+      "row_label": "減損損失",
+      "text": "30,000,000",
+      "type": "pdf"
+     },
+     "temp.65fe161cc1.closing": {
+      "bbox": [
+       517.0256,
+       153.5209962,
+       555.2756,
+       162.0209962
+      ],
+      "column": "④",
+      "doc": 6,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       153.5209962,
+       555.2756,
+       162.0209962
+      ],
+      "row_label": "賞与引当金",
+      "text": "7,000,000",
+      "type": "pdf"
+     },
+     "temp.65fe161cc1.opening": {
+      "bbox": [
+       298.5689,
+       153.5209962,
+       336.8189,
+       162.0209962
+      ],
+      "column": "①",
+      "doc": 6,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       153.5209962,
+       555.2756,
+       162.0209962
+      ],
+      "row_label": "賞与引当金",
+      "text": "6,000,000",
+      "type": "pdf"
+     },
+     "temp.91f48225df.closing": {
+      "bbox": [
+       517.0256,
+       187.5209962,
+       555.2756,
+       196.0209962
+      ],
+      "column": "④",
+      "doc": 6,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       187.5209962,
+       555.2756,
+       196.0209962
+      ],
+      "row_label": "資産除去債務",
+      "text": "4,000,000",
+      "type": "pdf"
+     },
+     "temp.91f48225df.opening": {
+      "bbox": [
+       298.5689,
+       187.5209962,
+       336.8189,
+       196.0209962
+      ],
+      "column": "①",
+      "doc": 6,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       187.5209962,
+       555.2756,
+       196.0209962
+      ],
+      "row_label": "資産除去債務",
+      "text": "4,000,000",
+      "type": "pdf"
+     },
+     "temp.9da69d568d.closing": {
+      "bbox": [
+       504.2756,
+       204.5209962,
+       555.2755999999999,
+       213.0209962
+      ],
+      "column": "④",
+      "doc": 6,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       204.5209962,
+       555.2755999999999,
+       213.0209962
+      ],
+      "row_label": "繰越損益金",
+      "text": "△72,000,000",
+      "type": "pdf"
+     },
+     "temp.9da69d568d.opening": {
+      "bbox": [
+       285.8189,
+       204.5209962,
+       336.8189,
+       213.0209962
+      ],
+      "column": "①",
+      "doc": 6,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       204.5209962,
+       555.2755999999999,
+       213.0209962
+      ],
+      "row_label": "繰越損益金",
+      "text": "△81,000,000",
+      "type": "pdf"
+     },
+     "temp.cd6cba2752.closing": {
+      "bbox": [
+       517.0256,
+       136.5209962,
+       555.2756,
+       145.0209962
+      ],
+      "column": "⑥",
+      "doc": 6,
+      "form": "別表五（二）",
+      "page": 3,
+      "row_bbox": [
+       40.0,
+       136.5209962,
+       555.2756,
+       145.0209962
+      ],
+      "row_label": "事業税及び特別法人事業税当期分（確定）1",
+      "text": "1,100,000",
+      "type": "pdf"
+     }
+    },
+    "status": {
+     "pdf": true,
+     "reviewed": false
+    },
+    "taxable_income": 4200000.0,
+    "temp": [
+     {
+      "closing": 7000000.0,
+      "id": "65fe161cc1",
+      "kind": "auto",
+      "label": "賞与引当金",
+      "note_item": "",
+      "opening": 6000000.0,
+      "reversal": "short",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 28000000.0,
+      "id": "006956ecf3",
+      "kind": "auto",
+      "label": "減損損失",
+      "note_item": "",
+      "opening": 30000000.0,
+      "reversal": "unschedulable",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 4000000.0,
+      "id": "91f48225df",
+      "kind": "auto",
+      "label": "資産除去債務",
+      "note_item": "",
+      "opening": 4000000.0,
+      "reversal": "long",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": -72000000.0,
+      "id": "9da69d568d",
+      "kind": "auto",
+      "label": "繰越損益金",
+      "note_item": "",
+      "opening": -81000000.0,
+      "reversal": "unschedulable",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 1100000.0,
+      "id": "cd6cba2752",
+      "kind": "deductible",
+      "label": "未払事業税",
+      "note_item": "",
+      "opening": null,
+      "reversal": "short",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     }
+    ]
+   },
+   "pp": {
+    "classification": {
+     "env_change": false,
+     "expire_expected": null,
+     "expired_past3": false,
+     "history": [
+      {
+       "income": -40000000,
+       "temporary": 0
+      },
+      {
+       "income": 5000000,
+       "temporary": 0
+      },
+      {
+       "income": 8000000,
+       "temporary": 0
+      },
+      {
+       "income": 0,
+       "temporary": 0
+      }
+     ],
+     "loss_materiality": 0,
+     "loss_temporary_cause": false,
+     "next_year_loss_expected": false,
+     "override": null,
+     "override_reason": "",
+     "sufficient_multiple": 1.0,
+     "volatile": null,
+     "volatility_ratio": 2.0
+    },
+    "fy_end": "2025-03-31",
+    "fy_start": "2024-04-01",
+    "large": false,
+    "nol": [
+     {
+      "amount": 50000000,
+      "id": "d9a62e46ba",
+      "vintage_end": "2019-03-31",
+      "vintage_start": "2018-04-01"
+     },
+     {
+      "amount": 40000000,
+      "id": "450d047cba",
+      "vintage_end": "2023-03-31",
+      "vintage_start": "2022-04-01"
+     }
+    ],
+    "nol_deduction": 0,
+    "opening": {
+     "net_dta_pl": null,
+     "va": null
+    },
+    "per_capita_items": [
+     {
+      "amount": 50000.0,
+      "authority": "神奈川県知事",
+      "form": "第六号様式",
+      "id": "b3ec1d2e95",
+      "label": "神奈川県知事 均等割額（第六号様式）",
+      "tax": "道府県民税"
+     },
+     {
+      "amount": 130000.0,
+      "authority": "横浜市長",
+      "form": "第二十号様式",
+      "id": "8b36cc3358",
+      "label": "横浜市長 均等割額（第二十号様式）",
+      "tax": "市町村民税"
+     }
+    ],
+    "perm": [],
+    "pl": {
+     "booked_deferred": null,
+     "current_tax": 0,
+     "pbt": 0,
+     "per_capita": 0,
+     "tax_credits": 0
+    },
+    "profile": {
+     "capital": null,
+     "capital_surplus": null,
+     "gaikei": false,
+     "gaikei_mode": "manual",
+     "gaikei_next": null,
+     "gaikei_relief": false,
+     "income_far": null,
+     "jurisdictions": [
+      {
+       "code": "STD",
+       "ratio": 1.0
+      }
+     ],
+     "mode": "auto",
+     "paid_in_add": null,
+     "parent_paid_in": null,
+     "prev_gaikei": null,
+     "reduced_ent": true,
+     "small_corp": true,
+     "wholly_owned": false
+    },
+    "rates": {
+     "current": {
+      "corp": 0.232,
+      "defense": 0.0,
+      "enterprise": 0.0118,
+      "enterprise_std": 0.01,
+      "flat": 0,
+      "inhabitant": 0.104,
+      "local_corp": 0.103,
+      "special": 2.6
+     },
+     "far": {
+      "corp": 0.232,
+      "defense": 0.0,
+      "enterprise": 0.0118,
+      "enterprise_std": 0.01,
+      "flat": 0,
+      "inhabitant": 0.104,
+      "local_corp": 0.103,
+      "special": 2.6
+     },
+     "near": {
+      "corp": 0.232,
+      "defense": 0.0,
+      "enterprise": 0.0118,
+      "enterprise_std": 0.01,
+      "flat": 0,
+      "inhabitant": 0.104,
+      "local_corp": 0.103,
+      "special": 2.6
+     },
+     "old": {}
+    },
+    "rates_old_auto": true,
+    "recover": {
+     "horizon": 5,
+     "income": [
+      10000000,
+      0,
+      0,
+      0,
+      0
+     ],
+     "income_nat": null
+    },
+    "src": {
+     "temp.3cbc66a8a7.closing": {
+      "note": "デモ：前期の別表五（一）の期首①から作成",
+      "type": "manual"
+     },
+     "temp.9130f3d6e1.closing": {
+      "note": "デモ：前期の別表五（一）の期首①から作成",
+      "type": "manual"
+     },
+     "temp.966b9db3dd.closing": {
+      "note": "デモ：前期の別表五（一）の期首①から作成",
+      "type": "manual"
+     },
+     "temp.9e9ce56586.closing": {
+      "note": "デモ：前期の別表五（一）の期首①から作成",
+      "type": "manual"
+     },
+     "temp.e4b7760555.closing": {
+      "note": "デモ：前期の別表五（一）の期首①から作成",
+      "type": "manual"
+     }
+    },
+    "status": {
+     "pdf": false,
+     "reviewed": true
+    },
+    "taxable_income": 0,
+    "temp": [
+     {
+      "closing": 5500000.0,
+      "id": "e4b7760555",
+      "kind": "auto",
+      "label": "賞与引当金",
+      "note_item": "",
+      "opening": null,
+      "reversal": "short",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 32000000.0,
+      "id": "966b9db3dd",
+      "kind": "auto",
+      "label": "減損損失",
+      "note_item": "",
+      "opening": null,
+      "reversal": "unschedulable",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 4000000.0,
+      "id": "3cbc66a8a7",
+      "kind": "auto",
+      "label": "資産除去債務",
+      "note_item": "",
+      "opening": null,
+      "reversal": "long",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": -60000000.0,
+      "id": "9e9ce56586",
+      "kind": "auto",
+      "label": "繰越損益金",
+      "note_item": "",
+      "opening": null,
+      "reversal": "unschedulable",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 0,
+      "id": "9130f3d6e1",
+      "kind": "deductible",
+      "label": "未払事業税",
+      "note_item": "",
+      "opening": null,
+      "reversal": "short",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     }
+    ]
+   },
+   "prior": {
+    "classification": {
+     "env_change": false,
+     "expire_expected": null,
+     "expired_past3": false,
+     "history": [
+      {
+       "income": -40000000,
+       "temporary": 0
+      },
+      {
+       "income": 5000000,
+       "temporary": 0
+      },
+      {
+       "income": 8000000,
+       "temporary": 0
+      },
+      {
+       "income": 0,
+       "temporary": 0
+      }
+     ],
+     "loss_materiality": 0,
+     "loss_temporary_cause": false,
+     "next_year_loss_expected": false,
+     "override": null,
+     "override_reason": "",
+     "sufficient_multiple": 1.0,
+     "volatile": null,
+     "volatility_ratio": 2.0
+    },
+    "fy_end": "2026-03-31",
+    "fy_start": "2025-04-01",
+    "large": false,
+    "nol": [
+     {
+      "amount": 50000000.0,
+      "amount_ent": 51000000.0,
+      "amount_inh": null,
+      "id": "c38d84a0ad",
+      "inh_basis": null,
+      "kind": "青色欠損",
+      "specific": false,
+      "vintage_end": "2019-03-31",
+      "vintage_start": "2018-04-01"
+     },
+     {
+      "amount": 40000000.0,
+      "amount_ent": 40000000.0,
+      "amount_inh": null,
+      "id": "b698f78f8a",
+      "inh_basis": null,
+      "kind": "青色欠損",
+      "specific": false,
+      "vintage_end": "2023-03-31",
+      "vintage_start": "2022-04-01"
+     },
+     {
+      "amount": 22200000.0,
+      "amount_ent": 22200000.0,
+      "amount_inh": null,
+      "id": "2c3ce1181a",
+      "inh_basis": null,
+      "kind": "青色欠損",
+      "specific": false,
+      "vintage_end": "2026-03-31",
+      "vintage_start": null
+     }
+    ],
+    "opening": {
+     "net_dta_pl": null,
+     "va": null
+    },
+    "per_capita_items": [
+     {
+      "amount": 50000.0,
+      "authority": "神奈川県知事",
+      "form": "第六号様式",
+      "id": "b3ec1d2e95",
+      "label": "神奈川県知事 均等割額（第六号様式）",
+      "tax": "道府県民税"
+     },
+     {
+      "amount": 130000.0,
+      "authority": "横浜市長",
+      "form": "第二十号様式",
+      "id": "8b36cc3358",
+      "label": "横浜市長 均等割額（第二十号様式）",
+      "tax": "市町村民税"
+     }
+    ],
+    "perm": [
+     {
+      "amount": 600000.0,
+      "category": "entertainment",
+      "id": "872a6cf6ec",
+      "kind": "add",
+      "label": "交際費等の損金不算入額"
+     }
+    ],
+    "pl": {
+     "booked_deferred": -91476,
+     "current_tax": 180000,
+     "pbt": -19600000,
+     "per_capita": 180000.0,
+     "tax_credits": 0
+    },
+    "profile": {
+     "capital": null,
+     "capital_surplus": null,
+     "gaikei": false,
+     "gaikei_mode": "manual",
+     "gaikei_next": null,
+     "gaikei_relief": false,
+     "income_far": null,
+     "jurisdictions": [
+      {
+       "code": "STD",
+       "ratio": 1.0
+      }
+     ],
+     "mode": "auto",
+     "paid_in_add": null,
+     "parent_paid_in": null,
+     "prev_gaikei": null,
+     "reduced_ent": true,
+     "small_corp": true,
+     "wholly_owned": false
+    },
+    "rates": {
+     "current": {
+      "corp": 0.232,
+      "defense": 0.0,
+      "enterprise": 0.0118,
+      "enterprise_std": 0.01,
+      "flat": 0,
+      "inhabitant": 0.104,
+      "local_corp": 0.103,
+      "special": 2.6
+     },
+     "far": {
+      "corp": 0.232,
+      "defense": 0.0,
+      "enterprise": 0.0118,
+      "enterprise_std": 0.01,
+      "flat": 0,
+      "inhabitant": 0.104,
+      "local_corp": 0.103,
+      "special": 2.6
+     },
+     "near": {
+      "corp": 0.232,
+      "defense": 0.0,
+      "enterprise": 0.0118,
+      "enterprise_std": 0.01,
+      "flat": 0,
+      "inhabitant": 0.104,
+      "local_corp": 0.103,
+      "special": 2.6
+     },
+     "old": {}
+    },
+    "rates_old_auto": true,
+    "recover": {
+     "horizon": 5,
+     "income": [
+      10000000,
+      0,
+      0,
+      0,
+      0
+     ],
+     "income_nat": null
+    },
+    "src": {
+     "nol.2c3ce1181a.amount": {
+      "bbox": [
+       512.7756,
+       170.5209962,
+       555.2756,
+       179.0209962
+      ],
+      "column": "③",
+      "doc": 5,
+      "form": "別表七（一）",
+      "page": 4,
+      "row_bbox": [
+       40.0,
+       170.5209962,
+       555.2756,
+       179.0209962
+      ],
+      "row_label": "当期分欠損金額",
+      "text": "22,200,000",
+      "type": "pdf"
+     },
+     "nol.2c3ce1181a.amount_ent": {
+      "bbox": [
+       512.7756,
+       170.5209962,
+       555.2756,
+       179.0209962
+      ],
+      "column": "③",
+      "doc": 5,
+      "form": "第六号様式別表九（事業税の欠損金）",
+      "page": 5,
+      "row_bbox": [
+       40.0,
+       170.5209962,
+       555.2756,
+       179.0209962
+      ],
+      "row_label": "令和7・4・1〜令和8・3・31",
+      "text": "22,200,000",
+      "type": "pdf"
+     },
+     "nol.b698f78f8a.amount": {
+      "bbox": [
+       512.7756,
+       153.5209962,
+       555.2756,
+       162.0209962
+      ],
+      "column": "③",
+      "doc": 5,
+      "form": "別表七（一）",
+      "page": 4,
+      "row_bbox": [
+       40.0,
+       153.5209962,
+       555.2756,
+       162.0209962
+      ],
+      "row_label": "令和4・4・1〜令和5・3・31青色欠損",
+      "text": "40,000,000",
+      "type": "pdf"
+     },
+     "nol.b698f78f8a.amount_ent": {
+      "bbox": [
+       512.7756,
+       153.5209962,
+       555.2756,
+       162.0209962
+      ],
+      "column": "③",
+      "doc": 5,
+      "form": "第六号様式別表九（事業税の欠損金）",
+      "page": 5,
+      "row_bbox": [
+       40.0,
+       153.5209962,
+       555.2756,
+       162.0209962
+      ],
+      "row_label": "令和4・4・1〜令和5・3・31",
+      "text": "40,000,000",
+      "type": "pdf"
+     },
+     "nol.c38d84a0ad.amount": {
+      "bbox": [
+       512.7756,
+       136.5209962,
+       555.2756,
+       145.0209962
+      ],
+      "column": "③",
+      "doc": 5,
+      "form": "別表七（一）",
+      "page": 4,
+      "row_bbox": [
+       40.0,
+       136.5209962,
+       555.2756,
+       145.0209962
+      ],
+      "row_label": "平成30・4・1〜平成31・3・31青色欠損",
+      "text": "50,000,000",
+      "type": "pdf"
+     },
+     "nol.c38d84a0ad.amount_ent": {
+      "bbox": [
+       512.7756,
+       136.5209962,
+       555.2756,
+       145.0209962
+      ],
+      "column": "③",
+      "doc": 5,
+      "form": "第六号様式別表九（事業税の欠損金）",
+      "page": 5,
+      "row_bbox": [
+       40.0,
+       136.5209962,
+       555.2756,
+       145.0209962
+      ],
+      "row_label": "平成30・4・1〜平成31・3・31",
+      "text": "51,000,000",
+      "type": "pdf"
+     },
+     "per_capita_items.8b36cc3358.amount": {
+      "bbox": [
+       404.8878,
+       136.5209962,
+       434.6378,
+       145.0209962
+      ],
+      "column": "①",
+      "doc": 5,
+      "form": "第二十号様式（市町村民税の申告書）",
+      "page": 7,
+      "row_bbox": [
+       40.0,
+       136.5209962,
+       434.6378,
+       145.0209962
+      ],
+      "row_label": "均等割額",
+      "text": "130,000",
+      "type": "pdf"
+     },
+     "per_capita_items.b3ec1d2e95.amount": {
+      "bbox": [
+       409.1378,
+       136.5209962,
+       434.6378,
+       145.0209962
+      ],
+      "column": "①",
+      "doc": 5,
+      "form": "第六号様式（道府県民税・事業税の申告書）",
+      "page": 6,
+      "row_bbox": [
+       40.0,
+       136.5209962,
+       434.6378,
+       145.0209962
+      ],
+      "row_label": "均等割額",
+      "text": "50,000",
+      "type": "pdf"
+     },
+     "perm.872a6cf6ec.amount": {
+      "bbox": [
+       525.5256,
+       153.5209962,
+       555.2756,
+       162.0209962
+      ],
+      "column": "③",
+      "doc": 5,
+      "form": "別表四",
+      "page": 1,
+      "row_bbox": [
+       40.0,
+       153.5209962,
+       555.2756,
+       162.0209962
+      ],
+      "row_label": "交際費等の損金不算入額",
+      "text": "600,000",
+      "type": "pdf"
+     },
+     "pl.per_capita": {
+      "bbox": [
+       409.1378,
+       136.5209962,
+       434.6378,
+       145.0209962
+      ],
+      "column": "①",
+      "doc": 5,
+      "form": "第六号様式（道府県民税・事業税の申告書）",
+      "note": "住民税均等割（神奈川県知事 均等割額（第六号様式） 50,000円、横浜市長 均等割額（第二十号様式） 130,000円）",
+      "page": 6,
+      "row_bbox": [
+       40.0,
+       136.5209962,
+       434.6378,
+       145.0209962
+      ],
+      "row_label": "均等割額",
+      "text": "50,000",
+      "type": "pdf"
+     },
+     "taxable_income": {
+      "bbox": [
+       310.0919,
+       323.5209962,
+       361.0919,
+       332.02099620000007
+      ],
+      "column": "①",
+      "doc": 5,
+      "form": "別表四",
+      "page": 1,
+      "row_bbox": [
+       40.0,
+       323.5209962,
+       361.0919,
+       332.02099620000007
+      ],
+      "row_label": "所得金額又は欠損金額",
+      "text": "△22,200,000",
+      "type": "pdf"
+     },
+     "temp.09b6a012ce.closing": {
+      "bbox": [
+       504.2756,
+       204.5209962,
+       555.2755999999999,
+       213.0209962
+      ],
+      "column": "④",
+      "doc": 5,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       204.5209962,
+       555.2755999999999,
+       213.0209962
+      ],
+      "row_label": "繰越損益金",
+      "text": "△81,000,000",
+      "type": "pdf"
+     },
+     "temp.09b6a012ce.opening": {
+      "bbox": [
+       285.8189,
+       204.5209962,
+       336.8189,
+       213.0209962
+      ],
+      "column": "①",
+      "doc": 5,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       204.5209962,
+       555.2755999999999,
+       213.0209962
+      ],
+      "row_label": "繰越損益金",
+      "text": "△60,000,000",
+      "type": "pdf"
+     },
+     "temp.1c16fc198a.closing": {
+      "bbox": [
+       525.5256,
+       136.5209962,
+       555.2756,
+       145.0209962
+      ],
+      "column": "⑥",
+      "doc": 5,
+      "form": "別表五（二）",
+      "page": 3,
+      "row_bbox": [
+       40.0,
+       136.5209962,
+       555.2756,
+       145.0209962
+      ],
+      "row_label": "事業税及び特別法人事業税当期分（確定）1",
+      "text": "300,000",
+      "type": "pdf"
+     },
+     "temp.936e483d48.closing": {
+      "bbox": [
+       517.0256,
+       153.5209962,
+       555.2756,
+       162.0209962
+      ],
+      "column": "④",
+      "doc": 5,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       153.5209962,
+       555.2756,
+       162.0209962
+      ],
+      "row_label": "賞与引当金",
+      "text": "6,000,000",
+      "type": "pdf"
+     },
+     "temp.936e483d48.opening": {
+      "bbox": [
+       298.5689,
+       153.5209962,
+       336.8189,
+       162.0209962
+      ],
+      "column": "①",
+      "doc": 5,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       153.5209962,
+       555.2756,
+       162.0209962
+      ],
+      "row_label": "賞与引当金",
+      "text": "5,500,000",
+      "type": "pdf"
+     },
+     "temp.9752566fef.closing": {
+      "bbox": [
+       512.7756,
+       170.5209962,
+       555.2756,
+       179.0209962
+      ],
+      "column": "④",
+      "doc": 5,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       170.5209962,
+       555.2756,
+       179.0209962
+      ],
+      "row_label": "減損損失",
+      "text": "30,000,000",
+      "type": "pdf"
+     },
+     "temp.9752566fef.opening": {
+      "bbox": [
+       294.3189,
+       170.5209962,
+       336.8189,
+       179.0209962
+      ],
+      "column": "①",
+      "doc": 5,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       170.5209962,
+       555.2756,
+       179.0209962
+      ],
+      "row_label": "減損損失",
+      "text": "32,000,000",
+      "type": "pdf"
+     },
+     "temp.a36f374d50.closing": {
+      "bbox": [
+       517.0256,
+       187.5209962,
+       555.2756,
+       196.0209962
+      ],
+      "column": "④",
+      "doc": 5,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       187.5209962,
+       555.2756,
+       196.0209962
+      ],
+      "row_label": "資産除去債務",
+      "text": "4,000,000",
+      "type": "pdf"
+     },
+     "temp.a36f374d50.opening": {
+      "bbox": [
+       298.5689,
+       187.5209962,
+       336.8189,
+       196.0209962
+      ],
+      "column": "①",
+      "doc": 5,
+      "form": "別表五（一）",
+      "page": 2,
+      "row_bbox": [
+       40.0,
+       187.5209962,
+       555.2756,
+       196.0209962
+      ],
+      "row_label": "資産除去債務",
+      "text": "4,000,000",
+      "type": "pdf"
+     }
+    },
+    "status": {
+     "pdf": true,
+     "reviewed": false
+    },
+    "taxable_income": -22200000.0,
+    "temp": [
+     {
+      "closing": 6000000.0,
+      "id": "936e483d48",
+      "kind": "auto",
+      "label": "賞与引当金",
+      "note_item": "",
+      "opening": 5500000.0,
+      "reversal": "short",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 30000000.0,
+      "id": "9752566fef",
+      "kind": "auto",
+      "label": "減損損失",
+      "note_item": "",
+      "opening": 32000000.0,
+      "reversal": "unschedulable",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 4000000.0,
+      "id": "a36f374d50",
+      "kind": "auto",
+      "label": "資産除去債務",
+      "note_item": "",
+      "opening": 4000000.0,
+      "reversal": "long",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": -81000000.0,
+      "id": "09b6a012ce",
+      "kind": "auto",
+      "label": "繰越損益金",
+      "note_item": "",
+      "opening": -60000000.0,
+      "reversal": "unschedulable",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": 300000.0,
+      "id": "1c16fc198a",
+      "kind": "deductible",
+      "label": "未払事業税",
+      "note_item": "",
+      "opening": null,
+      "reversal": "short",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     }
+    ]
+   }
+  },
+  "S03": {
+   "cur": {
+    "classification": {
+     "env_change": false,
+     "expire_expected": null,
+     "expired_past3": false,
+     "history": [
+      {
+       "income": 0,
+       "temporary": 0
+      },
+      {
+       "income": 0,
+       "temporary": 0
+      },
+      {
+       "income": 0,
+       "temporary": 0
+      },
+      {
+       "income": 0,
+       "temporary": 0
+      }
+     ],
+     "loss_materiality": 0,
+     "loss_temporary_cause": false,
+     "next_year_loss_expected": false,
+     "override": 1,
+     "override_reason": "現地の課税所得が継続して十分に生じている（現地監査人と協議済み）",
+     "sufficient_multiple": 1.0,
+     "volatile": null,
+     "volatility_ratio": 2.0
+    },
+    "fy_end": "2027-03-31",
+    "fy_start": "2026-04-01",
+    "nol": [],
+    "opening": {
+     "net_dta_pl": null,
+     "va": null
+    },
+    "perm": [],
+    "pl": {
+     "booked_deferred": 775200,
+     "current_tax": 19380000,
+     "pbt": 80000000,
+     "per_capita": 0,
+     "tax_credits": 0
+    },
+    "profile": {
+     "capital": null,
+     "capital_surplus": null,
+     "gaikei": true,
+     "gaikei_mode": "manual",
+     "gaikei_next": null,
+     "gaikei_relief": false,
+     "income_far": null,
+     "jurisdictions": [
+      {
+       "code": "TOKYO23",
+       "ratio": 1.0
+      }
+     ],
+     "mode": "manual",
+     "paid_in_add": null,
+     "parent_paid_in": null,
+     "prev_gaikei": null,
+     "reduced_ent": true,
+     "small_corp": false,
+     "wholly_owned": false
+    },
+    "rates": {
+     "current": {
+      "flat": 0.2584
+     },
+     "far": {
+      "flat": 0.2584
+     },
+     "near": {
+      "flat": 0.2584
+     },
+     "old": {}
+    },
+    "rates_old_auto": true,
+    "recover": {
+     "horizon": 5,
+     "income": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "income_nat": null
+    },
+    "src": {},
+    "status": {
+     "pdf": false,
+     "reviewed": false
+    },
+    "taxable_income": 75000000,
+    "temp": [
+     {
+      "closing": 22000000,
+      "id": "ae9a622d4b",
+      "kind": "auto",
+      "label": "未払賞与（Accrued bonus）",
+      "note_item": "",
+      "opening": 20000000,
+      "reversal": "short",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": -35000000,
+      "id": "675215131e",
+      "kind": "auto",
+      "label": "減価償却（税務上の加速償却）",
+      "note_item": "",
+      "opening": -30000000,
+      "reversal": "long",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     }
+    ]
+   },
+   "pp": {
+    "classification": {
+     "env_change": false,
+     "expire_expected": null,
+     "expired_past3": false,
+     "history": [
+      {
+       "income": 0,
+       "temporary": 0
+      },
+      {
+       "income": 0,
+       "temporary": 0
+      },
+      {
+       "income": 0,
+       "temporary": 0
+      },
+      {
+       "income": 0,
+       "temporary": 0
+      }
+     ],
+     "loss_materiality": 0,
+     "loss_temporary_cause": false,
+     "next_year_loss_expected": false,
+     "override": 1,
+     "override_reason": "現地の課税所得が継続して十分に生じている（現地監査人と協議済み）",
+     "sufficient_multiple": 1.0,
+     "volatile": null,
+     "volatility_ratio": 2.0
+    },
+    "fy_end": "2025-03-31",
+    "fy_start": "2024-04-01",
+    "nol": [],
+    "nol_deduction": 0,
+    "opening": {
+     "net_dta_pl": null,
+     "va": null
+    },
+    "perm": [],
+    "pl": {
+     "booked_deferred": null,
+     "current_tax": 0,
+     "pbt": 0,
+     "per_capita": 0,
+     "tax_credits": 0
+    },
+    "profile": {
+     "capital": null,
+     "capital_surplus": null,
+     "gaikei": true,
+     "gaikei_mode": "manual",
+     "gaikei_next": null,
+     "gaikei_relief": false,
+     "income_far": null,
+     "jurisdictions": [
+      {
+       "code": "TOKYO23",
+       "ratio": 1.0
+      }
+     ],
+     "mode": "manual",
+     "paid_in_add": null,
+     "parent_paid_in": null,
+     "prev_gaikei": null,
+     "reduced_ent": true,
+     "small_corp": false,
+     "wholly_owned": false
+    },
+    "rates": {
+     "current": {
+      "flat": 0.2584
+     },
+     "far": {
+      "flat": 0.2584
+     },
+     "near": {
+      "flat": 0.2584
+     },
+     "old": {}
+    },
+    "rates_old_auto": true,
+    "recover": {
+     "horizon": 5,
+     "income": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "income_nat": null
+    },
+    "src": {
+     "temp.1ddad0fb0a.closing": {
+      "note": "デモ：前期の別表五（一）の期首①から作成",
+      "type": "manual"
+     },
+     "temp.24a666f7c5.closing": {
+      "note": "デモ：前期の別表五（一）の期首①から作成",
+      "type": "manual"
+     }
+    },
+    "status": {
+     "pdf": false,
+     "reviewed": true
+    },
+    "taxable_income": 0,
+    "temp": [
+     {
+      "closing": 18000000,
+      "id": "1ddad0fb0a",
+      "kind": "auto",
+      "label": "未払賞与（Accrued bonus）",
+      "note_item": "",
+      "opening": null,
+      "reversal": "short",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": -26000000,
+      "id": "24a666f7c5",
+      "kind": "auto",
+      "label": "減価償却（税務上の加速償却）",
+      "note_item": "",
+      "opening": null,
+      "reversal": "long",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     }
+    ]
+   },
+   "prior": {
+    "classification": {
+     "env_change": false,
+     "expire_expected": null,
+     "expired_past3": false,
+     "history": [
+      {
+       "income": 0,
+       "temporary": 0
+      },
+      {
+       "income": 0,
+       "temporary": 0
+      },
+      {
+       "income": 0,
+       "temporary": 0
+      },
+      {
+       "income": 0,
+       "temporary": 0
+      }
+     ],
+     "loss_materiality": 0,
+     "loss_temporary_cause": false,
+     "next_year_loss_expected": false,
+     "override": 1,
+     "override_reason": "現地の課税所得が継続して十分に生じている（現地監査人と協議済み）",
+     "sufficient_multiple": 1.0,
+     "volatile": null,
+     "volatility_ratio": 2.0
+    },
+    "fy_end": "2026-03-31",
+    "fy_start": "2025-04-01",
+    "nol": [],
+    "opening": {
+     "net_dta_pl": null,
+     "va": null
+    },
+    "perm": [],
+    "pl": {
+     "booked_deferred": 516800,
+     "current_tax": 17054400,
+     "pbt": 70000000,
+     "per_capita": 0,
+     "tax_credits": 0
+    },
+    "profile": {
+     "capital": null,
+     "capital_surplus": null,
+     "gaikei": true,
+     "gaikei_mode": "manual",
+     "gaikei_next": null,
+     "gaikei_relief": false,
+     "income_far": null,
+     "jurisdictions": [
+      {
+       "code": "TOKYO23",
+       "ratio": 1.0
+      }
+     ],
+     "mode": "manual",
+     "paid_in_add": null,
+     "parent_paid_in": null,
+     "prev_gaikei": null,
+     "reduced_ent": true,
+     "small_corp": false,
+     "wholly_owned": false
+    },
+    "rates": {
+     "current": {
+      "flat": 0.2584
+     },
+     "far": {
+      "flat": 0.2584
+     },
+     "near": {
+      "flat": 0.2584
+     },
+     "old": {}
+    },
+    "rates_old_auto": true,
+    "recover": {
+     "horizon": 5,
+     "income": [
+      0,
+      0,
+      0,
+      0,
+      0
+     ],
+     "income_nat": null
+    },
+    "src": {},
+    "status": {
+     "pdf": false,
+     "reviewed": false
+    },
+    "taxable_income": 66000000,
+    "temp": [
+     {
+      "closing": 20000000,
+      "id": "cb1e300b07",
+      "kind": "auto",
+      "label": "未払賞与（Accrued bonus）",
+      "note_item": "",
+      "opening": 18000000,
+      "reversal": "short",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     },
+     {
+      "closing": -30000000,
+      "id": "453b00e450",
+      "kind": "auto",
+      "label": "減価償却（税務上の加速償却）",
+      "note_item": "",
+      "opening": -26000000,
+      "reversal": "long",
+      "sched": [
+       0,
+       0,
+       0,
+       0,
+       0
+      ],
+      "side": "PL"
+     }
+    ]
+   }
+  }
+ },
+ "group": {
+  "journal_columns": null,
+  "labels": {
+   "cur": "当連結会計年度",
+   "prior": "前連結会計年度"
+  },
+  "name": "東都グループ（デモ）",
+  "note_materiality": 0.0,
+  "omit_threshold": 0.05,
+  "period_names": {
+   "cur": "2027年3月期",
+   "prior": "2026年3月期"
+  },
+  "round_etr": true,
+  "rounding": "floor",
+  "rounding_adjust": false,
+  "tsg_class": {
+   "cur": 2,
+   "pp": 2,
+   "prior": 2
+  },
+  "unit": "thousand"
+ },
+ "journals": [
+  {
+   "account": "利益剰余金",
+   "acct_type": "貸借",
+   "category": "未実現利益の消去（開始）",
+   "company": "S01",
+   "credit": 0.0,
+   "debit": 20000000.0,
+   "doc": 7,
+   "file": "連結仕訳_デモ.xlsx",
+   "memo": "前期末の棚卸資産に含まれる未実現利益",
+   "no": "1",
+   "note_item": "",
+   "rec_item": "",
+   "row": 2,
+   "sheet": "連結仕訳",
+   "year": "prior"
+  },
+  {
+   "account": "棚卸資産",
+   "acct_type": "貸借",
+   "category": "未実現利益の消去（開始）",
+   "company": "S01",
+   "credit": 20000000.0,
+   "debit": 0.0,
+   "doc": 7,
+   "file": "連結仕訳_デモ.xlsx",
+   "memo": "",
+   "no": "1",
+   "note_item": "",
+   "rec_item": "",
+   "row": 3,
+   "sheet": "連結仕訳",
+   "year": "prior"
+  },
+  {
+   "account": "棚卸資産",
+   "acct_type": "貸借",
+   "category": "未実現利益の実現",
+   "company": "S01",
+   "credit": 0.0,
+   "debit": 20000000.0,
+   "doc": 7,
+   "file": "連結仕訳_デモ.xlsx",
+   "memo": "",
+   "no": "3",
+   "note_item": "",
+   "rec_item": "",
+   "row": 4,
+   "sheet": "連結仕訳",
+   "year": "prior"
+  },
+  {
+   "account": "売上原価",
+   "acct_type": "損益",
+   "category": "未実現利益の実現",
+   "company": "S01",
+   "credit": 20000000.0,
+   "debit": 0.0,
+   "doc": 7,
+   "file": "連結仕訳_デモ.xlsx",
+   "memo": "",
+   "no": "3",
+   "note_item": "",
+   "rec_item": "一時差異",
+   "row": 5,
+   "sheet": "連結仕訳",
+   "year": "prior"
+  },
+  {
+   "account": "売上原価",
+   "acct_type": "損益",
+   "category": "未実現利益の消去",
+   "company": "S01",
+   "credit": 0.0,
+   "debit": 28000000.0,
+   "doc": 7,
+   "file": "連結仕訳_デモ.xlsx",
+   "memo": "期末の棚卸資産に含まれる未実現利益",
+   "no": "5",
+   "note_item": "",
+   "rec_item": "一時差異",
+   "row": 6,
+   "sheet": "連結仕訳",
+   "year": "prior"
+  },
+  {
+   "account": "棚卸資産",
+   "acct_type": "貸借",
+   "category": "未実現利益の消去",
+   "company": "S01",
+   "credit": 28000000.0,
+   "debit": 0.0,
+   "doc": 7,
+   "file": "連結仕訳_デモ.xlsx",
+   "memo": "",
+   "no": "5",
+   "note_item": "",
+   "rec_item": "",
+   "row": 7,
+   "sheet": "連結仕訳",
+   "year": "prior"
+  },
+  {
+   "account": "のれん償却額",
+   "acct_type": "損益",
+   "category": "のれんの償却",
+   "company": "P00",
+   "credit": 0.0,
+   "debit": 30000000.0,
+   "doc": 7,
+   "file": "連結仕訳_デモ.xlsx",
+   "memo": "",
+   "no": "7",
+   "note_item": "",
+   "rec_item": "のれん償却額",
+   "row": 8,
+   "sheet": "連結仕訳",
+   "year": "prior"
+  },
+  {
+   "account": "のれん",
+   "acct_type": "貸借",
+   "category": "のれんの償却",
+   "company": "P00",
+   "credit": 30000000.0,
+   "debit": 0.0,
+   "doc": 7,
+   "file": "連結仕訳_デモ.xlsx",
+   "memo": "",
+   "no": "7",
+   "note_item": "",
+   "rec_item": "",
+   "row": 9,
+   "sheet": "連結仕訳",
+   "year": "prior"
+  },
+  {
+   "account": "投資有価証券",
+   "acct_type": "貸借",
+   "category": "持分法",
+   "company": "P00",
+   "credit": 0.0,
+   "debit": 9000000.0,
+   "doc": 7,
+   "file": "連結仕訳_デモ.xlsx",
+   "memo": "",
+   "no": "8",
+   "note_item": "",
+   "rec_item": "",
+   "row": 10,
+   "sheet": "連結仕訳",
+   "year": "prior"
+  },
+  {
+   "account": "持分法による投資利益",
+   "acct_type": "損益",
+   "category": "持分法",
+   "company": "P00",
+   "credit": 9000000.0,
+   "debit": 0.0,
+   "doc": 7,
+   "file": "連結仕訳_デモ.xlsx",
+   "memo": "",
+   "no": "8",
+   "note_item": "",
+   "rec_item": "持分法による投資損益",
+   "row": 11,
+   "sheet": "連結仕訳",
+   "year": "prior"
+  },
+  {
+   "account": "受取配当金",
+   "acct_type": "損益",
+   "category": "配当金の消去",
+   "company": "P00",
+   "credit": 0.0,
+   "debit": 35000000.0,
+   "doc": 7,
+   "file": "連結仕訳_デモ.xlsx",
+   "memo": "S01からの配当",
+   "no": "9",
+   "note_item": "",
+   "rec_item": "受取配当金の連結消去",
+   "row": 12,
+   "sheet": "連結仕訳",
+   "year": "prior"
+  },
+  {
+   "account": "利益剰余金",
+   "acct_type": "貸借",
+   "category": "配当金の消去",
+   "company": "P00",
+   "credit": 35000000.0,
+   "debit": 0.0,
+   "doc": 7,
+   "file": "連結仕訳_デモ.xlsx",
+   "memo": "",
+   "no": "9",
+   "note_item": "",
+   "rec_item": "",
+   "row": 13,
+   "sheet": "連結仕訳",
+   "year": "prior"
+  },
+  {
+   "account": "利益剰余金",
+   "acct_type": "貸借",
+   "category": "未実現利益の消去（開始）",
+   "company": "S01",
+   "credit": 0.0,
+   "debit": 28000000.0,
+   "doc": 7,
+   "file": "連結仕訳_デモ.xlsx",
+   "memo": "前期末の棚卸資産に含まれる未実現利益",
+   "no": "1",
+   "note_item": "",
+   "rec_item": "",
+   "row": 14,
+   "sheet": "連結仕訳",
+   "year": "cur"
+  },
+  {
+   "account": "棚卸資産",
+   "acct_type": "貸借",
+   "category": "未実現利益の消去（開始）",
+   "company": "S01",
+   "credit": 28000000.0,
+   "debit": 0.0,
+   "doc": 7,
+   "file": "連結仕訳_デモ.xlsx",
+   "memo": "",
+   "no": "1",
+   "note_item": "",
+   "rec_item": "",
+   "row": 15,
+   "sheet": "連結仕訳",
+   "year": "cur"
+  },
+  {
+   "account": "棚卸資産",
+   "acct_type": "貸借",
+   "category": "未実現利益の実現",
+   "company": "S01",
+   "credit": 0.0,
+   "debit": 28000000.0,
+   "doc": 7,
+   "file": "連結仕訳_デモ.xlsx",
+   "memo": "",
+   "no": "3",
+   "note_item": "",
+   "rec_item": "",
+   "row": 16,
+   "sheet": "連結仕訳",
+   "year": "cur"
+  },
+  {
+   "account": "売上原価",
+   "acct_type": "損益",
+   "category": "未実現利益の実現",
+   "company": "S01",
+   "credit": 28000000.0,
+   "debit": 0.0,
+   "doc": 7,
+   "file": "連結仕訳_デモ.xlsx",
+   "memo": "",
+   "no": "3",
+   "note_item": "",
+   "rec_item": "一時差異",
+   "row": 17,
+   "sheet": "連結仕訳",
+   "year": "cur"
+  },
+  {
+   "account": "売上原価",
+   "acct_type": "損益",
+   "category": "未実現利益の消去",
+   "company": "S01",
+   "credit": 0.0,
+   "debit": 50000000.0,
+   "doc": 7,
+   "file": "連結仕訳_デモ.xlsx",
+   "memo": "期末の棚卸資産に含まれる未実現利益",
+   "no": "5",
+   "note_item": "",
+   "rec_item": "一時差異",
+   "row": 18,
+   "sheet": "連結仕訳",
+   "year": "cur"
+  },
+  {
+   "account": "棚卸資産",
+   "acct_type": "貸借",
+   "category": "未実現利益の消去",
+   "company": "S01",
+   "credit": 50000000.0,
+   "debit": 0.0,
+   "doc": 7,
+   "file": "連結仕訳_デモ.xlsx",
+   "memo": "",
+   "no": "5",
+   "note_item": "",
+   "rec_item": "",
+   "row": 19,
+   "sheet": "連結仕訳",
+   "year": "cur"
+  },
+  {
+   "account": "のれん償却額",
+   "acct_type": "損益",
+   "category": "のれんの償却",
+   "company": "P00",
+   "credit": 0.0,
+   "debit": 30000000.0,
+   "doc": 7,
+   "file": "連結仕訳_デモ.xlsx",
+   "memo": "",
+   "no": "7",
+   "note_item": "",
+   "rec_item": "のれん償却額",
+   "row": 20,
+   "sheet": "連結仕訳",
+   "year": "cur"
+  },
+  {
+   "account": "のれん",
+   "acct_type": "貸借",
+   "category": "のれんの償却",
+   "company": "P00",
+   "credit": 30000000.0,
+   "debit": 0.0,
+   "doc": 7,
+   "file": "連結仕訳_デモ.xlsx",
+   "memo": "",
+   "no": "7",
+   "note_item": "",
+   "rec_item": "",
+   "row": 21,
+   "sheet": "連結仕訳",
+   "year": "cur"
+  },
+  {
+   "account": "投資有価証券",
+   "acct_type": "貸借",
+   "category": "持分法",
+   "company": "P00",
+   "credit": 0.0,
+   "debit": 12000000.0,
+   "doc": 7,
+   "file": "連結仕訳_デモ.xlsx",
+   "memo": "",
+   "no": "8",
+   "note_item": "",
+   "rec_item": "",
+   "row": 22,
+   "sheet": "連結仕訳",
+   "year": "cur"
+  },
+  {
+   "account": "持分法による投資利益",
+   "acct_type": "損益",
+   "category": "持分法",
+   "company": "P00",
+   "credit": 12000000.0,
+   "debit": 0.0,
+   "doc": 7,
+   "file": "連結仕訳_デモ.xlsx",
+   "memo": "",
+   "no": "8",
+   "note_item": "",
+   "rec_item": "持分法による投資損益",
+   "row": 23,
+   "sheet": "連結仕訳",
+   "year": "cur"
+  },
+  {
+   "account": "受取配当金",
+   "acct_type": "損益",
+   "category": "配当金の消去",
+   "company": "P00",
+   "credit": 0.0,
+   "debit": 40000000.0,
+   "doc": 7,
+   "file": "連結仕訳_デモ.xlsx",
+   "memo": "S01からの配当",
+   "no": "9",
+   "note_item": "",
+   "rec_item": "受取配当金の連結消去",
+   "row": 24,
+   "sheet": "連結仕訳",
+   "year": "cur"
+  },
+  {
+   "account": "利益剰余金",
+   "acct_type": "貸借",
+   "category": "配当金の消去",
+   "company": "P00",
+   "credit": 40000000.0,
+   "debit": 0.0,
+   "doc": 7,
+   "file": "連結仕訳_デモ.xlsx",
+   "memo": "",
+   "no": "9",
+   "note_item": "",
+   "rec_item": "",
+   "row": 25,
+   "sheet": "連結仕訳",
+   "year": "cur"
+  }
+ ]
+}
