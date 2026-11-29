@@ -475,8 +475,11 @@ function readVintage(pg, out, name, fyEnd, field) {
     if (totalLine && (!totalCarry || totalCarry.value === 0)) { if (field === 'nol.amount') out.nol_zero_confirmed = true }
     else if (!dl.length) out.messages.push(`${pg.pno}ページ（${name}）：事業年度の行を読み取れませんでした。欠損金は前のデータのままです。PDF上の数字を押して割り当ててください`)
     else out.messages.push(`${pg.pno}ページ（${name}）：翌期繰越額を読み取れませんでした。欠損金は前のデータのままです`)
-  } else if (totalCarry && Math.abs(psum(res.filter((x) => x.vintage_start !== null || true).map((x) => x.amount.value)) - totalCarry.value) > 0.5) {
-    out.messages.push(`${pg.pno}ページ（${name}）：読み取った翌期繰越額の合計 ${c0(psum(res.map((x) => x.amount.value)))}円 が「計」${c0(totalCarry.value)}円 と違います。行を確認してください`)
+  } else {
+    const prior = psum(res.filter((x) => x.vintage_start !== null).map((x) => x.amount.value))
+    if (totalCarry && Math.abs(prior - totalCarry.value) > 0.5) {
+      out.messages.push(`${pg.pno}ページ（${name}）：読み取った翌期繰越額の合計 ${c0(prior)}円 が「計」${c0(totalCarry.value)}円 と違います。行を確認してください`)
+    }
   }
   return res
 }

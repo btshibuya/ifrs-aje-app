@@ -321,6 +321,7 @@ async function start() {
   // 単一HTML版：Python 版でサーバーのURLだったリンク（原本を開く・Excel出力・閲覧用HTML・ひな形）は、ブラウザの中で作る
   for (const type of ['click', 'auxclick']) {
     document.addEventListener(type, (e) => {
+      if (type === 'auxclick' && e.button !== 1) return
       const a = e.target.closest?.('a[href^="/api/"]')
       if (!a) return
       e.preventDefault()

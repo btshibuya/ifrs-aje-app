@@ -128,7 +128,7 @@ export function makeApi(store, opts = {}) {
       const d = store.doc(Number(m[1]))
       if (!d || !d.extraction) throw new HttpError(404, '取込み結果がありません')
       const cy = store.getCy(d.code, d.year)
-      const msgs = applyExtraction(cy, d.id, d.extraction)
+      const msgs = applyExtraction(cy, d.id, d.extraction, d.sha256)
       await store.setCy(d.code, d.year, cy, who(body), `apply_pdf:${d.id}`)
       return { messages: msgs }
     }],

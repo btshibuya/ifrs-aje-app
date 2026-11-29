@@ -17,8 +17,9 @@ import { c0, psum, truthy, blank } from './py.js'
 
 const _norm = (s) => (s || '').replace(/[\s　]/g, '')
 const _src = (v, docId) => ({ ...v.src, doc: docId })
+const _norm2 = (s) => (s || '').replace(/[\s　（）()]/g, '')
 
-export function applyExtraction(cy, docId, ext) {
+export function applyExtraction(cy, docId, ext, docSha = null) {
   const msgs = []
   if (!cy.src) cy.src = {}
   const src = cy.src
@@ -54,12 +55,17 @@ export function applyExtraction(cy, docId, ext) {
   const keepClosing = real && !ext.enterprise_tax
   const keepOpening = real && !ext.enterprise_tax_opening && !ext.enterprise_tax_opening_checked
   const prevEnt = (cy.temp || []).find((r) => _norm(r.label) === '未払事業税') || null
+  const b51HasEnt = real && (ext.temp || []).some((t) => _norm2(t.label) === '未払事業税')
+  const prevFromB51 = real && prevEnt && ((src[`temp.${prevEnt.id}.closing`] || {}).form || '').startsWith('別表五（一）')
+  if (real && (b51HasEnt || prevFromB51) && ext.enterprise_tax) {
+    msgs.push('別表五（一）に「未払事業税」の行があるため、第六号様式の事業税（この申告により納付すべき事業税額など）は使いませんでした（二重にしないため）')
+  }
   if (!real) {
     if (ext.enterprise_tax) temps.push({ label: '未払事業税', closing: ext.enterprise_tax, opening: ext.enterprise_tax_opening ?? null, fixed_kind: 'deductible' })
-  } else if (temps.length && (ext.enterprise_tax || ext.enterprise_tax_opening || prevEnt)) {
+  } else if (temps.length && !b51HasEnt && (ext.enterprise_tax || ext.enterprise_tax_opening || prevEnt)) {
     temps.push({ label: '未払事業税', closing: ext.enterprise_tax || null, opening: ext.enterprise_tax_opening || null, fixed_kind: 'deductible', keepClosing, keepOpening })
   }
-  if (real && !(ext.temp || []).length && (ext.enterprise_tax || ext.enterprise_tax_opening || (prevEnt && ext.enterprise_tax_opening_checked))) {
+  if (real && !(ext.temp || []).length && !prevFromB51 && (ext.enterprise_tax || ext.enterprise_tax_opening || (prevEnt && ext.enterprise_tax_opening_checked))) {
     // 別表五（一）を含まない PDF（地方税の申告書だけなど）：未払事業税の行だけを更新する（ほかの行は消さない）
     const rows = cy.temp || []
     let row = prevEnt
@@ -132,13 +138,13 @@ export function applyExtraction(cy, docId, ext) {
     for (const v of ext.kintou) {
       const iid = newId()
       items.push({ id: iid, label: v.label, form: v.form ?? null, authority: v.authority ?? null, tax: v.tax ?? null, amount: v.value })
-      src[`per_capita_items.${iid}.amount`] = _src(v, docId)
+      src[`per_capita_items.${iid}.amount`] = real && docSha ? { ..._src(v, docId), sha: docSha } : _src(v, docId)
     }
     if (real) {
       const key = (x) => {
         if (x.authority) return `${x.form}|${x.authority}`
         const sr = src[`per_capita_items.${x.id}.amount`] || {}
-        return `${x.form}|?|${sr.doc}|${sr.page}`
+        return `${x.form}|?|${sr.sha || sr.doc}|${sr.page}`
       }
       const newKeys = new Set(items.map(key))
       const kept = (cy.per_capita_items || []).filter((x) => !newKeys.has(key(x)))

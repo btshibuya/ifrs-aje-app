@@ -83,3 +83,25 @@ test('別表七（一）は、欠損金0件と確かめられたときだけ繰�
   applyExtraction(zero, 1, b7({ nol_zero_confirmed: true }))
   assert.equal(zero.nol.length, 0)
 })
+
+test('同じ PDF を取り込み直しても、提出先が読めない均等割は二重にならない', () => {
+  const cy = newCy('2025-04-01', '2026-03-31')
+  const ext = local(null, [['', '第二十号様式', 400_000]])
+  applyExtraction(cy, 1, ext, 'sha-A')
+  applyExtraction(cy, 2, ext, 'sha-A')   // 同じ原本（ハッシュ値が同じ）を、別の文書番号で取り込み直し
+  assert.equal(cy.per_capita_items.length, 1)
+  applyExtraction(cy, 3, ext, 'sha-B')   // 別の PDF は別の行
+  assert.equal(cy.per_capita_items.length, 2)
+})
+
+test('別表五（一）に「未払事業税」の行がある会社では、その行を使い、第六号様式の事業税で二重にしない', () => {
+  const cy = newCy('2025-04-01', '2026-03-31')
+  const nat = national(1_000_000)
+  nat.temp.push({ label: '未払事業税', opening: val('temp.opening', '未払事業税', 800), closing: { ...val('temp.closing', '未払事業税', 900), src: { ...src(5, '900'), form: '別表五（一）' } } })
+  applyExtraction(cy, 1, { ...nat, enterprise_tax: val('enterprise_tax', '未払事業税', 10_000, 15) })
+  assert.equal(cy.temp.filter((t) => t.label === '未払事業税').length, 1)
+  assert.equal(ent(cy).closing, 900)
+  applyExtraction(cy, 2, local(10_898_400))   // 地方税の PDF だけを取り込んでも、別表五（一）の値を上書きしない
+  assert.equal(cy.temp.filter((t) => t.label === '未払事業税').length, 1)
+  assert.equal(ent(cy).closing, 900)
+})
