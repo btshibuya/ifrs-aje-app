@@ -3,6 +3,11 @@
 連結財務諸表の「金融商品関係」注記を作るWebアプリです（日本基準の典型的な様式）。
 手本は同じリポジトリの連結税効果注記ツール（`tax-effect/`）で、**利用者が計算結果を自分で確かめられること**を最優先にしています。
 
+- **単一HTML版（配布用・ダブルクリックで開くだけ）**：[配布/連結金融商品注記ツール.html](配布/連結金融商品注記ツール.html)
+  - サーバー・インストール・インターネット接続なしで、Edge・Chrome で開くだけで動きます（共有フォルダに置いて配れます）
+  - PC版と同じ画面・同じ計算に加えて、**Excel出力（数式つき）・収集パッケージの出力・原本のダウンロード**もできます（PC版とセルごとに同じファイル）
+  - 入力したデータは**開いたパソコンのブラウザの中**に保存されます（ほかの人とは共有されません）。「設定」の**バックアップの書き出し・読み込み**で引き継ぎます
+  - 使い方：[配布/はじめての方へ（単一HTML版）.md](配布/はじめての方へ（単一HTML版）.md)
 - **Web版（確認用・PC／iPhone のブラウザで開くだけ）**：https://claude.ai/artifact/WkALfE4xitpFnQpHwbQVVz
   - 共有されたアカウントで claude.ai にログインしていると開けます（共有は claude.ai のページの「共有」から）
   - 入力したデータはその端末のブラウザにだけ保存されます。Excel出力・収集パッケージの出力などのダウンロードは PC版で
@@ -46,7 +51,10 @@ financial-instruments/
     models.py store.py trace.py rollover.py demo.py
     static/          画面（HTML＋素のJavaScript、ビルド不要）
   tests/             pytest
-  scripts/check_excel.py   Excel を LibreOffice で再計算して照合
+  scripts/check_excel.py   Excel を LibreOffice で再計算して照合（PC版・単一HTML版）
+  scripts/build_web.py     Web版・単一HTML版（配布用）を組み立てる
+  scripts/check_html.py    単一HTML版をブラウザで開いて確かめる
+  配布/                    単一HTML版（配布用の1ファイル）と使い方
   samples/           デモの記入済み収集パッケージ
 ```
 
@@ -57,7 +65,14 @@ financial-instruments/
 - マスタは `scripts/gen_masters_js.py` で Python から `engine/masters.js` を作る
 - 組み立て：`python scripts/build_web.py`（`web/index.html` ができる）→ claude.ai のページとして公開
 
-開発者向け：`pip install -r requirements.txt` → `./run.sh`（http://127.0.0.1:8001）→ `python -m pytest -q` → `python scripts/check_excel.py`。
+### 単一HTML版（配布用）の作り
+- Web版と同じ部品から `python scripts/build_web.py` が `配布/連結金融商品注記ツール.html` を組み立てる（`window.FINNOTE_STANDALONE`）。**組み立てた HTML は直接編集しない**
+- Web版との違いは3つだけ：ファイルの出力ができる（`engine/export.js`＝`excel_export.py`・`excel_loans.py`、`engine/package_out.js`＝`package.py` の出力、`engine/xlsxwrite.js`＝外部の部品なしの .xlsx 書き出し）、
+  保存先がブラウザの IndexedDB（大きなデータも保存でき、2つのタブで同時に保存したときは後の保存を止める）、バックアップの書き出し・読み込み。初めて開いたときは空（PC版と同じ）
+- **`tests/test_web_export.py` で PC版の Excel 出力・収集パッケージとセルごと（値・数式・書式・列幅・入力規則）に照合**、`scripts/check_excel.py` で単一HTML版の Excel も LibreOffice で再計算して画面の値と照合、
+  `scripts/check_html.py` で配布用の HTML をブラウザ（Edge）で開いて全画面・ダウンロード・取込み・保存・バックアップを確かめる。Excel 出力を直すときは Python と JavaScript の両方を直す
+
+開発者向け：`pip install -r requirements.txt` → `./run.sh`（http://127.0.0.1:8001）→ `python -m pytest -q` → `python scripts/check_excel.py` → `python scripts/build_web.py` →（`pip install playwright` のうえ）`python scripts/check_html.py`。
 先祖返りの検出：`tests/test_golden.py` がデモの入力を計算し、`docs/引き継ぎ/` の正解データ（全ノード・注記・確認事項）と照合します。計算を意図して変えたときだけ `python scripts/make_golden.py` で作り直します。
 データの保存先は環境変数 `FINNOTE_DATA`（起動ファイルでは `%LOCALAPPDATA%\FinNoteTool\data`）。
 

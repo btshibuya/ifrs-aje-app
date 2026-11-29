@@ -53,8 +53,32 @@ export function num(v) {
 }
 export function daysBasis(group) { const b = num(group.days_basis); return b && b > 0 ? Math.trunc(b) : 365 }
 // 金額の文字（Python の f"{x:,.2f}"・f"{x:,.0f}" と同じく、ちょうど半分は偶数へ丸める）
-const f2 = (x) => x.toLocaleString('en-US', { minimumFractionDigits: 2, maximumFractionDigits: 2, roundingMode: 'halfEven' })
-const f0 = (x) => x.toLocaleString('en-US', { minimumFractionDigits: 0, maximumFractionDigits: 0, roundingMode: 'halfEven' })
+// Python は2進の値そのもの（1.015 は 1.01499999… なので 1.01）で丸める。ブラウザの toLocaleString は10進の表示桁（1.015）で
+// 丸めるため小数第3位がちょうど5に見える額で食い違う。そこで toFixed（2進の値の正確な10進の桁を出す）で桁を出してから丸める
+export function pyFixed(x, d) {
+  const a = Math.abs(x)
+  if (!Number.isFinite(a) || a >= 1e21) return String(x)
+  const neg = x < 0 || Object.is(x, -0)
+  const [ip, fp] = a.toFixed(60).split('.')
+  const digits = (ip + fp.slice(0, d)).split('').map(Number)
+  const rest = fp.slice(d)
+  const up = rest[0] > '5' || (rest[0] === '5' && (/[1-9]/.test(rest.slice(1)) || digits[digits.length - 1] % 2 === 1))
+  if (up) {
+    let k = digits.length - 1
+    while (k >= 0 && digits[k] === 9) { digits[k] = 0; k-- }
+    if (k >= 0) digits[k] += 1; else digits.unshift(1)
+  }
+  const s = digits.join('')
+  const intPart = s.slice(0, s.length - d) || '0', frac = d ? s.slice(s.length - d) : ''
+  return { neg, intPart: String(BigInt(intPart)), frac }
+}
+function pyComma(x, d) {   // Python の f"{x:,.{d}f}"
+  const r = pyFixed(x, d)
+  if (typeof r === 'string') return r
+  return (r.neg ? '-' : '') + r.intPart.replace(/\B(?=(\d{3})+(?!\d))/g, ',') + (d ? '.' + r.frac : '')
+}
+export const f2 = (x) => pyComma(x, 2)
+export const f0 = (x) => pyComma(x, 0)
 function gfmt(x) {
   if (x === 0) return '0'
   const e = Math.floor(Math.log10(Math.abs(Number(x.toPrecision(6)))))

@@ -57,7 +57,10 @@ def _head(ws, cols):
 
 
 def _list_validation(ws, col_letter: str, values: list[str], rows: int = 500):
-    dv = DataValidation(type="list", formula1='"' + ",".join(values) + '"', allow_blank=True)
+    formula = '"' + ",".join(values) + '"'
+    if len(formula) > 255:   # Excel の選択肢の文字の上限（超えると Excel が修復のメッセージを出す）。超えるときは選択肢を付けない
+        return
+    dv = DataValidation(type="list", formula1=formula, allow_blank=True)
     dv.add(f"{col_letter}2:{col_letter}{rows}")
     ws.add_data_validation(dv)
 
@@ -199,6 +202,12 @@ def export_package(company: dict, year: str, cy: dict, group: dict, group_codes:
         cell = q.cell(row=i, column=3, value=(cy.get("qual") or {}).get(k) or "")
         cell.fill = INPUT_FILL
         cell.alignment = Alignment(wrap_text=True)
+    # 収集パッケージには数式を置かない：銘柄・備考・会社名などが「=」や「#N/A」で始まっても、文字として書く（取り込むと同じ文字に戻る）
+    for sh in wb.worksheets:
+        for row in sh.iter_rows():
+            for c in row:
+                if isinstance(c.value, str) and c.data_type in ("f", "e"):
+                    c.data_type = "s"
     buf = io.BytesIO()
     wb.save(buf)
     return buf.getvalue()

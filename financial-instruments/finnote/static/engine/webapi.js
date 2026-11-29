@@ -1,11 +1,18 @@
-// Web版（claude.ai のページ）でサーバーの代わりをする部分。
+// Web版（claude.ai のページ）と単一HTML版（配布用）でサーバーの代わりをする部分。
 // PC版の FastAPI（finnote/app.py）と同じ URL・同じ形の答えを返すので、画面のコードは PC版と共通で動く。
-// データはこの端末のブラウザ（localStorage）にだけ保存する。収集パッケージ（Excel）の読み取りは xlsx.js（外部の部品なし）で行う。
+// データはこの端末のブラウザにだけ保存する（Web版：localStorage、単一HTML版：IndexedDB）。
+// 収集パッケージ（Excel）の読み取りは xlsx.js、Excel出力・収集パッケージの出力は export.js・package_out.js（どれも外部の部品なし）。
 import { computeAll, addMonths, d } from './calc.js'
 import * as M from './masters.js'
 import { readWorkbook, sheetRows, colLetter, pyStr, pyFloatRepr, pyTruthy, isPyNum, pyNum } from './xlsx.js'
+import { zip } from './xlsxwrite.js'
+import { exportXlsx } from './export.js'
+import { exportPackage, blankCy } from './package_out.js'
 
 const KEY = 'finnote.web.v2'   // 版を上げると、前の版のデータ（古いデモ）ではなく新しいデモから始まる
+// 単一HTML版（scripts/build_web.py が window.FINNOTE_STANDALONE を立てる）：ダウンロード・バックアップができ、保存は IndexedDB
+const STANDALONE = typeof window !== 'undefined' && !!window.FINNOTE_STANDALONE
+const XLSX = 'application/vnd.openxmlformats-officedocument.spreadsheetml.sheet'
 const now = () => { const t = new Date(); const p = (n) => String(n).padStart(2, '0'); return `${t.getFullYear()}-${p(t.getMonth() + 1)}-${p(t.getDate())}T${p(t.getHours())}:${p(t.getMinutes())}:${p(t.getSeconds())}` }
 const clone = (x) => (x === undefined ? undefined : JSON.parse(JSON.stringify(x)))
 const newId = () => [...crypto.getRandomValues(new Uint8Array(5))].map((b) => b.toString(16).padStart(2, '0')).join('')
@@ -13,7 +20,96 @@ const fail = (msg) => { throw new Error(msg) }
 
 let DB = null
 function blankDB() { return { group: clone(M.NEW_GROUP), companies: [], cy: {}, docs: [], audit: [], nextDoc: 1, nextAudit: 1 } }
-function save() { try { localStorage.setItem(KEY, JSON.stringify(DB)) } catch { /* 保存できない環境（プライベートウィンドウなど）では、このページを開いている間だけ保持する */ } }
+function save() {
+  if (STANDALONE) { dirty = true; writes += 1; return }   // 単一HTML版は、1回の操作の終わりにまとめて IndexedDB に書く（flush）
+  try { localStorage.setItem(KEY, JSON.stringify(DB)) } catch { /* 保存できない環境（プライベートウィンドウなど）では、このページを開いている間だけ保持する */ }
+}
+
+// ---- 単一HTML版の保存（IndexedDB）-------------------------------------------------------------
+// ・保存先：このパソコンのブラウザの中（データベース名 FinNoteTool）。ほかの人・ほかのパソコンとは共有しない
+// ・同じファイルを2つのタブで開いて両方で保存すると、後の保存が前の保存を消してしまうため、版番号（rev）で確かめて止める。
+//   ほかのタブが保存したあとは、このタブは読み込み直すまで書き込みを受け付けない（古い画面の内容で上書きしないように）
+const IDB = { name: 'FinNoteTool', store: 'data', key: 'db' }
+let dirty = false, writes = 0, rev = 0, idbConn = null, storageProblem = null, pendingRestore = null, stale = null
+const CONFLICT = '別のタブ（またはウィンドウ）で、このツールのデータが先に保存されていました。このタブで今行った変更は保存していません。ページを読み込み直して（F5）、最新の内容から操作し直してください。'
+const STALE = '別のタブ（またはウィンドウ）で、このツールのデータが保存されました。このタブの画面は古い内容のため、保存・取込みはできません。ページを読み込み直して（F5）から続けてください。'
+const QUOTA = 'この端末のブラウザに保存できませんでした（空き容量の不足などが考えられます）。データを失わないよう、「設定」の「バックアップを書き出す」でファイルに保存してください（このページは閉じないでください）。'
+function notify(msg, reload = false) {
+  storageProblem = msg
+  try { window.FINNOTE_STORAGE_PROBLEM = { msg, reload }; window.dispatchEvent(new CustomEvent('finnote:storage', { detail: { msg, reload } })) } catch { /* noop */ }
+}
+function idbOpen() {
+  if (idbConn) return Promise.resolve(idbConn)
+  return new Promise((resolve, reject) => {
+    const r = indexedDB.open(IDB.name, 1)
+    r.onupgradeneeded = () => r.result.createObjectStore(IDB.store)
+    r.onsuccess = () => { idbConn = r.result; resolve(idbConn) }
+    r.onerror = () => reject(r.error || new Error('IndexedDB を開けません'))
+    r.onblocked = () => reject(new Error('IndexedDB を開けません（ほかのタブを閉じてください）'))
+  })
+}
+async function idbRead() {
+  const db = await idbOpen()
+  return new Promise((resolve, reject) => {
+    const g = db.transaction(IDB.store, 'readonly').objectStore(IDB.store).get(IDB.key)
+    g.onsuccess = () => resolve(g.result ?? null)
+    g.onerror = () => reject(g.error)
+  })
+}
+async function idbWrite() {
+  const db = await idbOpen()
+  let conflict = null, putErr = null
+  await new Promise((resolve, reject) => {
+    const tx = db.transaction(IDB.store, 'readwrite')
+    const st = tx.objectStore(IDB.store)
+    const g = st.get(IDB.key)
+    g.onsuccess = () => {
+      // ほかのタブが先に保存していたら、上書きしない（このタブの変更は捨て、最新の内容に入れ替える）。
+      // 保存したものが消えていた（タブを開いたまま閲覧データを消したなど）ときは、このタブの内容を書き戻す
+      if (g.result && (g.result.rev ?? 0) !== rev) { conflict = g.result; tx.abort(); return }
+      try { st.put({ rev: rev + 1, saved_at: now(), db: DB }, IDB.key) } catch (err) { putErr = err; tx.abort() }   // 書けない値・空き容量の不足など
+    }
+    tx.oncomplete = () => resolve()
+    tx.onabort = () => {
+      if (conflict) { DB = conflict.db; rev = conflict.rev || 0; dirty = false; stale = CONFLICT; reject(new Error(CONFLICT)) } else reject(putErr || tx.error || new Error('保存が中断されました'))
+    }
+    tx.onerror = () => { /* onabort で扱う */ }
+  })
+  rev += 1
+  try { channel()?.postMessage({ rev }) } catch { /* noop */ }
+}
+let bc
+function channel() {   // ほかのタブに「保存した」ことを知らせる
+  if (bc === undefined) {
+    try {
+      bc = new BroadcastChannel('FinNoteTool')
+      bc.onmessage = (e) => { if ((e.data?.rev ?? 0) > rev) { stale = STALE; notify(STALE, true) } }
+    } catch { bc = null }
+  }
+  return bc
+}
+async function flush() {
+  if (!STANDALONE || !dirty) return
+  if (!idbConn && storageProblem) return   // IndexedDB が使えない環境：このページを開いている間だけ保持（お知らせは表示済み）
+  try { await idbWrite(); dirty = false } catch (e) {
+    const conflict = e.message === CONFLICT
+    const msg = conflict ? CONFLICT : `${QUOTA}（${e.name || ''} ${e.message || ''}）`
+    notify(msg, conflict)
+    throw new Error(msg)
+  }
+}
+async function initStandalone() {
+  try {
+    const v = await idbRead()
+    if (v && v.db) { DB = v.db; rev = v.rev || 0 } else { DB = blankDB(); rev = 0 }   // 初めて開いたときは空（PC版と同じ。「デモデータを入れる」で試せる）
+    channel()
+    try { navigator.storage?.persist?.().catch(() => {}) } catch { /* noop */ }
+  } catch (e) {
+    DB = blankDB()
+    notify(`このブラウザでは、データを保存できません（${e.message || e}）。このページを閉じると入力した内容は消えます。Edge か Chrome で開いてください（InPrivate・シークレットのウィンドウでは使わないでください）。`)
+  }
+}
+export const storageStatus = () => storageProblem
 function load() {
   try { const s = localStorage.getItem(KEY); if (s) return JSON.parse(s) } catch { /* noop */ }
   return null
@@ -412,6 +508,7 @@ async function route(method, url, body) {
       return { ok: true, code: pk.code, year: pk.year }
     }
     if (p[2] === 'verify') { const actual = await sha256(await docBytes(doc)); return { stored: doc.sha256, actual, ok: actual === doc.sha256 } }
+    if (p[2] === 'file' && STANDALONE) return file(doc.filename, new Uint8Array(await docBytes(doc)))
     if (p[2] === 'row') {
       const wb = await readWorkbook(await docBytes(doc))
       const sheet = q.get('sheet'), row = Number(q.get('row'))
@@ -426,6 +523,54 @@ async function route(method, url, body) {
   }
   if (key === 'GET /docs') return DB.docs.map(docMeta)
   if (key === 'GET /calc') return computeAll(state())
+  if (STANDALONE) {   // ---- 単一HTML版だけ：ファイルの出力（app.py と同じファイル名・同じ内容）とバックアップ ----
+    if (key === 'GET /export.xlsx') { const st = state(); return file('連結金融商品注記.xlsx', await exportXlsx(st, computeAll(st))) }
+    if (key === 'GET /package' && p[2]) {   // /api/package/{会社}/{年度}.xlsx
+      const year = p[2].replace(/\.xlsx$/, '')
+      return file(`収集パッケージ_${p[1]}_${YL[year] ?? year}.xlsx`, await packageBytes(p[1], year, flag(q.get('blank'), false)))
+    }
+    if (key === 'GET /packages.zip') {
+      const year = q.get('year') || 'cur', blank = flag(q.get('blank'), true)
+      const files = []
+      for (const c of DB.companies) {
+        if (c.is_parent) continue
+        files.push({ name: `収集パッケージ_${c.code}_${c.name}_${YL[year] ?? year}.xlsx`, data: await packageBytes(c.code, year, blank) })
+      }
+      return file(`収集パッケージ_${YL[year] ?? year}.zip`, await zip(files), 'application/zip')
+    }
+    if (key === 'GET /backup') {   // 保存はしない（保存に失敗しているときでも書き出せるように）
+      DB.last_backup = now()
+      const t = DB.last_backup.replace(/[-:]/g, '').replace('T', '_').slice(0, 13)
+      const text = JSON.stringify({ format: BACKUP_FORMAT, app: '連結金融商品注記ツール', saved_at: DB.last_backup, db: DB }, null, 1)
+      return file(`金融商品注記_バックアップ_${t}.json`, new TextEncoder().encode(text), 'application/json')
+    }
+    if (key === 'POST /backup' && p[1] === 'check') {
+      const f = body.get('file')
+      let j
+      try { j = JSON.parse(await f.text()) } catch { fail('バックアップのファイル（.json）として読めませんでした') }
+      const x = j && j.db
+      if (!j || j.format !== BACKUP_FORMAT || !x || typeof x !== 'object' || !Array.isArray(x.companies) || !x.cy || typeof x.cy !== 'object' || !x.group || typeof x.group !== 'object') {
+        fail('このツールのバックアップのファイルではありません（「バックアップを書き出す」で作ったファイルを選んでください）')
+      }
+      pendingRestore = { token: newId(), db: x }
+      return { token: pendingRestore.token, filename: f.name || '', saved_at: j.saved_at || '', group: x.group.name || '',
+        companies: x.companies.map((c) => `${c.code} ${c.name}`), docs: (x.docs || []).length,
+        current: { companies: DB.companies.length, docs: DB.docs.length } }
+    }
+    if (key === 'POST /backup' && p[1] === 'restore') {
+      if (!pendingRestore || pendingRestore.token !== body.token) fail('読み込むバックアップがありません。もう一度ファイルを選んでください')
+      const before = { companies: DB.companies.map((c) => c.code), docs: DB.docs.length }
+      DB = { ...blankDB(), ...clone(pendingRestore.db) }
+      DB.audit = DB.audit || []
+      DB.docs = DB.docs || []
+      DB.nextAudit = Math.max(DB.nextAudit || 1, ...DB.audit.map((a) => (a.id || 0) + 1))
+      DB.nextDoc = Math.max(DB.nextDoc || 1, ...DB.docs.map((x) => (x.id || 0) + 1))
+      pendingRestore = null
+      log('backup', 'restore', before, { companies: DB.companies.map((c) => c.code), docs: DB.docs.length }, who)
+      save()
+      return { ok: true }
+    }
+  }
   if (key === 'GET /audit') { const lim = Number(q.get('limit') || 200); return [...DB.audit].reverse().slice(0, lim) }
   if (key === 'POST /demo') { DB = clone(window.FINNOTE_DEMO); DB.audit = DB.audit || []; save(); return { messages: ['デモデータを入れました'] } }
   if (key === 'POST /rollforward') return { messages: rollForward(who) }
@@ -433,9 +578,34 @@ async function route(method, url, body) {
   fail('この操作は Web版では使えません（PC版で利用できます）')
 }
 
-// 画面（util.js の api）から呼ばれる入口。初回はデモデータを入れて開く
+// ---- ファイルの出力（単一HTML版） --------------------------------------------------------------
+const BACKUP_FORMAT = 'FINNOTE-BACKUP-1'
+const file = (name, bytes, type = XLSX) => ({ __file: true, name, type, bytes })
+const flag = (v, dflt) => (v === null || v === undefined || v === '' ? dflt : ['true', '1', 'yes', 'on', 't', 'y'].includes(String(v).toLowerCase()))
+async function packageBytes(code, year, blank) {   // app.py の package と同じ
+  const co = DB.companies.find((c) => c.code === code)
+  let cy = getCy(code, year)
+  if (!co || !cy) fail('会社・年度がありません')
+  if (blank) cy = blankCy(cy, co)
+  return exportPackage(co, year, cy, group(), DB.companies.map((c) => c.code))
+}
+
+// 画面（util.js の api）から呼ばれる入口。
+// Web版：初回はデモデータを入れて開く。単一HTML版：保存してあるデータ（なければ空）を IndexedDB から読んでから答える
 export function install() {
-  DB = load()
-  if (!DB) { DB = clone(window.FINNOTE_DEMO); save() }
-  window.FINNOTE_API = async (method, url, body) => clone(await route(method, url, body))
+  let ready = Promise.resolve()
+  if (STANDALONE) ready = initStandalone()
+  else {
+    DB = load()
+    if (!DB) { DB = clone(window.FINNOTE_DEMO); save() }
+  }
+  window.FINNOTE_API = async (method, url, body) => {
+    await ready
+    if (STANDALONE && stale && method !== 'GET') throw new Error(stale)   // ほかのタブが保存したあと：読み込み直すまで書き込まない
+    const w0 = writes
+    const r = await route(method, url, body)
+    // データを変えた操作のあとだけ保存する（読むだけの操作・バックアップの確認では、前に失敗した保存をやり直さない＝エラーを何度も出さない）
+    if (writes !== w0) await flush()
+    return r && r.__file ? r : clone(r)
+  }
 }

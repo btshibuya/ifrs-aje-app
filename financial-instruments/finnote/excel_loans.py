@@ -31,6 +31,13 @@ def _head(ws, cols, row=1, widths=None):
     ws.freeze_panes = ws.cell(row=row + 1, column=1)
 
 
+def _txt(c):
+    """利用者が入力した文字は、「=」や「#N/A」で始まっても数式・エラー値にせず文字として書く（excel_export.py と同じ）"""
+    if isinstance(c.value, str) and c.data_type in ("f", "e"):
+        c.data_type = "s"
+    return c
+
+
 def _fy_label(dt, fy_end):
     k = 0
     while add_months(fy_end, 12 * k) < dt:
@@ -101,6 +108,8 @@ def write_loan_sheets(wb, state: dict, calc: dict, unit: int, rnd: str) -> None:
                "未収・未払利息（円）": val(r.get("acc")), "時価（円）": val(r.get("fv")), "ノードID（計上額）": r["book"]}
         for j, k in enumerate(cols, 1):
             c = ws.cell(row=i, column=j, value=row[k])
+            if k in ("明細", "借入先・貸付先", "支店"):
+                _txt(c)
             if k == "利率" and row[k] is not None:
                 c.number_format = "0.000%"
             elif "利息" in k or "計上額" in k or "時価" in k:
@@ -132,6 +141,8 @@ def write_loan_sheets(wb, state: dict, calc: dict, unit: int, rnd: str) -> None:
              "ノードID（元本）": x["p"]}
         for j, k in enumerate(rc, 1):
             c = wr.cell(row=i, column=j, value=v[k])
+            if k in ("明細", "借入先・貸付先"):
+                _txt(c)
             if k == "支払日":
                 c.number_format = "yyyy/mm/dd"
             elif k in ("期首残高", "元本", "利息", "元利金", "期末残高", "現在価値", "割引額", "元本（円）"):
@@ -243,6 +254,8 @@ def write_loan_sheets(wb, state: dict, calc: dict, unit: int, rnd: str) -> None:
                 f"={rcpt(f'D{row}')}", f"={rcpt(f'E{row}')}"]
         for j, v in enumerate(vals, 1):
             c = ws2.cell(row=row, column=j, value=v)
+            if j in (1, 2, 8):   # 会社名・銘柄・担保（利用者が入力した文字）
+                _txt(c)
             if j in (4, 5, 6):
                 c.number_format = NUM
             elif j == 7 and v is not None:

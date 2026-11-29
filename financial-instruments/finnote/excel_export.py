@@ -53,6 +53,20 @@ def _d(s):
     return date.fromisoformat(s) if s else None
 
 
+def _txt(c):
+    """利用者が入力した文字（銘柄・借入先・会社名・文章など）は、「=」や「#N/A」で始まっても数式・エラー値にせず文字として書く"""
+    if isinstance(c.value, str) and c.data_type in ("f", "e"):
+        c.data_type = "s"
+    return c
+
+
+def _all_txt(ws):
+    """数式を置かないシート（文章・確認事項・収集パッケージ）は、すべての文字を文字として書く"""
+    for row in ws.iter_rows():
+        for c in row:
+            _txt(c)
+
+
 def export_xlsx(state: dict, calc: dict) -> bytes:
     T = calc["trace"]
     g = state["group"]
@@ -72,6 +86,8 @@ def export_xlsx(state: dict, calc: dict) -> bytes:
                 f"={CC['元利金']}{i}-{CC['現在価値']}{i}", r["currency"], r["pv"]]
         for j, v in enumerate(vals, 1):
             c = wc.cell(row=i, column=j, value=v)
+            if j == 4:
+                _txt(c)
             if j in (6, 7):
                 c.number_format = "yyyy/mm/dd"
             elif j in (8, 9, 10, 15, 16):
@@ -113,6 +129,8 @@ def export_xlsx(state: dict, calc: dict) -> bytes:
         }
         for j, k in enumerate(ITEM_COLS, 1):
             c = wi.cell(row=i, column=j, value=vals[k])
+            if k == "銘柄・相手先":
+                _txt(c)
             if k.endswith("（円）") or k.endswith("・円）") or k.endswith("（現地通貨）"):
                 c.number_format = "#,##0.00"
             elif k == "期末レート":
@@ -127,6 +145,8 @@ def export_xlsx(state: dict, calc: dict) -> bytes:
                 T[r["fx"]]["value"] if r["fx"] else 1, T[r["amt_fc"]]["value"], f"={BC['元本（現地通貨）']}{i}*{BC['期末レート']}{i}", r["amt"]]
         for j, v in enumerate(vals, 1):
             c = wk.cell(row=i, column=j, value=v)
+            if j == 4:
+                _txt(c)
             if j in (11, 12):
                 c.number_format = "#,##0.00"
 
@@ -157,7 +177,7 @@ def export_xlsx(state: dict, calc: dict) -> bytes:
         row = 4
         for y in ("prior", "cur"):
             t = next(x for x in calc["notes"][y]["tables"] if x["key"] == tab["key"])
-            ws.cell(row=row, column=1, value=g.get("period_names", {}).get(y) or YL[y]).font = B
+            _txt(ws.cell(row=row, column=1, value=g.get("period_names", {}).get(y) or YL[y])).font = B
             row += 1
             ws.cell(row=row, column=1, value="区分").fill = HEAD
             for j, (_, lab) in enumerate(t["cols"], 2):
@@ -228,6 +248,7 @@ def export_xlsx(state: dict, calc: dict) -> bytes:
             wt.cell(row=r, column=1, value=f"レベル3：{x['company']}")
             wt.cell(row=r, column=2, value=f"{x['label']}／{x['name']}：{x['reason']}")
             r += 1
+    _all_txt(wt)
 
     # ---- 確認事項 -----------------------------------------------------------------
     write_loan_sheets(wb, state, calc, unit, rnd)
@@ -240,6 +261,7 @@ def export_xlsx(state: dict, calc: dict) -> bytes:
             for j, v in enumerate([YL[y], w["company"] if w["company"] == "連結" else f"{w['company']} {cos.get(w['company'], '')}", w["text"]], 1):
                 ww.cell(row=i, column=j, value=v)
             i += 1
+    _all_txt(ww)
     _ = (MEASURES, ROW_LABELS)
     buf = io.BytesIO()
     wb.save(buf)

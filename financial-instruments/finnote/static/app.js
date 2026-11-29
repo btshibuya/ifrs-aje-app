@@ -183,7 +183,34 @@ function settingsPage() {
     h('div', { class: 'card', style: 'margin-top:12px' }, h('h3', null, '会社を追加'),
       h('div', { class: 'row' }, 'コード', inp(newCo, 'code'), '会社名', inp(newCo, 'name'), '通貨', h('input', { value: 'JPY', style: 'width:70px', onchange: (e) => { newCo.currency = e.target.value.toUpperCase() } }),
         h('span', { class: 'small muted' }, '在外子会社は USD・EUR など'),
-        h('button', { class: 'btn btn-primary', onclick: async () => { try { await api.post('/api/companies', newCo); await refresh(); settingsPage(); toast('追加しました') } catch (e) { say(e.message) } } }, '追加'))))
+        h('button', { class: 'btn btn-primary', onclick: async () => { try { await api.post('/api/companies', newCo); await refresh(); settingsPage(); toast('追加しました') } catch (e) { say(e.message) } } }, '追加'))),
+    S.standalone ? backupCard() : null)
+}
+
+// ---- データの保存（バックアップ）：単一HTML版だけ。データはブラウザの中にあるため、ファイルに書き出して残す ----
+function backupCard() {
+  const pick = h('input', { type: 'file', accept: '.json,application/json', style: 'display:none', onchange: async (e) => {
+    const f = e.target.files[0]
+    e.target.value = ''
+    if (!f) return
+    let r
+    try { r = await api.upload('/api/backup/check', f) } catch (err) { say(err.message); return }
+    const msg = `次のバックアップを読み込みます。\n・ファイル：${r.filename}\n・書き出した日時：${r.saved_at || '不明'}\n・グループ：${r.group}\n・会社：${r.companies.join('、') || 'なし'}\n・取り込んだ原本：${r.docs}件\n\n今このブラウザにあるデータ（会社 ${r.current.companies}社・原本 ${r.current.docs}件）は、すべてこのバックアップの内容に置き換わります。よろしいですか？`
+    if (!(await ask(msg, { ok: '読み込む', danger: true }))) return
+    try { await api.post('/api/backup/restore', { token: r.token }) } catch (err) { say(err.message); return }
+    await refresh()
+    renderSidebar()
+    settingsPage()
+    toast('バックアップを読み込みました', 3000)
+  } })
+  return h('div', { class: 'card', style: 'margin-top:12px' }, h('h2', null, 'データの保存（バックアップ）'),
+    h('div', { class: 'small sub', style: 'line-height:1.8' },
+      'この単一HTML版のデータは、このパソコンのブラウザ（Edge・Chrome など）の中に保存されています。ファイル（HTML）を置いた共有フォルダには保存されません。',
+      h('br'), '・ほかの人やほかのパソコンに引き継ぐとき、ブラウザやパソコンを替えるとき、閲覧データを消すときは、先にバックアップを書き出してください。',
+      h('br'), '・バックアップ（.json）には、すべての会社・年度の入力内容、取り込んだ収集パッケージの原本、変更履歴が入ります。社外秘の扱いで保管してください。'),
+    h('div', { class: 'row', style: 'margin-top:8px' },
+      dl('/api/backup', 'バックアップを書き出す', { class: 'btn btn-primary' }),
+      h('button', { class: 'btn', onclick: () => pick.click() }, 'バックアップを読み込む'), pick))
 }
 
 // ---- 変更履歴 ----------------------------------------------------------------------------
@@ -215,7 +242,21 @@ async function start() {
     if (!e.target.closest('#sidebar') || e.target.closest('.nav-sub a, .nav-close')) setNav(false)
   })
   document.addEventListener('keydown', (e) => { if (e.key === 'Escape') setNav(false) })
-  if (S.web) {
+  // 保存・取込みなどが失敗したのに何も出ない、ということがないように、拾われなかったエラーは確認ボックスで知らせる
+  window.addEventListener('unhandledrejection', (e) => { const m = e.reason?.message; if (m) { e.preventDefault(); say('処理できませんでした：' + m) } })
+  if (S.standalone) {
+    document.querySelector('.app-header')?.after(h('div', { class: 'web-note' }, h('b', null, '単一HTML版'),
+      '入力したデータは、このパソコンのブラウザ（Edge・Chrome など）の中にだけ保存されます（ほかの人・ほかのパソコンとは共有されません）。ブラウザの閲覧データを消すと消えるため、定期的に ',
+      dl('/api/backup', 'バックアップを書き出す', { class: 'btn btn-sm' }), ' でファイルに保存してください。'))
+    // 保存の問題（ほかのタブが保存した・保存できない）を赤い帯で知らせる。ほかのタブが保存したときは「読み込み直す」ボタンも出す
+    const showProblem = ({ msg, reload }) => {
+      let el = document.getElementById('storageProblem')
+      if (!el) { el = h('div', { id: 'storageProblem', class: 'alert alert-err', role: 'alert', style: 'margin:8px 18px' }); document.querySelector('.web-note')?.after(el) }
+      el.replaceChildren(msg, reload ? h('button', { class: 'btn btn-sm', style: 'margin-left:8px', onclick: () => location.reload() }, 'ページを読み込み直す') : null)
+    }
+    window.addEventListener('finnote:storage', (e) => showProblem(e.detail))
+    if (window.FINNOTE_STORAGE_PROBLEM) showProblem(window.FINNOTE_STORAGE_PROBLEM)
+  } else if (S.web) {
     document.querySelector('.app-header')?.after(h('div', { class: 'web-note' }, h('b', null, 'Web版（確認用）'),
       'パソコン・スマートフォンのブラウザだけで動きます。入力したデータはこの端末のブラウザにだけ保存されます。Excel出力・収集パッケージの出力などのダウンロードは PC版（パソコンで起動する版）で利用できます。'))
   }

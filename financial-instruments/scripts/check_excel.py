@@ -6,10 +6,15 @@
   2. 明細：円換算（現地通貨 × 期末レート）と時価（割引計算シートの現在価値の合計）＝ アプリのノードの値
   3. 割引計算：割引係数・現在価値 ＝ アプリのノードの値
 設定（単位・端数処理）を変えた複数のパターンで確かめる。
+PC版（Python・openpyxl）の出力と、単一HTML版（JavaScript・finnote/static/engine/export.js）の出力の両方を確かめる
+（単一HTML版は node が必要。計算の答えは Python 版の計算で照合する）。
 """
 from __future__ import annotations
 
+import json
+import os
 import re
+import shutil
 import subprocess
 import sys
 import tempfile
@@ -56,7 +61,31 @@ def add_edge_cases(st: Store) -> None:
         st.set_cy("P01", y, c2)
 
 
-def main(settings: dict | None = None, edge: bool = False) -> int:
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def soffice() -> str:
+    """LibreOffice の場所（PATH になければ、Windows・Mac の標準のインストール先を探す）"""
+    for c in [shutil.which("soffice"), shutil.which("soffice.exe"),
+              os.path.join(os.environ.get("ProgramFiles", r"C:\Program Files"), "LibreOffice", "program", "soffice.exe"),
+              os.path.join(os.environ.get("ProgramFiles(x86)", r"C:\Program Files (x86)"), "LibreOffice", "program", "soffice.exe"),
+              "/Applications/LibreOffice.app/Contents/MacOS/soffice"]:
+        if c and Path(c).exists():
+            return c
+    raise SystemExit("LibreOffice が見つかりません（https://ja.libreoffice.org/ から入れてください）")
+
+
+def js_export(state: dict, out: Path) -> bytes:
+    """単一HTML版（JavaScript）の Excel 出力を node で作る"""
+    r = subprocess.run(["node", str(ROOT / "scripts" / "run_js_export.mjs")],
+                       input=json.dumps([{"kind": "export", "state": state, "out": str(out)}], ensure_ascii=False),
+                       capture_output=True, text=True, encoding="utf-8", timeout=300)
+    if r.returncode:
+        raise SystemExit("単一HTML版の Excel 出力を作れませんでした：" + r.stderr)
+    return out.read_bytes()
+
+
+def main(settings: dict | None = None, edge: bool = False, web: bool = False) -> int:
     tmp = Path(tempfile.mkdtemp())
     st = Store(tmp / "data")
     demo.load(st)
@@ -68,9 +97,13 @@ def main(settings: dict | None = None, edge: bool = False) -> int:
     calc = compute_all(state)
     T = calc["trace"]
     src = tmp / "注記.xlsx"
-    src.write_bytes(export_xlsx(state, calc))
+    if web:
+        js_export(state, src)
+    else:
+        src.write_bytes(export_xlsx(state, calc))
     out = tmp / "out"
-    subprocess.run(["soffice", "--headless", "--calc", "--convert-to", "xlsx", "--outdir", str(out), str(src)],
+    subprocess.run([soffice(), f"-env:UserInstallation=file:///{(tmp / 'lo').as_posix().lstrip('/')}", "--headless", "--calc",
+                    "--convert-to", "xlsx", "--outdir", str(out), str(src)],
                    check=True, capture_output=True, timeout=240)
     wb = load_workbook(out / src.name, data_only=True)
     errors, checked = [], 0
@@ -149,6 +182,7 @@ def main(settings: dict | None = None, edge: bool = False) -> int:
     if n_chk < 4:
         errors.append(f"返済・回収予定の集計の照合の行が少なすぎます（{n_chk}行）")
     label = (settings or "既定（千円・切捨て）") if not edge else "境界ケースを追加"
+    label = f"{'単一HTML版' if web else 'PC版'} {label}"
     print(f"[{label}] 照合したセル {checked}件：" + ("OK（Excel の数式で再計算した値はアプリの計算と一致しました）" if not errors else f"不一致 {len(errors)}件"))
     for e in errors[:40]:
         print("  ", e)
@@ -156,8 +190,12 @@ def main(settings: dict | None = None, edge: bool = False) -> int:
 
 
 if __name__ == "__main__":
-    rc = main()
-    rc |= main({"unit": "million"})
-    rc |= main({"rounding": "round"})
-    rc |= main(edge=True)
+    rc = 0
+    for web in ([False, True] if shutil.which("node") else [False]):
+        rc |= main(web=web)
+        rc |= main({"unit": "million"}, web=web)
+        rc |= main({"rounding": "round"}, web=web)
+        rc |= main(edge=True, web=web)
+    if not shutil.which("node"):
+        print("node がないため、単一HTML版の Excel 出力の照合は省略しました")
     raise SystemExit(rc)

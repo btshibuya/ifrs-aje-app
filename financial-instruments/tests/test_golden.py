@@ -60,4 +60,5 @@ def test_demo_still_produces_golden_input():
         s = Store(Path(tmp) / "d")
         demo.load(s)
         st = json.loads(json.dumps(s.state(), ensure_ascii=False))
+        s.db.close()   # Windows では、開いたままのデータベースのファイルを消せないため閉じてから片付ける
     _same(st, _load("デモの入力.json"), "デモの入力")

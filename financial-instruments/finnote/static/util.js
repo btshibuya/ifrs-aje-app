@@ -1,6 +1,6 @@
 // 共通の部品：DOM の組立て、API、数値の表示、グローバルな状態
 
-export const S = { meta: null, state: null, calc: null, who: '', panelStack: [], web: !!window.FINNOTE_WEB, route: '#/' }
+export const S = { meta: null, state: null, calc: null, who: '', panelStack: [], web: !!window.FINNOTE_WEB, standalone: !!window.FINNOTE_STANDALONE, route: '#/' }
 
 export function h(tag, attrs, ...kids) {
   const el = document.createElement(tag)
@@ -181,9 +181,25 @@ export function ask(message, { ok = 'OK', cancel = 'キャンセル', danger = f
 }
 export const say = (message) => ask(message, { cancel: null })
 
-// ---- ダウンロード（Web版では使えないので、PC版での利用を案内する） ----
+// ---- ダウンロード：PC版はサーバーからのリンク。単一HTML版はブラウザの中でファイルを作って保存する。
+//      Web版（claude.ai のページ）ではダウンロードできないので、PC版・単一HTML版での利用を案内する ----
+export function saveFile(f) {
+  const url = URL.createObjectURL(new Blob([f.bytes], { type: f.type }))
+  const a = h('a', { href: url, download: f.name, style: 'display:none' })
+  document.body.append(a)
+  a.click()
+  a.remove()
+  setTimeout(() => URL.revokeObjectURL(url), 60000)
+}
 export function dl(href, label, attrs = {}) {
   if (!S.web) return h('a', { ...attrs, href }, label)
-  return h('button', { ...attrs, class: (attrs.class || 'btn') + ' web-off', title: 'ファイルのダウンロードは PC版（ローカル起動）で利用できます',
-    onclick: () => say('ファイルのダウンロード（Excel出力・収集パッケージの出力・原本のダウンロード）は、PC版（パソコンで起動する版）で利用できます。\nこのページでは、画面での確認・入力・計算と、収集パッケージの取込みができます。') }, label)
+  if (S.standalone) {
+    return h('button', { ...attrs, class: attrs.class || 'btn', onclick: async (e) => {
+      const b = e.currentTarget
+      b.disabled = true
+      try { saveFile(await api.get(href)); toast('ファイルを作りました（ブラウザの「ダウンロード」に保存されます）', 3000) } catch (err) { say('ファイルを作れませんでした：' + err.message) } finally { b.disabled = false }
+    } }, label)
+  }
+  return h('button', { ...attrs, class: (attrs.class || 'btn') + ' web-off', title: 'ファイルのダウンロードは PC版（ローカル起動）・単一HTML版で利用できます',
+    onclick: () => say('ファイルのダウンロード（Excel出力・収集パッケージの出力・原本のダウンロード）は、PC版（パソコンで起動する版）か単一HTML版（配布用の1ファイル）で利用できます。\nこのページでは、画面での確認・入力・計算と、収集パッケージの取込みができます。') }, label)
 }
