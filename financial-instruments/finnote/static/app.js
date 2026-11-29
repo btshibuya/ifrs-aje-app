@@ -106,7 +106,7 @@ function elimPage() {
     h('div', { class: 'small sub' }, '明細の「グループ内の相手先」に会社コードがある行は、連結の注記から除きます（注記のセルは「消去前 − グループ内取引の消去」の式になります）。貸し手の債権と借り手の債務が一致するかを照合します。'),
     ws.length ? h('div', { class: 'alert alert-warn' }, h('ul', null, ws.map((w) => h('li', null, w.text)))) : h('div', { class: 'alert alert-ok' }, '債権と債務・利息・未収未払利息は一致しています'),
     h('h3', null, '内部取引の消去額（貸し手と借り手の組ごと・円換算後）'),
-    h('div', { class: 'small sub' }, '元本は期末残高、当期の利息は期中の残高 × 利率の日割りの合計（推定）、未収・未払利息は期末残高 × 利率 × 直前の約定日から期末日までの日数 ÷ 365。数値を押すと計算過程を確かめられます。'),
+    h('div', { class: 'small sub' }, `元本は期末残高、当期の利息は期中の残高 × 利率の日割りの合計（自動計算。明細に実際の額を入力し「手入力を優先」にしたときは実際の額）、未収・未払利息は期末残高 × 利率 × 直前の約定日（実行日）から期末日までの日数 ÷ ${S.state?.group?.days_basis || 365}（利息の前払いは前払（前受）利息）。在外子会社の利息は期中平均レート、国内会社の外貨建ては利払日のレートで円に換算。数値を押すと計算過程を確かめられます。`),
     ['prior', 'cur'].map((y) => h('div', null, h('div', { class: 'small', style: 'margin:6px 0' }, h('span', { class: 'yr-tag' }, y === 'cur' ? '当期' : '前期'), periodName(y)),
       (S.calc.notes[y].ic_pairs || []).length ? h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' },
         h('thead', null, h('tr', null, ['貸し手 → 借り手', '項目', '貸し手の計上額', '借り手の計上額', '差', '消去の仕訳（例）'].map((t) => h('th', null, t)))),

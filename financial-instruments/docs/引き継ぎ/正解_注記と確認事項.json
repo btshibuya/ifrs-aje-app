@@ -1,0 +1,4828 @@
+{
+ "companies": {
+  "P01:cur": {
+   "items": {
+    "p01000": {
+     "account": "cash",
+     "anchor": null,
+     "base": "P01:cur:it:p01000:book",
+     "branch": "",
+     "collateral": "",
+     "currency": "JPY",
+     "fx": null,
+     "ic": "",
+     "lender": "",
+     "lender_key": "ext:現金及び預金／",
+     "lender_label": "現金及び預金",
+     "maturity": null,
+     "measure": "omit",
+     "method": null,
+     "name": "現金及び預金",
+     "rate": null,
+     "rowkey": "cash",
+     "start": null,
+     "terms": null
+    },
+    "p01001": {
+     "account": "notes_ar",
+     "anchor": null,
+     "base": "P01:cur:it:p01001:book",
+     "branch": "",
+     "collateral": "",
+     "currency": "JPY",
+     "fx": null,
+     "ic": "",
+     "lender": "",
+     "lender_key": "ext:受取手形及び売掛金／",
+     "lender_label": "受取手形及び売掛金",
+     "maturity": null,
+     "measure": "omit",
+     "method": null,
+     "name": "受取手形及び売掛金",
+     "rate": null,
+     "rowkey": "notes_ar",
+     "start": null,
+     "terms": null
+    },
+    "p01002": {
+     "account": "securities",
+     "afs_side": "gain",
+     "anchor": null,
+     "base": "P01:cur:it:p01002:book",
+     "branch": "",
+     "collateral": "",
+     "currency": "JPY",
+     "fx": null,
+     "ic": "",
+     "lender": "",
+     "lender_key": "ext:上場株式（株式会社アルファ）／",
+     "lender_label": "上場株式（株式会社アルファ）",
+     "level": 1,
+     "level_guess": 1,
+     "level_override": false,
+     "maturity": null,
+     "measure": "fv",
+     "method": "quoted",
+     "name": "上場株式（株式会社アルファ）",
+     "rate": null,
+     "rowkey": "securities:afs",
+     "start": null,
+     "terms": null
+    },
+    "p01003": {
+     "account": "securities",
+     "afs_side": "loss",
+     "anchor": null,
+     "base": "P01:cur:it:p01003:book",
+     "branch": "",
+     "collateral": "",
+     "currency": "JPY",
+     "fx": null,
+     "ic": "",
+     "lender": "",
+     "lender_key": "ext:上場株式（ベータ工業株式会社）／",
+     "lender_label": "上場株式（ベータ工業株式会社）",
+     "level": 1,
+     "level_guess": 1,
+     "level_override": false,
+     "maturity": null,
+     "measure": "fv",
+     "method": "quoted",
+     "name": "上場株式（ベータ工業株式会社）",
+     "rate": null,
+     "rowkey": "securities:afs",
+     "start": null,
+     "terms": null
+    },
+    "p01004": {
+     "account": "securities",
+     "afs_side": "gain",
+     "anchor": null,
+     "base": "P01:cur:it:p01004:book",
+     "branch": "",
+     "collateral": "",
+     "currency": "JPY",
+     "fx": null,
+     "ic": "",
+     "lender": "",
+     "lender_key": "ext:社債（ガンマ株式会社 第5回）／",
+     "lender_label": "社債（ガンマ株式会社 第5回）",
+     "level": 2,
+     "level_guess": 2,
+     "level_override": false,
+     "maturity": "2029-09-30",
+     "measure": "fv",
+     "method": "quoted",
+     "name": "社債（ガンマ株式会社 第5回）",
+     "rate": null,
+     "rowkey": "securities:afs",
+     "start": null,
+     "terms": null
+    },
+    "p01005": {
+     "account": "securities",
+     "afs_side": "gain",
+     "anchor": null,
+     "base": "P01:cur:it:p01005:book",
+     "branch": "",
+     "collateral": "",
+     "currency": "JPY",
+     "fx": null,
+     "ic": "",
+     "lender": "",
+     "lender_key": "ext:投資信託（国内債券ファンド）／",
+     "lender_label": "投資信託（国内債券ファンド）",
+     "level": 2,
+     "level_guess": 1,
+     "level_override": true,
+     "maturity": null,
+     "measure": "fv",
+     "method": "quoted",
+     "name": "投資信託（国内債券ファンド）",
+     "rate": null,
+     "rowkey": "securities:afs",
+     "start": null,
+     "terms": null
+    },
+    "p01006": {
+     "account": "securities",
+     "anchor": null,
+     "base": "P01:cur:it:p01006:book",
+     "branch": "",
+     "collateral": "",
+     "currency": "JPY",
+     "fx": null,
+     "ic": "",
+     "lender": "",
+     "lender_key": "ext:国債（第350回 利付国債）／",
+     "lender_label": "国債（第350回 利付国債）",
+     "level": 1,
+     "level_guess": 2,
+     "level_override": true,
+     "maturity": "2031-03-20",
+     "measure": "amort",
+     "method": "quoted",
+     "name": "国債（第350回 利付国債）",
+     "rate": null,
+     "rowkey": "securities:htm",
+     "start": null,
+     "terms": null
+    },
+    "p01007": {
+     "account": "securities",
+     "anchor": null,
+     "base": "P01:cur:it:p01007:book",
+     "branch": "",
+     "collateral": "",
+     "currency": "JPY",
+     "fx": null,
+     "ic": "",
+     "lender": "",
+     "lender_key": "ext:関連会社株式（デルタ株式会社）／",
+     "lender_label": "関連会社株式（デルタ株式会社）",
+     "level": 1,
+     "level_guess": 1,
+     "level_override": false,
+     "maturity": null,
+     "measure": "amort",
+     "method": "quoted",
+     "name": "関連会社株式（デルタ株式会社）",
+     "rate": null,
+     "rowkey": "securities:affil",
+     "start": null,
+     "terms": null
+    },
+    "p01008": {
+     "account": "securities",
+     "anchor": null,
+     "base": "P01:cur:it:p01008:book",
+     "branch": "",
+     "collateral": "",
+     "currency": "JPY",
+     "fx": null,
+     "ic": "",
+     "lender": "",
+     "lender_key": "ext:非上場株式（イプシロン株式会社）／",
+     "lender_label": "非上場株式（イプシロン株式会社）",
+     "maturity": null,
+     "measure": "nomkt",
+     "method": null,
+     "name": "非上場株式（イプシロン株式会社）",
+     "rate": null,
+     "rowkey": "securities:no_market",
+     "start": null,
+     "terms": null
+    },
+    "p01009": {
+     "acc_kind": "accrued",
+     "account": "lt_loans",
+     "anchor": "2031-06-30",
+     "base": "P01:cur:it:p01009:book",
+     "branch": "",
+     "collateral": "",
+     "currency": "JPY",
+     "dr_basis": "同様の新規貸付を行った場合に想定される利率",
+     "fx": null,
+     "ic": "S01",
+     "lender": "",
+     "lender_key": "group:S01",
+     "lender_label": "S01 サンプル工業株式会社（グループ会社）",
+     "level": 2,
+     "level_guess": 2,
+     "level_override": false,
+     "maturity": "2031-06-30",
+     "measure": "amort",
+     "method": "dcf",
+     "name": "S01 国内子会社への貸付金",
+     "rate": 0.01,
+     "rowkey": "lt_loans",
+     "start": "2022-06-30"
+    },
+    "p01010": {
+     "acc_kind": "accrued",
+     "account": "lt_loans",
+     "anchor": "2032-03-31",
+     "base": "P01:cur:it:p01010:book",
+     "branch": "",
+     "collateral": "",
+     "currency": "JPY",
+     "dr_basis": "同様の新規貸付を行った場合に想定される利率",
+     "fx": null,
+     "ic": "",
+     "lender": "従業員（住宅資金貸付制度）",
+     "lender_key": "ext:従業員（住宅資金貸付制度）／",
+     "lender_label": "従業員（住宅資金貸付制度）",
+     "level": 2,
+     "level_guess": 2,
+     "level_override": false,
+     "maturity": "2032-03-31",
+     "measure": "amort",
+     "method": "dcf",
+     "name": "従業員貸付金",
+     "rate": 0.005,
+     "rowkey": "lt_loans",
+     "start": "2022-04-01"
+    },
+    "p01011": {
+     "acc_kind": "accrued",
+     "account": "deposits",
+     "anchor": null,
+     "base": "P01:cur:it:p01011:book",
+     "branch": "",
+     "collateral": "",
+     "currency": "JPY",
+     "dr_basis": "国債の利回り等の適切な指標",
+     "fx": null,
+     "ic": "",
+     "lender": "丸の内ビルディング株式会社",
+     "lender_key": "ext:丸の内ビルディング株式会社／",
+     "lender_label": "丸の内ビルディング株式会社",
+     "level": 2,
+     "level_guess": 2,
+     "level_override": false,
+     "maturity": "2036-03-31",
+     "measure": "amort",
+     "method": "dcf",
+     "name": "本社事務所の敷金",
+     "rate": 0.0,
+     "rowkey": "deposits",
+     "start": "2016-04-01"
+    },
+    "p01012": {
+     "account": "payables",
+     "anchor": null,
+     "base": "P01:cur:it:p01012:book",
+     "branch": "",
+     "collateral": "",
+     "currency": "JPY",
+     "fx": null,
+     "ic": "",
+     "lender": "",
+     "lender_key": "ext:支払手形及び買掛金／",
+     "lender_label": "支払手形及び買掛金",
+     "maturity": null,
+     "measure": "omit",
+     "method": null,
+     "name": "支払手形及び買掛金",
+     "rate": null,
+     "rowkey": "payables",
+     "start": null,
+     "terms": null
+    },
+    "p01013": {
+     "acc_kind": "accrued",
+     "account": "st_loans",
+     "anchor": "2027-09-30",
+     "base": "P01:cur:it:p01013:book",
+     "branch": "本店営業部",
+     "collateral": "",
+     "currency": "JPY",
+     "fx": null,
+     "ic": "",
+     "lender": "A銀行",
+     "lender_key": "ext:A銀行／本店営業部",
+     "lender_label": "A銀行／本店営業部",
+     "maturity": "2027-09-30",
+     "measure": "omit",
+     "method": null,
+     "name": "短期借入金（A銀行）",
+     "rate": 0.008,
+     "rowkey": "st_loans",
+     "start": "2026-09-30"
+    },
+    "p01014": {
+     "acc_kind": "accrued",
+     "account": "bonds",
+     "anchor": "2030-09-30",
+     "base": "P01:cur:it:p01014:book",
+     "branch": "",
+     "collateral": "無担保",
+     "currency": "JPY",
+     "fx": null,
+     "ic": "",
+     "lender": "（公募・振替社債）",
+     "lender_key": "ext:（公募・振替社債）／",
+     "lender_label": "（公募・振替社債）",
+     "level": 2,
+     "level_guess": 2,
+     "level_override": false,
+     "maturity": "2030-09-30",
+     "measure": "amort",
+     "method": "manual",
+     "name": "第1回無担保社債",
+     "rate": 0.006,
+     "rowkey": "bonds",
+     "start": "2023-09-29"
+    },
+    "p01015": {
+     "acc_kind": "accrued",
+     "account": "lt_debt",
+     "anchor": "2031-12-31",
+     "base": "P01:cur:it:p01015:book",
+     "branch": "本店営業部",
+     "collateral": "",
+     "currency": "JPY",
+     "dr_basis": "同様の新規借入を行った場合に想定される利率",
+     "fx": null,
+     "ic": "",
+     "lender": "A銀行",
+     "lender_key": "ext:A銀行／本店営業部",
+     "lender_label": "A銀行／本店営業部",
+     "level": 2,
+     "level_guess": 2,
+     "level_override": false,
+     "maturity": "2031-12-31",
+     "measure": "amort",
+     "method": "dcf",
+     "name": "長期借入金（A銀行・固定金利）",
+     "rate": 0.009,
+     "rowkey": "lt_debt",
+     "start": "2021-12-30"
+    },
+    "p01016": {
+     "acc_kind": "accrued",
+     "account": "lt_debt",
+     "anchor": null,
+     "base": "P01:cur:it:p01016:book",
+     "branch": "丸の内支店",
+     "collateral": "",
+     "currency": "JPY",
+     "fx": null,
+     "ic": "",
+     "lender": "B銀行",
+     "lender_key": "ext:B銀行／丸の内支店",
+     "lender_label": "B銀行／丸の内支店",
+     "level": 2,
+     "level_guess": 2,
+     "level_override": false,
+     "maturity": null,
+     "measure": "amort",
+     "method": "book",
+     "name": "長期借入金（B銀行・変動金利）",
+     "rate": null,
+     "rowkey": "lt_debt",
+     "start": "2025-09-30",
+     "terms": null
+    },
+    "p01017": {
+     "acc_kind": "accrued",
+     "account": "lease",
+     "anchor": "2030-03-31",
+     "base": "P01:cur:it:p01017:book",
+     "branch": "",
+     "collateral": "",
+     "currency": "JPY",
+     "dr_basis": "同様の新規リース取引を行った場合に想定される利率",
+     "fx": null,
+     "ic": "",
+     "lender": "Dリース株式会社",
+     "lender_key": "ext:Dリース株式会社／",
+     "lender_label": "Dリース株式会社",
+     "level": 2,
+     "level_guess": 2,
+     "level_override": false,
+     "maturity": "2030-03-31",
+     "measure": "amort",
+     "method": "dcf",
+     "name": "リース債務",
+     "rate": 0.0,
+     "rowkey": "lease",
+     "start": "2025-04-01"
+    },
+    "p01018": {
+     "account": "derivatives",
+     "anchor": null,
+     "base": "P01:cur:it:p01018:book",
+     "branch": "",
+     "collateral": "",
+     "currency": "JPY",
+     "fx": null,
+     "ic": "",
+     "lender": "",
+     "lender_key": "ext:為替予約（米ドル買）／",
+     "lender_label": "為替予約（米ドル買）",
+     "level": 2,
+     "level_guess": 2,
+     "level_override": false,
+     "maturity": null,
+     "measure": "fv",
+     "method": "manual",
+     "name": "為替予約（米ドル買）",
+     "rate": null,
+     "rowkey": "derivatives:l",
+     "start": null,
+     "terms": null
+    },
+    "p01019": {
+     "account": "derivatives",
+     "anchor": null,
+     "base": "P01:cur:it:p01019:book",
+     "branch": "",
+     "collateral": "",
+     "currency": "JPY",
+     "fx": null,
+     "ic": "",
+     "lender": "",
+     "lender_key": "ext:金利スワップ（変動受・固定払）／",
+     "lender_label": "金利スワップ（変動受・固定払）",
+     "level": 2,
+     "level_guess": 2,
+     "level_override": false,
+     "maturity": null,
+     "measure": "fv",
+     "method": "manual",
+     "name": "金利スワップ（変動受・固定払）",
+     "rate": null,
+     "rowkey": "derivatives:a",
+     "start": null,
+     "terms": null
+    },
+    "p01020": {
+     "acc_kind": "accrued",
+     "account": "lt_debt",
+     "anchor": "2031-01-31",
+     "base": "P01:cur:it:p01020:book",
+     "branch": "ニューヨーク支店",
+     "collateral": "",
+     "currency": "USD",
+     "dr_basis": "同様の新規借入を行った場合に想定される利率",
+     "fx": "P01:cur:fx:USD",
+     "ic": "",
+     "lender": "E銀行",
+     "lender_key": "ext:E銀行／ニューヨーク支店",
+     "lender_label": "E銀行／ニューヨーク支店",
+     "level": 2,
+     "level_guess": 2,
+     "level_override": false,
+     "maturity": "2031-01-31",
+     "measure": "amort",
+     "method": "dcf",
+     "name": "長期借入金（E銀行・米ドル建て）",
+     "rate": 0.048,
+     "rowkey": "lt_debt",
+     "start": "2025-07-31"
+    }
+   },
+   "warnings": []
+  },
+  "P01:prior": {
+   "items": {
+    "p01000": {
+     "account": "cash",
+     "anchor": null,
+     "base": "P01:prior:it:p01000:book",
+     "branch": "",
+     "collateral": "",
+     "currency": "JPY",
+     "fx": null,
+     "ic": "",
+     "lender": "",
+     "lender_key": "ext:現金及び預金／",
+     "lender_label": "現金及び預金",
+     "maturity": null,
+     "measure": "omit",
+     "method": null,
+     "name": "現金及び預金",
+     "rate": null,
+     "rowkey": "cash",
+     "start": null,
+     "terms": null
+    },
+    "p01001": {
+     "account": "notes_ar",
+     "anchor": null,
+     "base": "P01:prior:it:p01001:book",
+     "branch": "",
+     "collateral": "",
+     "currency": "JPY",
+     "fx": null,
+     "ic": "",
+     "lender": "",
+     "lender_key": "ext:受取手形及び売掛金／",
+     "lender_label": "受取手形及び売掛金",
+     "maturity": null,
+     "measure": "omit",
+     "method": null,
+     "name": "受取手形及び売掛金",
+     "rate": null,
+     "rowkey": "notes_ar",
+     "start": null,
+     "terms": null
+    },
+    "p01002": {
+     "account": "securities",
+     "afs_side": "gain",
+     "anchor": null,
+     "base": "P01:prior:it:p01002:book",
+     "branch": "",
+     "collateral": "",
+     "currency": "JPY",
+     "fx": null,
+     "ic": "",
+     "lender": "",
+     "lender_key": "ext:上場株式（株式会社アルファ）／",
+     "lender_label": "上場株式（株式会社アルファ）",
+     "level": 1,
+     "level_guess": 1,
+     "level_override": false,
+     "maturity": null,
+     "measure": "fv",
+     "method": "quoted",
+     "name": "上場株式（株式会社アルファ）",
+     "rate": null,
+     "rowkey": "securities:afs",
+     "start": null,
+     "terms": null
+    },
+    "p01003": {
+     "account": "securities",
+     "afs_side": "loss",
+     "anchor": null,
+     "base": "P01:prior:it:p01003:book",
+     "branch": "",
+     "collateral": "",
+     "currency": "JPY",
+     "fx": null,
+     "ic": "",
+     "lender": "",
+     "lender_key": "ext:上場株式（ベータ工業株式会社）／",
+     "lender_label": "上場株式（ベータ工業株式会社）",
+     "level": 1,
+     "level_guess": 1,
+     "level_override": false,
+     "maturity": null,
+     "measure": "fv",
+     "method": "quoted",
+     "name": "上場株式（ベータ工業株式会社）",
+     "rate": null,
+     "rowkey": "securities:afs",
+     "start": null,
+     "terms": null
+    },
+    "p01004": {
+     "account": "securities",
+     "afs_side": "loss",
+     "anchor": null,
+     "base": "P01:prior:it:p01004:book",
+     "branch": "",
+     "collateral": "",
+     "currency": "JPY",
+     "fx": null,
+     "ic": "",
+     "lender": "",
+     "lender_key": "ext:社債（ガンマ株式会社 第5回）／",
+     "lender_label": "社債（ガンマ株式会社 第5回）",
+     "level": 2,
+     "level_guess": 2,
+     "level_override": false,
+     "maturity": "2029-09-30",
+     "measure": "fv",
+     "method": "quoted",
+     "name": "社債（ガンマ株式会社 第5回）",
+     "rate": null,
+     "rowkey": "securities:afs",
+     "start": null,
+     "terms": null
+    },
+    "p01005": {
+     "account": "securities",
+     "afs_side": "gain",
+     "anchor": null,
+     "base": "P01:prior:it:p01005:book",
+     "branch": "",
+     "collateral": "",
+     "currency": "JPY",
+     "fx": null,
+     "ic": "",
+     "lender": "",
+     "lender_key": "ext:投資信託（国内債券ファンド）／",
+     "lender_label": "投資信託（国内債券ファンド）",
+     "level": 2,
+     "level_guess": 1,
+     "level_override": true,
+     "maturity": null,
+     "measure": "fv",
+     "method": "quoted",
+     "name": "投資信託（国内債券ファンド）",
+     "rate": null,
+     "rowkey": "securities:afs",
+     "start": null,
+     "terms": null
+    },
+    "p01006": {
+     "account": "securities",
+     "anchor": null,
+     "base": "P01:prior:it:p01006:book",
+     "branch": "",
+     "collateral": "",
+     "currency": "JPY",
+     "fx": null,
+     "ic": "",
+     "lender": "",
+     "lender_key": "ext:国債（第350回 利付国債）／",
+     "lender_label": "国債（第350回 利付国債）",
+     "level": 1,
+     "level_guess": 2,
+     "level_override": true,
+     "maturity": "2031-03-20",
+     "measure": "amort",
+     "method": "quoted",
+     "name": "国債（第350回 利付国債）",
+     "rate": null,
+     "rowkey": "securities:htm",
+     "start": null,
+     "terms": null
+    },
+    "p01007": {
+     "account": "securities",
+     "anchor": null,
+     "base": "P01:prior:it:p01007:book",
+     "branch": "",
+     "collateral": "",
+     "currency": "JPY",
+     "fx": null,
+     "ic": "",
+     "lender": "",
+     "lender_key": "ext:関連会社株式（デルタ株式会社）／",
+     "lender_label": "関連会社株式（デルタ株式会社）",
+     "level": 1,
+     "level_guess": 1,
+     "level_override": false,
+     "maturity": null,
+     "measure": "amort",
+     "method": "quoted",
+     "name": "関連会社株式（デルタ株式会社）",
+     "rate": null,
+     "rowkey": "securities:affil",
+     "start": null,
+     "terms": null
+    },
+    "p01008": {
+     "account": "securities",
+     "anchor": null,
+     "base": "P01:prior:it:p01008:book",
+     "branch": "",
+     "collateral": "",
+     "currency": "JPY",
+     "fx": null,
+     "ic": "",
+     "lender": "",
+     "lender_key": "ext:非上場株式（イプシロン株式会社）／",
+     "lender_label": "非上場株式（イプシロン株式会社）",
+     "maturity": null,
+     "measure": "nomkt",
+     "method": null,
+     "name": "非上場株式（イプシロン株式会社）",
+     "rate": null,
+     "rowkey": "securities:no_market",
+     "start": null,
+     "terms": null
+    },
+    "p01009": {
+     "acc_kind": "accrued",
+     "account": "lt_loans",
+     "anchor": "2031-06-30",
+     "base": "P01:prior:it:p01009:book",
+     "branch": "",
+     "collateral": "",
+     "currency": "JPY",
+     "dr_basis": "同様の新規貸付を行った場合に想定される利率",
+     "fx": null,
+     "ic": "S01",
+     "lender": "",
+     "lender_key": "group:S01",
+     "lender_label": "S01 サンプル工業株式会社（グループ会社）",
+     "level": 2,
+     "level_guess": 2,
+     "level_override": false,
+     "maturity": "2031-06-30",
+     "measure": "amort",
+     "method": "dcf",
+     "name": "S01 国内子会社への貸付金",
+     "rate": 0.01,
+     "rowkey": "lt_loans",
+     "start": "2022-06-30"
+    },
+    "p01010": {
+     "acc_kind": "accrued",
+     "account": "lt_loans",
+     "anchor": "2032-03-31",
+     "base": "P01:prior:it:p01010:book",
+     "branch": "",
+     "collateral": "",
+     "currency": "JPY",
+     "dr_basis": "同様の新規貸付を行った場合に想定される利率",
+     "fx": null,
+     "ic": "",
+     "lender": "従業員（住宅資金貸付制度）",
+     "lender_key": "ext:従業員（住宅資金貸付制度）／",
+     "lender_label": "従業員（住宅資金貸付制度）",
+     "level": 2,
+     "level_guess": 2,
+     "level_override": false,
+     "maturity": "2032-03-31",
+     "measure": "amort",
+     "method": "dcf",
+     "name": "従業員貸付金",
+     "rate": 0.005,
+     "rowkey": "lt_loans",
+     "start": "2022-04-01"
+    },
+    "p01011": {
+     "acc_kind": "accrued",
+     "account": "deposits",
+     "anchor": null,
+     "base": "P01:prior:it:p01011:book",
+     "branch": "",
+     "collateral": "",
+     "currency": "JPY",
+     "dr_basis": "国債の利回り等の適切な指標",
+     "fx": null,
+     "ic": "",
+     "lender": "丸の内ビルディング株式会社",
+     "lender_key": "ext:丸の内ビルディング株式会社／",
+     "lender_label": "丸の内ビルディング株式会社",
+     "level": 2,
+     "level_guess": 2,
+     "level_override": false,
+     "maturity": "2036-03-31",
+     "measure": "amort",
+     "method": "dcf",
+     "name": "本社事務所の敷金",
+     "rate": 0.0,
+     "rowkey": "deposits",
+     "start": "2016-04-01"
+    },
+    "p01012": {
+     "account": "payables",
+     "anchor": null,
+     "base": "P01:prior:it:p01012:book",
+     "branch": "",
+     "collateral": "",
+     "currency": "JPY",
+     "fx": null,
+     "ic": "",
+     "lender": "",
+     "lender_key": "ext:支払手形及び買掛金／",
+     "lender_label": "支払手形及び買掛金",
+     "maturity": null,
+     "measure": "omit",
+     "method": null,
+     "name": "支払手形及び買掛金",
+     "rate": null,
+     "rowkey": "payables",
+     "start": null,
+     "terms": null
+    },
+    "p01013": {
+     "acc_kind": "accrued",
+     "account": "st_loans",
+     "anchor": "2026-09-30",
+     "base": "P01:prior:it:p01013:book",
+     "branch": "本店営業部",
+     "collateral": "",
+     "currency": "JPY",
+     "fx": null,
+     "ic": "",
+     "lender": "A銀行",
+     "lender_key": "ext:A銀行／本店営業部",
+     "lender_label": "A銀行／本店営業部",
+     "maturity": "2026-09-30",
+     "measure": "omit",
+     "method": null,
+     "name": "短期借入金（A銀行）",
+     "rate": 0.008,
+     "rowkey": "st_loans",
+     "start": "2025-09-30"
+    },
+    "p01014": {
+     "acc_kind": "accrued",
+     "account": "bonds",
+     "anchor": "2030-09-30",
+     "base": "P01:prior:it:p01014:book",
+     "branch": "",
+     "collateral": "無担保",
+     "currency": "JPY",
+     "fx": null,
+     "ic": "",
+     "lender": "（公募・振替社債）",
+     "lender_key": "ext:（公募・振替社債）／",
+     "lender_label": "（公募・振替社債）",
+     "level": 2,
+     "level_guess": 2,
+     "level_override": false,
+     "maturity": "2030-09-30",
+     "measure": "amort",
+     "method": "manual",
+     "name": "第1回無担保社債",
+     "rate": 0.006,
+     "rowkey": "bonds",
+     "start": "2023-09-29"
+    },
+    "p01015": {
+     "acc_kind": "accrued",
+     "account": "lt_debt",
+     "anchor": "2031-12-31",
+     "base": "P01:prior:it:p01015:book",
+     "branch": "本店営業部",
+     "collateral": "",
+     "currency": "JPY",
+     "dr_basis": "同様の新規借入を行った場合に想定される利率",
+     "fx": null,
+     "ic": "",
+     "lender": "A銀行",
+     "lender_key": "ext:A銀行／本店営業部",
+     "lender_label": "A銀行／本店営業部",
+     "level": 2,
+     "level_guess": 2,
+     "level_override": false,
+     "maturity": "2031-12-31",
+     "measure": "amort",
+     "method": "dcf",
+     "name": "長期借入金（A銀行・固定金利）",
+     "rate": 0.009,
+     "rowkey": "lt_debt",
+     "start": "2021-12-30"
+    },
+    "p01016": {
+     "acc_kind": "accrued",
+     "account": "lt_debt",
+     "anchor": null,
+     "base": "P01:prior:it:p01016:book",
+     "branch": "丸の内支店",
+     "collateral": "",
+     "currency": "JPY",
+     "fx": null,
+     "ic": "",
+     "lender": "B銀行",
+     "lender_key": "ext:B銀行／丸の内支店",
+     "lender_label": "B銀行／丸の内支店",
+     "level": 2,
+     "level_guess": 2,
+     "level_override": false,
+     "maturity": null,
+     "measure": "amort",
+     "method": "book",
+     "name": "長期借入金（B銀行・変動金利）",
+     "rate": null,
+     "rowkey": "lt_debt",
+     "start": "2025-09-30",
+     "terms": null
+    },
+    "p01017": {
+     "acc_kind": "accrued",
+     "account": "lease",
+     "anchor": "2030-03-31",
+     "base": "P01:prior:it:p01017:book",
+     "branch": "",
+     "collateral": "",
+     "currency": "JPY",
+     "dr_basis": "同様の新規リース取引を行った場合に想定される利率",
+     "fx": null,
+     "ic": "",
+     "lender": "Dリース株式会社",
+     "lender_key": "ext:Dリース株式会社／",
+     "lender_label": "Dリース株式会社",
+     "level": 2,
+     "level_guess": 2,
+     "level_override": false,
+     "maturity": "2030-03-31",
+     "measure": "amort",
+     "method": "dcf",
+     "name": "リース債務",
+     "rate": 0.0,
+     "rowkey": "lease",
+     "start": "2025-04-01"
+    },
+    "p01018": {
+     "account": "derivatives",
+     "anchor": null,
+     "base": "P01:prior:it:p01018:book",
+     "branch": "",
+     "collateral": "",
+     "currency": "JPY",
+     "fx": null,
+     "ic": "",
+     "lender": "",
+     "lender_key": "ext:為替予約（米ドル買）／",
+     "lender_label": "為替予約（米ドル買）",
+     "level": 2,
+     "level_guess": 2,
+     "level_override": false,
+     "maturity": null,
+     "measure": "fv",
+     "method": "manual",
+     "name": "為替予約（米ドル買）",
+     "rate": null,
+     "rowkey": "derivatives:a",
+     "start": null,
+     "terms": null
+    },
+    "p01019": {
+     "account": "derivatives",
+     "anchor": null,
+     "base": "P01:prior:it:p01019:book",
+     "branch": "",
+     "collateral": "",
+     "currency": "JPY",
+     "fx": null,
+     "ic": "",
+     "lender": "",
+     "lender_key": "ext:金利スワップ（変動受・固定払）／",
+     "lender_label": "金利スワップ（変動受・固定払）",
+     "level": 2,
+     "level_guess": 2,
+     "level_override": false,
+     "maturity": null,
+     "measure": "fv",
+     "method": "manual",
+     "name": "金利スワップ（変動受・固定払）",
+     "rate": null,
+     "rowkey": "derivatives:l",
+     "start": null,
+     "terms": null
+    },
+    "p01020": {
+     "acc_kind": "accrued",
+     "account": "lt_debt",
+     "anchor": "2031-01-31",
+     "base": "P01:prior:it:p01020:book",
+     "branch": "ニューヨーク支店",
+     "collateral": "",
+     "currency": "USD",
+     "dr_basis": "同様の新規借入を行った場合に想定される利率",
+     "fx": "P01:prior:fx:USD",
+     "ic": "",
+     "lender": "E銀行",
+     "lender_key": "ext:E銀行／ニューヨーク支店",
+     "lender_label": "E銀行／ニューヨーク支店",
+     "level": 2,
+     "level_guess": 2,
+     "level_override": false,
+     "maturity": "2031-01-31",
+     "measure": "amort",
+     "method": "dcf",
+     "name": "長期借入金（E銀行・米ドル建て）",
+     "rate": 0.048,
+     "rowkey": "lt_debt",
+     "start": "2025-07-31"
+    }
+   },
+   "warnings": []
+  },
+  "S01:cur": {
+   "items": {
+    "s01000": {
+     "account": "cash",
+     "anchor": null,
+     "base": "S01:cur:it:s01000:book",
+     "branch": "",
+     "collateral": "",
+     "currency": "JPY",
+     "fx": null,
+     "ic": "",
+     "lender": "",
+     "lender_key": "ext:現金及び預金／",
+     "lender_label": "現金及び預金",
+     "maturity": null,
+     "measure": "omit",
+     "method": null,
+     "name": "現金及び預金",
+     "rate": null,
+     "rowkey": "cash",
+     "start": null,
+     "terms": null
+    },
+    "s01001": {
+     "account": "notes_ar",
+     "anchor": null,
+     "base": "S01:cur:it:s01001:book",
+     "branch": "",
+     "collateral": "",
+     "currency": "JPY",
+     "fx": null,
+     "ic": "",
+     "lender": "",
+     "lender_key": "ext:売掛金／",
+     "lender_label": "売掛金",
+     "maturity": null,
+     "measure": "omit",
+     "method": null,
+     "name": "売掛金",
+     "rate": null,
+     "rowkey": "notes_ar",
+     "start": null,
+     "terms": null
+    },
+    "s01002": {
+     "account": "securities",
+     "afs_side": "gain",
+     "anchor": null,
+     "base": "S01:cur:it:s01002:book",
+     "branch": "",
+     "collateral": "",
+     "currency": "JPY",
+     "fx": null,
+     "ic": "",
+     "lender": "",
+     "lender_key": "ext:未上場ファンド（ゼータ・パートナーズ）／",
+     "lender_label": "未上場ファンド（ゼータ・パートナーズ）",
+     "level": 3,
+     "level_guess": 3,
+     "level_override": false,
+     "maturity": null,
+     "measure": "fv",
+     "method": "manual",
+     "name": "未上場ファンド（ゼータ・パートナーズ）",
+     "rate": null,
+     "rowkey": "securities:afs",
+     "start": null,
+     "terms": null
+    },
+    "s01003": {
+     "account": "payables",
+     "anchor": null,
+     "base": "S01:cur:it:s01003:book",
+     "branch": "",
+     "collateral": "",
+     "currency": "JPY",
+     "fx": null,
+     "ic": "",
+     "lender": "",
+     "lender_key": "ext:買掛金／",
+     "lender_label": "買掛金",
+     "maturity": null,
+     "measure": "omit",
+     "method": null,
+     "name": "買掛金",
+     "rate": null,
+     "rowkey": "payables",
+     "start": null,
+     "terms": null
+    },
+    "s01004": {
+     "acc_kind": "accrued",
+     "account": "lt_debt",
+     "anchor": "2031-06-30",
+     "base": "S01:cur:it:s01004:book",
+     "branch": "",
+     "collateral": "",
+     "currency": "JPY",
+     "dr_basis": "同様の新規借入を行った場合に想定される利率",
+     "fx": null,
+     "ic": "P01",
+     "lender": "",
+     "lender_key": "group:P01",
+     "lender_label": "P01 サンプルホールディングス株式会社（グループ会社）",
+     "level": 2,
+     "level_guess": 2,
+     "level_override": false,
+     "maturity": "2031-06-30",
+     "measure": "amort",
+     "method": "dcf",
+     "name": "P01 親会社からの借入金",
+     "rate": 0.01,
+     "rowkey": "lt_debt",
+     "start": "2022-06-30"
+    },
+    "s01005": {
+     "acc_kind": "accrued",
+     "account": "lt_debt",
+     "anchor": "2029-03-31",
+     "base": "S01:cur:it:s01005:book",
+     "branch": "横浜支店",
+     "collateral": "",
+     "currency": "JPY",
+     "dr_basis": "同様の新規借入を行った場合に想定される利率",
+     "fx": null,
+     "ic": "",
+     "lender": "C信用金庫",
+     "lender_key": "ext:C信用金庫／横浜支店",
+     "lender_label": "C信用金庫／横浜支店",
+     "level": 2,
+     "level_guess": 2,
+     "level_override": false,
+     "maturity": "2029-03-31",
+     "measure": "amort",
+     "method": "dcf",
+     "name": "長期借入金（C信用金庫）",
+     "rate": 0.011000000000000001,
+     "rowkey": "lt_debt",
+     "start": "2024-03-29"
+    },
+    "s01006": {
+     "acc_kind": "accrued",
+     "account": "lease",
+     "anchor": "2030-03-31",
+     "base": "S01:cur:it:s01006:book",
+     "branch": "",
+     "collateral": "",
+     "currency": "JPY",
+     "dr_basis": "同様の新規リース取引を行った場合に想定される利率",
+     "fx": null,
+     "ic": "",
+     "lender": "Dリース株式会社",
+     "lender_key": "ext:Dリース株式会社／",
+     "lender_label": "Dリース株式会社",
+     "level": 2,
+     "level_guess": 2,
+     "level_override": false,
+     "maturity": "2030-03-31",
+     "measure": "amort",
+     "method": "dcf",
+     "name": "リース債務",
+     "rate": 0.0,
+     "rowkey": "lease",
+     "start": "2025-04-01"
+    },
+    "s01007": {
+     "acc_kind": "prepaid",
+     "account": "st_loans",
+     "anchor": "2027-05-31",
+     "base": "S01:cur:it:s01007:book",
+     "branch": "横浜支店",
+     "collateral": "",
+     "currency": "JPY",
+     "fx": null,
+     "ic": "",
+     "lender": "C信用金庫",
+     "lender_key": "ext:C信用金庫／横浜支店",
+     "lender_label": "C信用金庫／横浜支店",
+     "maturity": "2027-05-31",
+     "measure": "omit",
+     "method": null,
+     "name": "短期借入金（C信用金庫・手形借入）",
+     "rate": 0.012,
+     "rowkey": "st_loans",
+     "start": "2026-05-29"
+    }
+   },
+   "warnings": []
+  },
+  "S01:prior": {
+   "items": {
+    "s01000": {
+     "account": "cash",
+     "anchor": null,
+     "base": "S01:prior:it:s01000:book",
+     "branch": "",
+     "collateral": "",
+     "currency": "JPY",
+     "fx": null,
+     "ic": "",
+     "lender": "",
+     "lender_key": "ext:現金及び預金／",
+     "lender_label": "現金及び預金",
+     "maturity": null,
+     "measure": "omit",
+     "method": null,
+     "name": "現金及び預金",
+     "rate": null,
+     "rowkey": "cash",
+     "start": null,
+     "terms": null
+    },
+    "s01001": {
+     "account": "notes_ar",
+     "anchor": null,
+     "base": "S01:prior:it:s01001:book",
+     "branch": "",
+     "collateral": "",
+     "currency": "JPY",
+     "fx": null,
+     "ic": "",
+     "lender": "",
+     "lender_key": "ext:売掛金／",
+     "lender_label": "売掛金",
+     "maturity": null,
+     "measure": "omit",
+     "method": null,
+     "name": "売掛金",
+     "rate": null,
+     "rowkey": "notes_ar",
+     "start": null,
+     "terms": null
+    },
+    "s01002": {
+     "account": "securities",
+     "afs_side": "gain",
+     "anchor": null,
+     "base": "S01:prior:it:s01002:book",
+     "branch": "",
+     "collateral": "",
+     "currency": "JPY",
+     "fx": null,
+     "ic": "",
+     "lender": "",
+     "lender_key": "ext:未上場ファンド（ゼータ・パートナーズ）／",
+     "lender_label": "未上場ファンド（ゼータ・パートナーズ）",
+     "level": 3,
+     "level_guess": 3,
+     "level_override": false,
+     "maturity": null,
+     "measure": "fv",
+     "method": "manual",
+     "name": "未上場ファンド（ゼータ・パートナーズ）",
+     "rate": null,
+     "rowkey": "securities:afs",
+     "start": null,
+     "terms": null
+    },
+    "s01003": {
+     "account": "payables",
+     "anchor": null,
+     "base": "S01:prior:it:s01003:book",
+     "branch": "",
+     "collateral": "",
+     "currency": "JPY",
+     "fx": null,
+     "ic": "",
+     "lender": "",
+     "lender_key": "ext:買掛金／",
+     "lender_label": "買掛金",
+     "maturity": null,
+     "measure": "omit",
+     "method": null,
+     "name": "買掛金",
+     "rate": null,
+     "rowkey": "payables",
+     "start": null,
+     "terms": null
+    },
+    "s01004": {
+     "acc_kind": "accrued",
+     "account": "lt_debt",
+     "anchor": "2031-06-30",
+     "base": "S01:prior:it:s01004:book",
+     "branch": "",
+     "collateral": "",
+     "currency": "JPY",
+     "dr_basis": "同様の新規借入を行った場合に想定される利率",
+     "fx": null,
+     "ic": "P01",
+     "lender": "",
+     "lender_key": "group:P01",
+     "lender_label": "P01 サンプルホールディングス株式会社（グループ会社）",
+     "level": 2,
+     "level_guess": 2,
+     "level_override": false,
+     "maturity": "2031-06-30",
+     "measure": "amort",
+     "method": "dcf",
+     "name": "P01 親会社からの借入金",
+     "rate": 0.01,
+     "rowkey": "lt_debt",
+     "start": "2022-06-30"
+    },
+    "s01005": {
+     "acc_kind": "accrued",
+     "account": "lt_debt",
+     "anchor": "2029-03-31",
+     "base": "S01:prior:it:s01005:book",
+     "branch": "横浜支店",
+     "collateral": "",
+     "currency": "JPY",
+     "dr_basis": "同様の新規借入を行った場合に想定される利率",
+     "fx": null,
+     "ic": "",
+     "lender": "C信用金庫",
+     "lender_key": "ext:C信用金庫／横浜支店",
+     "lender_label": "C信用金庫／横浜支店",
+     "level": 2,
+     "level_guess": 2,
+     "level_override": false,
+     "maturity": "2029-03-31",
+     "measure": "amort",
+     "method": "dcf",
+     "name": "長期借入金（C信用金庫）",
+     "rate": 0.011000000000000001,
+     "rowkey": "lt_debt",
+     "start": "2024-03-29"
+    },
+    "s01006": {
+     "acc_kind": "accrued",
+     "account": "lease",
+     "anchor": "2030-03-31",
+     "base": "S01:prior:it:s01006:book",
+     "branch": "",
+     "collateral": "",
+     "currency": "JPY",
+     "dr_basis": "同様の新規リース取引を行った場合に想定される利率",
+     "fx": null,
+     "ic": "",
+     "lender": "Dリース株式会社",
+     "lender_key": "ext:Dリース株式会社／",
+     "lender_label": "Dリース株式会社",
+     "level": 2,
+     "level_guess": 2,
+     "level_override": false,
+     "maturity": "2030-03-31",
+     "measure": "amort",
+     "method": "dcf",
+     "name": "リース債務",
+     "rate": 0.0,
+     "rowkey": "lease",
+     "start": "2025-04-01"
+    },
+    "s01007": {
+     "acc_kind": "prepaid",
+     "account": "st_loans",
+     "anchor": "2026-05-29",
+     "base": "S01:prior:it:s01007:book",
+     "branch": "横浜支店",
+     "collateral": "",
+     "currency": "JPY",
+     "fx": null,
+     "ic": "",
+     "lender": "C信用金庫",
+     "lender_key": "ext:C信用金庫／横浜支店",
+     "lender_label": "C信用金庫／横浜支店",
+     "maturity": "2026-05-29",
+     "measure": "omit",
+     "method": null,
+     "name": "短期借入金（C信用金庫・手形借入）",
+     "rate": 0.012,
+     "rowkey": "st_loans",
+     "start": "2025-05-30"
+    }
+   },
+   "warnings": [
+    {
+     "item": null,
+     "tab": "tb",
+     "text": "受取手形及び売掛金：明細の合計と試算表残高の差 -1,000,000.00 JPY"
+    }
+   ]
+  },
+  "S02:cur": {
+   "items": {
+    "s02000": {
+     "account": "cash",
+     "anchor": null,
+     "base": "S02:cur:it:s02000:book",
+     "branch": "",
+     "collateral": "",
+     "currency": "USD",
+     "fx": "S02:cur:fx",
+     "ic": "",
+     "lender": "",
+     "lender_key": "ext:Cash and deposits／",
+     "lender_label": "Cash and deposits",
+     "maturity": null,
+     "measure": "omit",
+     "method": null,
+     "name": "Cash and deposits",
+     "rate": null,
+     "rowkey": "cash",
+     "start": null,
+     "terms": null
+    },
+    "s02001": {
+     "account": "notes_ar",
+     "anchor": null,
+     "base": "S02:cur:it:s02001:book",
+     "branch": "",
+     "collateral": "",
+     "currency": "USD",
+     "fx": "S02:cur:fx",
+     "ic": "",
+     "lender": "",
+     "lender_key": "ext:Accounts receivable／",
+     "lender_label": "Accounts receivable",
+     "maturity": null,
+     "measure": "omit",
+     "method": null,
+     "name": "Accounts receivable",
+     "rate": null,
+     "rowkey": "notes_ar",
+     "start": null,
+     "terms": null
+    },
+    "s02002": {
+     "account": "securities",
+     "afs_side": "loss",
+     "anchor": null,
+     "base": "S02:cur:it:s02002:book",
+     "branch": "",
+     "collateral": "",
+     "currency": "USD",
+     "fx": "S02:cur:fx",
+     "ic": "",
+     "lender": "",
+     "lender_key": "ext:US Treasury Note 2030／",
+     "lender_label": "US Treasury Note 2030",
+     "level": 1,
+     "level_guess": 2,
+     "level_override": true,
+     "maturity": "2030-05-15",
+     "measure": "fv",
+     "method": "quoted",
+     "name": "US Treasury Note 2030",
+     "rate": null,
+     "rowkey": "securities:afs",
+     "start": null,
+     "terms": null
+    },
+    "s02003": {
+     "account": "payables",
+     "anchor": null,
+     "base": "S02:cur:it:s02003:book",
+     "branch": "",
+     "collateral": "",
+     "currency": "USD",
+     "fx": "S02:cur:fx",
+     "ic": "",
+     "lender": "",
+     "lender_key": "ext:Accounts payable／",
+     "lender_label": "Accounts payable",
+     "maturity": null,
+     "measure": "omit",
+     "method": null,
+     "name": "Accounts payable",
+     "rate": null,
+     "rowkey": "payables",
+     "start": null,
+     "terms": null
+    },
+    "s02004": {
+     "acc_kind": "accrued",
+     "account": "lt_debt",
+     "anchor": "2031-01-31",
+     "base": "S02:cur:it:s02004:book",
+     "branch": "Los Angeles Branch",
+     "collateral": "",
+     "currency": "USD",
+     "dr_basis": "同様の新規借入を行った場合に想定される利率（米ドル）",
+     "fx": "S02:cur:fx",
+     "ic": "",
+     "lender": "US Bank",
+     "lender_key": "ext:US Bank／Los Angeles Branch",
+     "lender_label": "US Bank／Los Angeles Branch",
+     "level": 2,
+     "level_guess": 2,
+     "level_override": false,
+     "maturity": "2031-01-31",
+     "measure": "amort",
+     "method": "dcf",
+     "name": "Term loan（US Bank）",
+     "rate": 0.052000000000000005,
+     "rowkey": "lt_debt",
+     "start": "2026-01-30"
+    },
+    "s02005": {
+     "account": "derivatives",
+     "anchor": null,
+     "base": "S02:cur:it:s02005:book",
+     "branch": "",
+     "collateral": "",
+     "currency": "USD",
+     "fx": "S02:cur:fx",
+     "ic": "",
+     "lender": "",
+     "lender_key": "ext:Interest rate swap／",
+     "lender_label": "Interest rate swap",
+     "level": 2,
+     "level_guess": 2,
+     "level_override": false,
+     "maturity": null,
+     "measure": "fv",
+     "method": "manual",
+     "name": "Interest rate swap",
+     "rate": null,
+     "rowkey": "derivatives:a",
+     "start": null,
+     "terms": null
+    }
+   },
+   "warnings": []
+  },
+  "S02:prior": {
+   "items": {
+    "s02000": {
+     "account": "cash",
+     "anchor": null,
+     "base": "S02:prior:it:s02000:book",
+     "branch": "",
+     "collateral": "",
+     "currency": "USD",
+     "fx": "S02:prior:fx",
+     "ic": "",
+     "lender": "",
+     "lender_key": "ext:Cash and deposits／",
+     "lender_label": "Cash and deposits",
+     "maturity": null,
+     "measure": "omit",
+     "method": null,
+     "name": "Cash and deposits",
+     "rate": null,
+     "rowkey": "cash",
+     "start": null,
+     "terms": null
+    },
+    "s02001": {
+     "account": "notes_ar",
+     "anchor": null,
+     "base": "S02:prior:it:s02001:book",
+     "branch": "",
+     "collateral": "",
+     "currency": "USD",
+     "fx": "S02:prior:fx",
+     "ic": "",
+     "lender": "",
+     "lender_key": "ext:Accounts receivable／",
+     "lender_label": "Accounts receivable",
+     "maturity": null,
+     "measure": "omit",
+     "method": null,
+     "name": "Accounts receivable",
+     "rate": null,
+     "rowkey": "notes_ar",
+     "start": null,
+     "terms": null
+    },
+    "s02002": {
+     "account": "securities",
+     "afs_side": "loss",
+     "anchor": null,
+     "base": "S02:prior:it:s02002:book",
+     "branch": "",
+     "collateral": "",
+     "currency": "USD",
+     "fx": "S02:prior:fx",
+     "ic": "",
+     "lender": "",
+     "lender_key": "ext:US Treasury Note 2030／",
+     "lender_label": "US Treasury Note 2030",
+     "level": 1,
+     "level_guess": 2,
+     "level_override": true,
+     "maturity": "2030-05-15",
+     "measure": "fv",
+     "method": "quoted",
+     "name": "US Treasury Note 2030",
+     "rate": null,
+     "rowkey": "securities:afs",
+     "start": null,
+     "terms": null
+    },
+    "s02003": {
+     "account": "payables",
+     "anchor": null,
+     "base": "S02:prior:it:s02003:book",
+     "branch": "",
+     "collateral": "",
+     "currency": "USD",
+     "fx": "S02:prior:fx",
+     "ic": "",
+     "lender": "",
+     "lender_key": "ext:Accounts payable／",
+     "lender_label": "Accounts payable",
+     "maturity": null,
+     "measure": "omit",
+     "method": null,
+     "name": "Accounts payable",
+     "rate": null,
+     "rowkey": "payables",
+     "start": null,
+     "terms": null
+    },
+    "s02004": {
+     "acc_kind": "accrued",
+     "account": "lt_debt",
+     "anchor": "2031-01-31",
+     "base": "S02:prior:it:s02004:book",
+     "branch": "Los Angeles Branch",
+     "collateral": "",
+     "currency": "USD",
+     "dr_basis": "同様の新規借入を行った場合に想定される利率（米ドル）",
+     "fx": "S02:prior:fx",
+     "ic": "",
+     "lender": "US Bank",
+     "lender_key": "ext:US Bank／Los Angeles Branch",
+     "lender_label": "US Bank／Los Angeles Branch",
+     "level": 2,
+     "level_guess": 2,
+     "level_override": false,
+     "maturity": "2031-01-31",
+     "measure": "amort",
+     "method": "dcf",
+     "name": "Term loan（US Bank）",
+     "rate": 0.052000000000000005,
+     "rowkey": "lt_debt",
+     "start": "2026-01-30"
+    },
+    "s02005": {
+     "account": "derivatives",
+     "anchor": null,
+     "base": "S02:prior:it:s02005:book",
+     "branch": "",
+     "collateral": "",
+     "currency": "USD",
+     "fx": "S02:prior:fx",
+     "ic": "",
+     "lender": "",
+     "lender_key": "ext:Interest rate swap／",
+     "lender_label": "Interest rate swap",
+     "level": 2,
+     "level_guess": 2,
+     "level_override": false,
+     "maturity": null,
+     "measure": "fv",
+     "method": "manual",
+     "name": "Interest rate swap",
+     "rate": null,
+     "rowkey": "derivatives:a",
+     "start": null,
+     "terms": null
+    }
+   },
+   "warnings": []
+  }
+ },
+ "notes": {
+  "cur": {
+   "ic_pairs": [
+    {
+     "creditor": "P01",
+     "debtor": "S01",
+     "rows": {
+      "acc": {
+       "a": 665753.424658,
+       "diff": 0.0,
+       "l": 665753.424658,
+       "label": "未収・未払（前受・前払）利息"
+      },
+      "book": {
+       "a": 270000000.0,
+       "diff": 0.0,
+       "l": 270000000.0,
+       "label": "元本（期末残高）"
+      },
+      "yint": {
+       "a": 3000821.917808,
+       "diff": 0.0,
+       "l": 3000821.917808,
+       "label": "当期の利息"
+      }
+     }
+    }
+   ],
+   "level3": [
+    {
+     "co": "S01",
+     "company": "サンプル工業株式会社",
+     "label": "その他有価証券",
+     "name": "未上場ファンド（ゼータ・パートナーズ）",
+     "node": "S01:cur:it:s01002:fv",
+     "reason": "ファンドの純資産価額に基づく。観察できないインプット：投資先の将来キャッシュ・フローと割引率（8.0%）"
+    }
+   ],
+   "omitted": [
+    "現金及び預金",
+    "受取手形及び売掛金",
+    "支払手形及び買掛金",
+    "短期借入金"
+   ],
+   "tables": [
+    {
+     "cols": [
+      [
+       "book",
+       "連結貸借対照表計上額"
+      ],
+      [
+       "fv",
+       "時価"
+      ],
+      [
+       "diff",
+       "差額"
+      ]
+     ],
+     "empty": false,
+     "key": "fv",
+     "notes": [
+      "（＊）デリバティブ取引によって生じた正味の債権・債務は純額で表示しており、合計で正味の債務となる項目については△で示しております。"
+     ],
+     "rows": [
+      {
+       "cells": {},
+       "indent": 0,
+       "label": "有価証券及び投資有価証券",
+       "type": "header"
+      },
+      {
+       "cells": {
+        "book": {
+         "id": "C:cur:fv:securities:htm:book",
+         "shown": 100000,
+         "value": 100000000.0
+        },
+        "diff": {
+         "id": "C:cur:fv:securities:htm:diff",
+         "shown": 1500,
+         "value": 1500000.0
+        },
+        "fv": {
+         "id": "C:cur:fv:securities:htm:fv",
+         "shown": 101500,
+         "value": 101500000.0
+        }
+       },
+       "indent": 1,
+       "label": "満期保有目的の債券",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "book": {
+         "id": "C:cur:fv:securities:afs:book",
+         "shown": 636126,
+         "value": 636126125.0
+        },
+        "diff": {
+         "id": "C:cur:fv:securities:afs:diff",
+         "shown": 0,
+         "value": 0.0
+        },
+        "fv": {
+         "id": "C:cur:fv:securities:afs:fv",
+         "shown": 636126,
+         "value": 636126125.0
+        }
+       },
+       "indent": 1,
+       "label": "その他有価証券",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "book": {
+         "id": "C:cur:fv:securities:affil:book",
+         "shown": 210000,
+         "value": 210000000.0
+        },
+        "diff": {
+         "id": "C:cur:fv:securities:affil:diff",
+         "shown": 50000,
+         "value": 50000000.0
+        },
+        "fv": {
+         "id": "C:cur:fv:securities:affil:fv",
+         "shown": 260000,
+         "value": 260000000.0
+        }
+       },
+       "indent": 1,
+       "label": "関連会社株式",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "book": {
+         "id": "C:cur:fv:lt_loans:book",
+         "shown": 20000,
+         "value": 20000000.0
+        },
+        "diff": {
+         "id": "C:cur:fv:lt_loans:diff",
+         "shown": -250,
+         "value": -249306.049483
+        },
+        "fv": {
+         "id": "C:cur:fv:lt_loans:fv",
+         "shown": 19750,
+         "value": 19750693.950517
+        }
+       },
+       "indent": 0,
+       "label": "長期貸付金",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "book": {
+         "id": "C:cur:fv:deposits:book",
+         "shown": 85000,
+         "value": 85000000.0
+        },
+        "diff": {
+         "id": "C:cur:fv:deposits:diff",
+         "shown": -6591,
+         "value": -6590903.890032
+        },
+        "fv": {
+         "id": "C:cur:fv:deposits:fv",
+         "shown": 78409,
+         "value": 78409096.109968
+        }
+       },
+       "indent": 0,
+       "label": "差入保証金",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "book": {
+         "id": "C:cur:fv:asset_total:book",
+         "shown": 1051126,
+         "value": 1051126125.0
+        },
+        "diff": {
+         "id": "C:cur:fv:asset_total:diff",
+         "shown": 44659,
+         "value": 44659790.060485
+        },
+        "fv": {
+         "id": "C:cur:fv:asset_total:fv",
+         "shown": 1095785,
+         "value": 1095785915.060485
+        }
+       },
+       "indent": 0,
+       "label": "資産計",
+       "type": "sum"
+      },
+      {
+       "cells": {
+        "book": {
+         "id": "C:cur:fv:bonds:book",
+         "shown": 500000,
+         "value": 500000000.0
+        },
+        "diff": {
+         "id": "C:cur:fv:bonds:diff",
+         "shown": -3500,
+         "value": -3500000.0
+        },
+        "fv": {
+         "id": "C:cur:fv:bonds:fv",
+         "shown": 496500,
+         "value": 496500000.0
+        }
+       },
+       "indent": 0,
+       "label": "社債",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "book": {
+         "id": "C:cur:fv:lt_debt:book",
+         "shown": 3101750,
+         "value": 3101750000.0
+        },
+        "diff": {
+         "id": "C:cur:fv:lt_debt:diff",
+         "shown": 22318,
+         "value": 22318831.510899
+        },
+        "fv": {
+         "id": "C:cur:fv:lt_debt:fv",
+         "shown": 3124068,
+         "value": 3124068831.510899
+        }
+       },
+       "indent": 0,
+       "label": "長期借入金（1年内返済予定を含む）",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "book": {
+         "id": "C:cur:fv:lease:book",
+         "shown": 72000,
+         "value": 72000000.0
+        },
+        "diff": {
+         "id": "C:cur:fv:lease:diff",
+         "shown": -1858,
+         "value": -1857682.496724
+        },
+        "fv": {
+         "id": "C:cur:fv:lease:fv",
+         "shown": 70142,
+         "value": 70142317.503276
+        }
+       },
+       "indent": 0,
+       "label": "リース債務（流動・固定）",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "book": {
+         "id": "C:cur:fv:liab_total:book",
+         "shown": 3673750,
+         "value": 3673750000.0
+        },
+        "diff": {
+         "id": "C:cur:fv:liab_total:diff",
+         "shown": 16960,
+         "value": 16961149.014175
+        },
+        "fv": {
+         "id": "C:cur:fv:liab_total:fv",
+         "shown": 3690710,
+         "value": 3690711149.014175
+        }
+       },
+       "indent": 0,
+       "label": "負債計",
+       "type": "sum"
+      },
+      {
+       "cells": {
+        "book": {
+         "id": "C:cur:fv:derivatives:book",
+         "shown": 2356,
+         "value": 2356250.0
+        },
+        "diff": {
+         "id": "C:cur:fv:derivatives:diff",
+         "shown": 0,
+         "value": 0.0
+        },
+        "fv": {
+         "id": "C:cur:fv:derivatives:fv",
+         "shown": 2356,
+         "value": 2356250.0
+        }
+       },
+       "indent": 0,
+       "label": "デリバティブ取引（＊）",
+       "type": "data"
+      }
+     ],
+     "title": "時価等に関する事項"
+    },
+    {
+     "cols": [
+      [
+       "book",
+       "連結貸借対照表計上額"
+      ]
+     ],
+     "empty": false,
+     "key": "nomkt",
+     "notes": [
+      "市場価格のない株式等は、上表の「その他有価証券」には含めておりません。"
+     ],
+     "rows": [
+      {
+       "cells": {
+        "book": {
+         "id": "C:cur:nomkt:securities:no_market:book",
+         "shown": 15000,
+         "value": 15000000.0
+        }
+       },
+       "indent": 0,
+       "label": "非上場株式等",
+       "type": "data"
+      }
+     ],
+     "title": "市場価格のない株式等"
+    },
+    {
+     "cols": [
+      [
+       "l1",
+       "レベル1"
+      ],
+      [
+       "l2",
+       "レベル2"
+      ],
+      [
+       "l3",
+       "レベル3"
+      ],
+      [
+       "total",
+       "合計"
+      ]
+     ],
+     "empty": false,
+     "key": "level_fv",
+     "notes": [],
+     "rows": [
+      {
+       "cells": {},
+       "indent": 0,
+       "label": "有価証券及び投資有価証券",
+       "type": "header"
+      },
+      {
+       "cells": {},
+       "indent": 1,
+       "label": "その他有価証券",
+       "type": "header"
+      },
+      {
+       "cells": {
+        "l1": {
+         "id": "C:cur:level_fv:afs:stock:l1",
+         "shown": 365000,
+         "value": 365000000.0
+        },
+        "l2": {
+         "id": "C:cur:level_fv:afs:stock:l2",
+         "shown": 0,
+         "value": 0
+        },
+        "l3": {
+         "id": "C:cur:level_fv:afs:stock:l3",
+         "shown": 0,
+         "value": 0
+        },
+        "total": {
+         "id": "C:cur:level_fv:afs:stock:total",
+         "shown": 365000,
+         "value": 365000000.0
+        }
+       },
+       "indent": 2,
+       "label": "株式",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "l1": {
+         "id": "C:cur:level_fv:afs:bond:l1",
+         "shown": 150926,
+         "value": 150926125.0
+        },
+        "l2": {
+         "id": "C:cur:level_fv:afs:bond:l2",
+         "shown": 50200,
+         "value": 50200000.0
+        },
+        "l3": {
+         "id": "C:cur:level_fv:afs:bond:l3",
+         "shown": 0,
+         "value": 0
+        },
+        "total": {
+         "id": "C:cur:level_fv:afs:bond:total",
+         "shown": 201126,
+         "value": 201126125.0
+        }
+       },
+       "indent": 2,
+       "label": "債券",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "l1": {
+         "id": "C:cur:level_fv:afs:other:l1",
+         "shown": 0,
+         "value": 0
+        },
+        "l2": {
+         "id": "C:cur:level_fv:afs:other:l2",
+         "shown": 30000,
+         "value": 30000000.0
+        },
+        "l3": {
+         "id": "C:cur:level_fv:afs:other:l3",
+         "shown": 40000,
+         "value": 40000000.0
+        },
+        "total": {
+         "id": "C:cur:level_fv:afs:other:total",
+         "shown": 70000,
+         "value": 70000000.0
+        }
+       },
+       "indent": 2,
+       "label": "その他",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "l1": {
+         "id": "C:cur:level_fv:derivatives:a:l1",
+         "shown": 0,
+         "value": 0
+        },
+        "l2": {
+         "id": "C:cur:level_fv:derivatives:a:l2",
+         "shown": 5556,
+         "value": 5556250.0
+        },
+        "l3": {
+         "id": "C:cur:level_fv:derivatives:a:l3",
+         "shown": 0,
+         "value": 0
+        },
+        "total": {
+         "id": "C:cur:level_fv:derivatives:a:total",
+         "shown": 5556,
+         "value": 5556250.0
+        }
+       },
+       "indent": 0,
+       "label": "デリバティブ取引（資産）",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "l1": {
+         "id": "C:cur:level_fv:asset_total:l1",
+         "shown": 515926,
+         "value": 515926125.0
+        },
+        "l2": {
+         "id": "C:cur:level_fv:asset_total:l2",
+         "shown": 85756,
+         "value": 85756250.0
+        },
+        "l3": {
+         "id": "C:cur:level_fv:asset_total:l3",
+         "shown": 40000,
+         "value": 40000000.0
+        },
+        "total": {
+         "id": "C:cur:level_fv:asset_total:total",
+         "shown": 641682,
+         "value": 641682375.0
+        }
+       },
+       "indent": 0,
+       "label": "資産計",
+       "type": "sum"
+      },
+      {
+       "cells": {
+        "l1": {
+         "id": "C:cur:level_fv:derivatives:l:l1",
+         "shown": 0,
+         "value": 0
+        },
+        "l2": {
+         "id": "C:cur:level_fv:derivatives:l:l2",
+         "shown": 3200,
+         "value": 3200000.0
+        },
+        "l3": {
+         "id": "C:cur:level_fv:derivatives:l:l3",
+         "shown": 0,
+         "value": 0
+        },
+        "total": {
+         "id": "C:cur:level_fv:derivatives:l:total",
+         "shown": 3200,
+         "value": 3200000.0
+        }
+       },
+       "indent": 0,
+       "label": "デリバティブ取引（負債）",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "l1": {
+         "id": "C:cur:level_fv:liab_total:l1",
+         "shown": 0,
+         "value": 0
+        },
+        "l2": {
+         "id": "C:cur:level_fv:liab_total:l2",
+         "shown": 3200,
+         "value": 3200000.0
+        },
+        "l3": {
+         "id": "C:cur:level_fv:liab_total:l3",
+         "shown": 0,
+         "value": 0
+        },
+        "total": {
+         "id": "C:cur:level_fv:liab_total:total",
+         "shown": 3200,
+         "value": 3200000.0
+        }
+       },
+       "indent": 0,
+       "label": "負債計",
+       "type": "sum"
+      }
+     ],
+     "title": "時価をもって連結貸借対照表計上額とする金融資産及び金融負債"
+    },
+    {
+     "cols": [
+      [
+       "l1",
+       "レベル1"
+      ],
+      [
+       "l2",
+       "レベル2"
+      ],
+      [
+       "l3",
+       "レベル3"
+      ],
+      [
+       "total",
+       "合計"
+      ]
+     ],
+     "empty": false,
+     "key": "level_amort",
+     "notes": [],
+     "rows": [
+      {
+       "cells": {},
+       "indent": 0,
+       "label": "有価証券及び投資有価証券",
+       "type": "header"
+      },
+      {
+       "cells": {
+        "l1": {
+         "id": "C:cur:level_amort:securities:htm:l1",
+         "shown": 101500,
+         "value": 101500000.0
+        },
+        "l2": {
+         "id": "C:cur:level_amort:securities:htm:l2",
+         "shown": 0,
+         "value": 0
+        },
+        "l3": {
+         "id": "C:cur:level_amort:securities:htm:l3",
+         "shown": 0,
+         "value": 0
+        },
+        "total": {
+         "id": "C:cur:level_amort:securities:htm:total",
+         "shown": 101500,
+         "value": 101500000.0
+        }
+       },
+       "indent": 1,
+       "label": "満期保有目的の債券",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "l1": {
+         "id": "C:cur:level_amort:securities:affil:l1",
+         "shown": 260000,
+         "value": 260000000.0
+        },
+        "l2": {
+         "id": "C:cur:level_amort:securities:affil:l2",
+         "shown": 0,
+         "value": 0
+        },
+        "l3": {
+         "id": "C:cur:level_amort:securities:affil:l3",
+         "shown": 0,
+         "value": 0
+        },
+        "total": {
+         "id": "C:cur:level_amort:securities:affil:total",
+         "shown": 260000,
+         "value": 260000000.0
+        }
+       },
+       "indent": 1,
+       "label": "関連会社株式",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "l1": {
+         "id": "C:cur:level_amort:lt_loans:l1",
+         "shown": 0,
+         "value": 0
+        },
+        "l2": {
+         "id": "C:cur:level_amort:lt_loans:l2",
+         "shown": 19750,
+         "value": 19750693.950517
+        },
+        "l3": {
+         "id": "C:cur:level_amort:lt_loans:l3",
+         "shown": 0,
+         "value": 0
+        },
+        "total": {
+         "id": "C:cur:level_amort:lt_loans:total",
+         "shown": 19750,
+         "value": 19750693.950517
+        }
+       },
+       "indent": 0,
+       "label": "長期貸付金",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "l1": {
+         "id": "C:cur:level_amort:deposits:l1",
+         "shown": 0,
+         "value": 0
+        },
+        "l2": {
+         "id": "C:cur:level_amort:deposits:l2",
+         "shown": 78409,
+         "value": 78409096.109968
+        },
+        "l3": {
+         "id": "C:cur:level_amort:deposits:l3",
+         "shown": 0,
+         "value": 0
+        },
+        "total": {
+         "id": "C:cur:level_amort:deposits:total",
+         "shown": 78409,
+         "value": 78409096.109968
+        }
+       },
+       "indent": 0,
+       "label": "差入保証金",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "l1": {
+         "id": "C:cur:level_amort:asset_total:l1",
+         "shown": 361500,
+         "value": 361500000.0
+        },
+        "l2": {
+         "id": "C:cur:level_amort:asset_total:l2",
+         "shown": 98159,
+         "value": 98159790.060485
+        },
+        "l3": {
+         "id": "C:cur:level_amort:asset_total:l3",
+         "shown": 0,
+         "value": 0
+        },
+        "total": {
+         "id": "C:cur:level_amort:asset_total:total",
+         "shown": 459659,
+         "value": 459659790.060485
+        }
+       },
+       "indent": 0,
+       "label": "資産計",
+       "type": "sum"
+      },
+      {
+       "cells": {
+        "l1": {
+         "id": "C:cur:level_amort:bonds:l1",
+         "shown": 0,
+         "value": 0
+        },
+        "l2": {
+         "id": "C:cur:level_amort:bonds:l2",
+         "shown": 496500,
+         "value": 496500000.0
+        },
+        "l3": {
+         "id": "C:cur:level_amort:bonds:l3",
+         "shown": 0,
+         "value": 0
+        },
+        "total": {
+         "id": "C:cur:level_amort:bonds:total",
+         "shown": 496500,
+         "value": 496500000.0
+        }
+       },
+       "indent": 0,
+       "label": "社債",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "l1": {
+         "id": "C:cur:level_amort:lt_debt:l1",
+         "shown": 0,
+         "value": 0
+        },
+        "l2": {
+         "id": "C:cur:level_amort:lt_debt:l2",
+         "shown": 3124068,
+         "value": 3124068831.510899
+        },
+        "l3": {
+         "id": "C:cur:level_amort:lt_debt:l3",
+         "shown": 0,
+         "value": 0
+        },
+        "total": {
+         "id": "C:cur:level_amort:lt_debt:total",
+         "shown": 3124068,
+         "value": 3124068831.510899
+        }
+       },
+       "indent": 0,
+       "label": "長期借入金（1年内返済予定を含む）",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "l1": {
+         "id": "C:cur:level_amort:lease:l1",
+         "shown": 0,
+         "value": 0
+        },
+        "l2": {
+         "id": "C:cur:level_amort:lease:l2",
+         "shown": 70142,
+         "value": 70142317.503276
+        },
+        "l3": {
+         "id": "C:cur:level_amort:lease:l3",
+         "shown": 0,
+         "value": 0
+        },
+        "total": {
+         "id": "C:cur:level_amort:lease:total",
+         "shown": 70142,
+         "value": 70142317.503276
+        }
+       },
+       "indent": 0,
+       "label": "リース債務（流動・固定）",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "l1": {
+         "id": "C:cur:level_amort:liab_total:l1",
+         "shown": 0,
+         "value": 0
+        },
+        "l2": {
+         "id": "C:cur:level_amort:liab_total:l2",
+         "shown": 3690710,
+         "value": 3690711149.014175
+        },
+        "l3": {
+         "id": "C:cur:level_amort:liab_total:l3",
+         "shown": 0,
+         "value": 0
+        },
+        "total": {
+         "id": "C:cur:level_amort:liab_total:total",
+         "shown": 3690710,
+         "value": 3690711149.014175
+        }
+       },
+       "indent": 0,
+       "label": "負債計",
+       "type": "sum"
+      }
+     ],
+     "title": "時価をもって連結貸借対照表計上額としない金融資産及び金融負債"
+    },
+    {
+     "cols": [
+      [
+       "y1",
+       "1年以内"
+      ],
+      [
+       "y5",
+       "1年超5年以内"
+      ],
+      [
+       "y10",
+       "5年超10年以内"
+      ],
+      [
+       "over10",
+       "10年超"
+      ]
+     ],
+     "empty": false,
+     "key": "redeem",
+     "notes": [],
+     "rows": [
+      {
+       "cells": {
+        "over10": {
+         "id": "C:cur:redeem:cash:over10",
+         "shown": 0,
+         "value": 0
+        },
+        "y1": {
+         "id": "C:cur:redeem:cash:y1",
+         "shown": 1880800,
+         "value": 1880800000.0
+        },
+        "y10": {
+         "id": "C:cur:redeem:cash:y10",
+         "shown": 0,
+         "value": 0
+        },
+        "y5": {
+         "id": "C:cur:redeem:cash:y5",
+         "shown": 0,
+         "value": 0
+        }
+       },
+       "indent": 0,
+       "label": "現金及び預金",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "over10": {
+         "id": "C:cur:redeem:notes_ar:over10",
+         "shown": 0,
+         "value": 0
+        },
+        "y1": {
+         "id": "C:cur:redeem:notes_ar:y1",
+         "shown": 1603187,
+         "value": 1603187500.0
+        },
+        "y10": {
+         "id": "C:cur:redeem:notes_ar:y10",
+         "shown": 0,
+         "value": 0
+        },
+        "y5": {
+         "id": "C:cur:redeem:notes_ar:y5",
+         "shown": 0,
+         "value": 0
+        }
+       },
+       "indent": 0,
+       "label": "受取手形及び売掛金",
+       "type": "data"
+      },
+      {
+       "cells": {},
+       "indent": 0,
+       "label": "有価証券及び投資有価証券",
+       "type": "header"
+      },
+      {
+       "cells": {
+        "over10": {
+         "id": "C:cur:redeem:securities:htm:over10",
+         "shown": 0,
+         "value": 0
+        },
+        "y1": {
+         "id": "C:cur:redeem:securities:htm:y1",
+         "shown": 0,
+         "value": 0
+        },
+        "y10": {
+         "id": "C:cur:redeem:securities:htm:y10",
+         "shown": 0,
+         "value": 0
+        },
+        "y5": {
+         "id": "C:cur:redeem:securities:htm:y5",
+         "shown": 100000,
+         "value": 100000000.0
+        }
+       },
+       "indent": 1,
+       "label": "満期保有目的の債券",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "over10": {
+         "id": "C:cur:redeem:securities:afs:over10",
+         "shown": 0,
+         "value": 0
+        },
+        "y1": {
+         "id": "C:cur:redeem:securities:afs:y1",
+         "shown": 0,
+         "value": 0
+        },
+        "y10": {
+         "id": "C:cur:redeem:securities:afs:y10",
+         "shown": 0,
+         "value": 0
+        },
+        "y5": {
+         "id": "C:cur:redeem:securities:afs:y5",
+         "shown": 201126,
+         "value": 201126125.0
+        }
+       },
+       "indent": 1,
+       "label": "その他有価証券のうち満期があるもの",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "over10": {
+         "id": "C:cur:redeem:lt_loans:over10",
+         "shown": 0,
+         "value": 0
+        },
+        "y1": {
+         "id": "C:cur:redeem:lt_loans:y1",
+         "shown": 3960,
+         "value": 3960108.620948
+        },
+        "y10": {
+         "id": "C:cur:redeem:lt_loans:y10",
+         "shown": 0,
+         "value": 0
+        },
+        "y5": {
+         "id": "C:cur:redeem:lt_loans:y5",
+         "shown": 16039,
+         "value": 16039891.379052
+        }
+       },
+       "indent": 0,
+       "label": "長期貸付金",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "over10": {
+         "id": "C:cur:redeem:deposits:over10",
+         "shown": 0,
+         "value": 0
+        },
+        "y1": {
+         "id": "C:cur:redeem:deposits:y1",
+         "shown": 0,
+         "value": 0.0
+        },
+        "y10": {
+         "id": "C:cur:redeem:deposits:y10",
+         "shown": 85000,
+         "value": 85000000.0
+        },
+        "y5": {
+         "id": "C:cur:redeem:deposits:y5",
+         "shown": 0,
+         "value": 0.0
+        }
+       },
+       "indent": 0,
+       "label": "差入保証金",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "over10": {
+         "id": "C:cur:redeem:total:over10",
+         "shown": 0,
+         "value": 0
+        },
+        "y1": {
+         "id": "C:cur:redeem:total:y1",
+         "shown": 3487947,
+         "value": 3487947608.620948
+        },
+        "y10": {
+         "id": "C:cur:redeem:total:y10",
+         "shown": 85000,
+         "value": 85000000.0
+        },
+        "y5": {
+         "id": "C:cur:redeem:total:y5",
+         "shown": 317165,
+         "value": 317166016.379052
+        }
+       },
+       "indent": 0,
+       "label": "合計",
+       "type": "sum"
+      }
+     ],
+     "title": "金銭債権及び満期がある有価証券の連結決算日後の償還予定額"
+    },
+    {
+     "cols": [
+      [
+       "y1",
+       "1年以内"
+      ],
+      [
+       "y2",
+       "1年超2年以内"
+      ],
+      [
+       "y3",
+       "2年超3年以内"
+      ],
+      [
+       "y4",
+       "3年超4年以内"
+      ],
+      [
+       "y5",
+       "4年超5年以内"
+      ],
+      [
+       "over5",
+       "5年超"
+      ]
+     ],
+     "empty": false,
+     "key": "repay",
+     "notes": [],
+     "rows": [
+      {
+       "cells": {
+        "over5": {
+         "id": "C:cur:repay:st_loans:over5",
+         "shown": 0,
+         "value": 0
+        },
+        "y1": {
+         "id": "C:cur:repay:st_loans:y1",
+         "shown": 500000,
+         "value": 500000000.0
+        },
+        "y2": {
+         "id": "C:cur:repay:st_loans:y2",
+         "shown": 0,
+         "value": 0
+        },
+        "y3": {
+         "id": "C:cur:repay:st_loans:y3",
+         "shown": 0,
+         "value": 0
+        },
+        "y4": {
+         "id": "C:cur:repay:st_loans:y4",
+         "shown": 0,
+         "value": 0
+        },
+        "y5": {
+         "id": "C:cur:repay:st_loans:y5",
+         "shown": 0,
+         "value": 0
+        }
+       },
+       "indent": 0,
+       "label": "短期借入金",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "over5": {
+         "id": "C:cur:repay:bonds:over5",
+         "shown": 0,
+         "value": 0
+        },
+        "y1": {
+         "id": "C:cur:repay:bonds:y1",
+         "shown": 0,
+         "value": 0.0
+        },
+        "y2": {
+         "id": "C:cur:repay:bonds:y2",
+         "shown": 0,
+         "value": 0.0
+        },
+        "y3": {
+         "id": "C:cur:repay:bonds:y3",
+         "shown": 0,
+         "value": 0.0
+        },
+        "y4": {
+         "id": "C:cur:repay:bonds:y4",
+         "shown": 500000,
+         "value": 500000000.0
+        },
+        "y5": {
+         "id": "C:cur:repay:bonds:y5",
+         "shown": 0,
+         "value": 0
+        }
+       },
+       "indent": 0,
+       "label": "社債",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "over5": {
+         "id": "C:cur:repay:lt_debt:over5",
+         "shown": 0,
+         "value": 0
+        },
+        "y1": {
+         "id": "C:cur:repay:lt_debt:y1",
+         "shown": 652937,
+         "value": 652937500.0
+        },
+        "y2": {
+         "id": "C:cur:repay:lt_debt:y2",
+         "shown": 902937,
+         "value": 902937500.0
+        },
+        "y3": {
+         "id": "C:cur:repay:lt_debt:y3",
+         "shown": 652937,
+         "value": 652937500.0
+        },
+        "y4": {
+         "id": "C:cur:repay:lt_debt:y4",
+         "shown": 652937,
+         "value": 652937500.0
+        },
+        "y5": {
+         "id": "C:cur:repay:lt_debt:y5",
+         "shown": 240000,
+         "value": 240000000.0
+        }
+       },
+       "indent": 0,
+       "label": "長期借入金",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "over5": {
+         "id": "C:cur:repay:lease:over5",
+         "shown": 0,
+         "value": 0
+        },
+        "y1": {
+         "id": "C:cur:repay:lease:y1",
+         "shown": 24000,
+         "value": 24000000.0
+        },
+        "y2": {
+         "id": "C:cur:repay:lease:y2",
+         "shown": 24000,
+         "value": 24000000.0
+        },
+        "y3": {
+         "id": "C:cur:repay:lease:y3",
+         "shown": 24000,
+         "value": 24000000.0
+        },
+        "y4": {
+         "id": "C:cur:repay:lease:y4",
+         "shown": 0,
+         "value": 0
+        },
+        "y5": {
+         "id": "C:cur:repay:lease:y5",
+         "shown": 0,
+         "value": 0
+        }
+       },
+       "indent": 0,
+       "label": "リース債務",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "over5": {
+         "id": "C:cur:repay:total:over5",
+         "shown": 0,
+         "value": 0
+        },
+        "y1": {
+         "id": "C:cur:repay:total:y1",
+         "shown": 1176937,
+         "value": 1176937500.0
+        },
+        "y2": {
+         "id": "C:cur:repay:total:y2",
+         "shown": 926937,
+         "value": 926937500.0
+        },
+        "y3": {
+         "id": "C:cur:repay:total:y3",
+         "shown": 676937,
+         "value": 676937500.0
+        },
+        "y4": {
+         "id": "C:cur:repay:total:y4",
+         "shown": 1152937,
+         "value": 1152937500.0
+        },
+        "y5": {
+         "id": "C:cur:repay:total:y5",
+         "shown": 240000,
+         "value": 240000000.0
+        }
+       },
+       "indent": 0,
+       "label": "合計",
+       "type": "sum"
+      }
+     ],
+     "title": "社債、長期借入金、リース債務及びその他の有利子負債の連結決算日後の返済予定額"
+    },
+    {
+     "cols": [
+      [
+       "book",
+       "連結貸借対照表計上額"
+      ],
+      [
+       "cost",
+       "取得原価"
+      ],
+      [
+       "diff",
+       "差額"
+      ]
+     ],
+     "empty": false,
+     "key": "afs",
+     "notes": [
+      "市場価格のない株式等は含めておりません。"
+     ],
+     "rows": [
+      {
+       "cells": {},
+       "indent": 0,
+       "label": "連結貸借対照表計上額が取得原価を超えるもの",
+       "type": "header"
+      },
+      {
+       "cells": {
+        "book": {
+         "id": "C:cur:afs:gain:stock:book",
+         "shown": 320000,
+         "value": 320000000.0
+        },
+        "cost": {
+         "id": "C:cur:afs:gain:stock:cost",
+         "shown": 180000,
+         "value": 180000000.0
+        },
+        "diff": {
+         "id": "C:cur:afs:gain:stock:diff",
+         "shown": 140000,
+         "value": 140000000.0
+        }
+       },
+       "indent": 1,
+       "label": "株式",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "book": {
+         "id": "C:cur:afs:gain:bond:book",
+         "shown": 50200,
+         "value": 50200000.0
+        },
+        "cost": {
+         "id": "C:cur:afs:gain:bond:cost",
+         "shown": 50000,
+         "value": 50000000.0
+        },
+        "diff": {
+         "id": "C:cur:afs:gain:bond:diff",
+         "shown": 200,
+         "value": 200000.0
+        }
+       },
+       "indent": 1,
+       "label": "債券",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "book": {
+         "id": "C:cur:afs:gain:other:book",
+         "shown": 70000,
+         "value": 70000000.0
+        },
+        "cost": {
+         "id": "C:cur:afs:gain:other:cost",
+         "shown": 63000,
+         "value": 63000000.0
+        },
+        "diff": {
+         "id": "C:cur:afs:gain:other:diff",
+         "shown": 7000,
+         "value": 7000000.0
+        }
+       },
+       "indent": 1,
+       "label": "その他",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "book": {
+         "id": "C:cur:afs:gain_sub:book",
+         "shown": 440200,
+         "value": 440200000.0
+        },
+        "cost": {
+         "id": "C:cur:afs:gain_sub:cost",
+         "shown": 293000,
+         "value": 293000000.0
+        },
+        "diff": {
+         "id": "C:cur:afs:gain_sub:diff",
+         "shown": 147200,
+         "value": 147200000.0
+        }
+       },
+       "indent": 0,
+       "label": "小計",
+       "type": "sum"
+      },
+      {
+       "cells": {},
+       "indent": 0,
+       "label": "連結貸借対照表計上額が取得原価を超えないもの",
+       "type": "header"
+      },
+      {
+       "cells": {
+        "book": {
+         "id": "C:cur:afs:loss:stock:book",
+         "shown": 45000,
+         "value": 45000000.0
+        },
+        "cost": {
+         "id": "C:cur:afs:loss:stock:cost",
+         "shown": 60000,
+         "value": 60000000.0
+        },
+        "diff": {
+         "id": "C:cur:afs:loss:stock:diff",
+         "shown": -15000,
+         "value": -15000000.0
+        }
+       },
+       "indent": 1,
+       "label": "株式",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "book": {
+         "id": "C:cur:afs:loss:bond:book",
+         "shown": 150926,
+         "value": 150926125.0
+        },
+        "cost": {
+         "id": "C:cur:afs:loss:bond:cost",
+         "shown": 153255,
+         "value": 153255000.0
+        },
+        "diff": {
+         "id": "C:cur:afs:loss:bond:diff",
+         "shown": -2329,
+         "value": -2328875.0
+        }
+       },
+       "indent": 1,
+       "label": "債券",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "book": {
+         "id": "C:cur:afs:loss_sub:book",
+         "shown": 195926,
+         "value": 195926125.0
+        },
+        "cost": {
+         "id": "C:cur:afs:loss_sub:cost",
+         "shown": 213255,
+         "value": 213255000.0
+        },
+        "diff": {
+         "id": "C:cur:afs:loss_sub:diff",
+         "shown": -17329,
+         "value": -17328875.0
+        }
+       },
+       "indent": 0,
+       "label": "小計",
+       "type": "sum"
+      },
+      {
+       "cells": {
+        "book": {
+         "id": "C:cur:afs:total:book",
+         "shown": 636126,
+         "value": 636126125.0
+        },
+        "cost": {
+         "id": "C:cur:afs:total:cost",
+         "shown": 506255,
+         "value": 506255000.0
+        },
+        "diff": {
+         "id": "C:cur:afs:total:diff",
+         "shown": 129871,
+         "value": 129871125.0
+        }
+       },
+       "indent": 0,
+       "label": "合計",
+       "type": "sum"
+      }
+     ],
+     "title": "その他有価証券"
+    }
+   ],
+   "techniques": [
+    {
+     "label": "その他有価証券",
+     "levels": [
+      1,
+      2,
+      3
+     ],
+     "text": "US Treasury Note 2030、上場株式（ベータ工業株式会社）、上場株式（株式会社アルファ）、投資信託（国内債券ファンド）、社債（ガンマ株式会社 第5回）は、相場価格を用いて評価しております。レベル1・レベル2の時価に分類しております。未上場ファンド（ゼータ・パートナーズ）は、取引先金融機関等から提示された価格等に基づき算定しております。レベル3の時価に分類しております。"
+    },
+    {
+     "label": "満期保有目的の債券",
+     "levels": [
+      1
+     ],
+     "text": "相場価格を用いて評価しております。レベル1の時価に分類しております。"
+    },
+    {
+     "label": "関連会社株式",
+     "levels": [
+      1
+     ],
+     "text": "相場価格を用いて評価しております。レベル1の時価に分類しております。"
+    },
+    {
+     "label": "デリバティブ取引",
+     "levels": [
+      2
+     ],
+     "text": "取引先金融機関等から提示された価格等に基づき算定しております。レベル2の時価に分類しております。"
+    },
+    {
+     "label": "長期貸付金",
+     "levels": [
+      2
+     ],
+     "text": "元利金の合計額を同様の新規貸付を行った場合に想定される利率で割り引いた現在価値により算定しております。レベル2の時価に分類しております。"
+    },
+    {
+     "label": "差入保証金",
+     "levels": [
+      2
+     ],
+     "text": "元利金の合計額を国債の利回り等の適切な指標で割り引いた現在価値により算定しております。レベル2の時価に分類しております。"
+    },
+    {
+     "label": "社債",
+     "levels": [
+      2
+     ],
+     "text": "取引先金融機関等から提示された価格等に基づき算定しております。レベル2の時価に分類しております。"
+    },
+    {
+     "label": "長期借入金",
+     "levels": [
+      2
+     ],
+     "text": "Term loan（US Bank）、長期借入金（A銀行・固定金利）、長期借入金（C信用金庫）、長期借入金（E銀行・米ドル建て）は、元利金の合計額を同様の新規借入を行った場合に想定される利率、同様の新規借入を行った場合に想定される利率（米ドル）で割り引いた現在価値により算定しております。レベル2の時価に分類しております。長期借入金（B銀行・変動金利）は、短期間で市場金利を反映するため、時価は帳簿価額と近似していることから、当該帳簿価額によっております。レベル2の時価に分類しております。"
+    },
+    {
+     "label": "リース債務",
+     "levels": [
+      2
+     ],
+     "text": "元利金の合計額を同様の新規リース取引を行った場合に想定される利率で割り引いた現在価値により算定しております。レベル2の時価に分類しております。"
+    }
+   ],
+   "warnings": []
+  },
+  "prior": {
+   "ic_pairs": [
+    {
+     "creditor": "P01",
+     "debtor": "S01",
+     "rows": {
+      "acc": {
+       "a": 813698.630137,
+       "diff": 0.0,
+       "l": 813698.630137,
+       "label": "未収・未払（前受・前払）利息"
+      },
+      "book": {
+       "a": 330000000.0,
+       "diff": 0.0,
+       "l": 330000000.0,
+       "label": "元本（期末残高）"
+      },
+      "yint": {
+       "a": 3600821.917808,
+       "diff": 0.0,
+       "l": 3600821.917808,
+       "label": "当期の利息"
+      }
+     }
+    }
+   ],
+   "level3": [
+    {
+     "co": "S01",
+     "company": "サンプル工業株式会社",
+     "label": "その他有価証券",
+     "name": "未上場ファンド（ゼータ・パートナーズ）",
+     "node": "S01:prior:it:s01002:fv",
+     "reason": "ファンドの純資産価額に基づく。観察できないインプット：投資先の将来キャッシュ・フローと割引率（8.0%）"
+    }
+   ],
+   "omitted": [
+    "現金及び預金",
+    "受取手形及び売掛金",
+    "支払手形及び買掛金",
+    "短期借入金"
+   ],
+   "tables": [
+    {
+     "cols": [
+      [
+       "book",
+       "連結貸借対照表計上額"
+      ],
+      [
+       "fv",
+       "時価"
+      ],
+      [
+       "diff",
+       "差額"
+      ]
+     ],
+     "empty": false,
+     "key": "fv",
+     "notes": [
+      "（＊）デリバティブ取引によって生じた正味の債権・債務は純額で表示しており、合計で正味の債務となる項目については△で示しております。"
+     ],
+     "rows": [
+      {
+       "cells": {},
+       "indent": 0,
+       "label": "有価証券及び投資有価証券",
+       "type": "header"
+      },
+      {
+       "cells": {
+        "book": {
+         "id": "C:prior:fv:securities:htm:book",
+         "shown": 100000,
+         "value": 100000000.0
+        },
+        "diff": {
+         "id": "C:prior:fv:securities:htm:diff",
+         "shown": 2300,
+         "value": 2300000.0
+        },
+        "fv": {
+         "id": "C:prior:fv:securities:htm:fv",
+         "shown": 102300,
+         "value": 102300000.0
+        }
+       },
+       "indent": 1,
+       "label": "満期保有目的の債券",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "book": {
+         "id": "C:prior:fv:securities:afs:book",
+         "shown": 597113,
+         "value": 597113700.0
+        },
+        "diff": {
+         "id": "C:prior:fv:securities:afs:diff",
+         "shown": 0,
+         "value": 0.0
+        },
+        "fv": {
+         "id": "C:prior:fv:securities:afs:fv",
+         "shown": 597113,
+         "value": 597113700.0
+        }
+       },
+       "indent": 1,
+       "label": "その他有価証券",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "book": {
+         "id": "C:prior:fv:securities:affil:book",
+         "shown": 198000,
+         "value": 198000000.0
+        },
+        "diff": {
+         "id": "C:prior:fv:securities:affil:diff",
+         "shown": 33000,
+         "value": 33000000.0
+        },
+        "fv": {
+         "id": "C:prior:fv:securities:affil:fv",
+         "shown": 231000,
+         "value": 231000000.0
+        }
+       },
+       "indent": 1,
+       "label": "関連会社株式",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "book": {
+         "id": "C:prior:fv:lt_loans:book",
+         "shown": 23920,
+         "value": 23920000.0
+        },
+        "diff": {
+         "id": "C:prior:fv:lt_loans:diff",
+         "shown": -356,
+         "value": -355683.930195
+        },
+        "fv": {
+         "id": "C:prior:fv:lt_loans:fv",
+         "shown": 23564,
+         "value": 23564316.069805
+        }
+       },
+       "indent": 0,
+       "label": "長期貸付金",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "book": {
+         "id": "C:prior:fv:deposits:book",
+         "shown": 85000,
+         "value": 85000000.0
+        },
+        "diff": {
+         "id": "C:prior:fv:deposits:diff",
+         "shown": -7291,
+         "value": -7290291.268615
+        },
+        "fv": {
+         "id": "C:prior:fv:deposits:fv",
+         "shown": 77709,
+         "value": 77709708.731385
+        }
+       },
+       "indent": 0,
+       "label": "差入保証金",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "book": {
+         "id": "C:prior:fv:asset_total:book",
+         "shown": 1004033,
+         "value": 1004033700.0
+        },
+        "diff": {
+         "id": "C:prior:fv:asset_total:diff",
+         "shown": 27653,
+         "value": 27654024.80119
+        },
+        "fv": {
+         "id": "C:prior:fv:asset_total:fv",
+         "shown": 1031686,
+         "value": 1031687724.80119
+        }
+       },
+       "indent": 0,
+       "label": "資産計",
+       "type": "sum"
+      },
+      {
+       "cells": {
+        "book": {
+         "id": "C:prior:fv:bonds:book",
+         "shown": 500000,
+         "value": 500000000.0
+        },
+        "diff": {
+         "id": "C:prior:fv:bonds:diff",
+         "shown": -2200,
+         "value": -2200000.0
+        },
+        "fv": {
+         "id": "C:prior:fv:bonds:fv",
+         "shown": 497800,
+         "value": 497800000.0
+        }
+       },
+       "indent": 0,
+       "label": "社債",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "book": {
+         "id": "C:prior:fv:lt_debt:book",
+         "shown": 3709625,
+         "value": 3709625000.0
+        },
+        "diff": {
+         "id": "C:prior:fv:lt_debt:diff",
+         "shown": 33500,
+         "value": 33500817.592819
+        },
+        "fv": {
+         "id": "C:prior:fv:lt_debt:fv",
+         "shown": 3743125,
+         "value": 3743125817.592819
+        }
+       },
+       "indent": 0,
+       "label": "長期借入金（1年内返済予定を含む）",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "book": {
+         "id": "C:prior:fv:lease:book",
+         "shown": 96000,
+         "value": 96000000.0
+        },
+        "diff": {
+         "id": "C:prior:fv:lease:diff",
+         "shown": -3082,
+         "value": -3081083.279923
+        },
+        "fv": {
+         "id": "C:prior:fv:lease:fv",
+         "shown": 92918,
+         "value": 92918916.720077
+        }
+       },
+       "indent": 0,
+       "label": "リース債務（流動・固定）",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "book": {
+         "id": "C:prior:fv:liab_total:book",
+         "shown": 4305625,
+         "value": 4305625000.0
+        },
+        "diff": {
+         "id": "C:prior:fv:liab_total:diff",
+         "shown": 28218,
+         "value": 28219734.312895
+        },
+        "fv": {
+         "id": "C:prior:fv:liab_total:fv",
+         "shown": 4333843,
+         "value": 4333844734.312896
+        }
+       },
+       "indent": 0,
+       "label": "負債計",
+       "type": "sum"
+      },
+      {
+       "cells": {
+        "book": {
+         "id": "C:prior:fv:derivatives:book",
+         "shown": 1941,
+         "value": 1941200.0
+        },
+        "diff": {
+         "id": "C:prior:fv:derivatives:diff",
+         "shown": 0,
+         "value": 0.0
+        },
+        "fv": {
+         "id": "C:prior:fv:derivatives:fv",
+         "shown": 1941,
+         "value": 1941200.0
+        }
+       },
+       "indent": 0,
+       "label": "デリバティブ取引（＊）",
+       "type": "data"
+      }
+     ],
+     "title": "時価等に関する事項"
+    },
+    {
+     "cols": [
+      [
+       "book",
+       "連結貸借対照表計上額"
+      ]
+     ],
+     "empty": false,
+     "key": "nomkt",
+     "notes": [
+      "市場価格のない株式等は、上表の「その他有価証券」には含めておりません。"
+     ],
+     "rows": [
+      {
+       "cells": {
+        "book": {
+         "id": "C:prior:nomkt:securities:no_market:book",
+         "shown": 15000,
+         "value": 15000000.0
+        }
+       },
+       "indent": 0,
+       "label": "非上場株式等",
+       "type": "data"
+      }
+     ],
+     "title": "市場価格のない株式等"
+    },
+    {
+     "cols": [
+      [
+       "l1",
+       "レベル1"
+      ],
+      [
+       "l2",
+       "レベル2"
+      ],
+      [
+       "l3",
+       "レベル3"
+      ],
+      [
+       "total",
+       "合計"
+      ]
+     ],
+     "empty": false,
+     "key": "level_fv",
+     "notes": [],
+     "rows": [
+      {
+       "cells": {},
+       "indent": 0,
+       "label": "有価証券及び投資有価証券",
+       "type": "header"
+      },
+      {
+       "cells": {},
+       "indent": 1,
+       "label": "その他有価証券",
+       "type": "header"
+      },
+      {
+       "cells": {
+        "l1": {
+         "id": "C:prior:level_fv:afs:stock:l1",
+         "shown": 337000,
+         "value": 337000000.0
+        },
+        "l2": {
+         "id": "C:prior:level_fv:afs:stock:l2",
+         "shown": 0,
+         "value": 0
+        },
+        "l3": {
+         "id": "C:prior:level_fv:afs:stock:l3",
+         "shown": 0,
+         "value": 0
+        },
+        "total": {
+         "id": "C:prior:level_fv:afs:stock:total",
+         "shown": 337000,
+         "value": 337000000.0
+        }
+       },
+       "indent": 2,
+       "label": "株式",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "l1": {
+         "id": "C:prior:level_fv:afs:bond:l1",
+         "shown": 143213,
+         "value": 143213700.0
+        },
+        "l2": {
+         "id": "C:prior:level_fv:afs:bond:l2",
+         "shown": 49800,
+         "value": 49800000.0
+        },
+        "l3": {
+         "id": "C:prior:level_fv:afs:bond:l3",
+         "shown": 0,
+         "value": 0
+        },
+        "total": {
+         "id": "C:prior:level_fv:afs:bond:total",
+         "shown": 193013,
+         "value": 193013700.0
+        }
+       },
+       "indent": 2,
+       "label": "債券",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "l1": {
+         "id": "C:prior:level_fv:afs:other:l1",
+         "shown": 0,
+         "value": 0
+        },
+        "l2": {
+         "id": "C:prior:level_fv:afs:other:l2",
+         "shown": 29100,
+         "value": 29100000.0
+        },
+        "l3": {
+         "id": "C:prior:level_fv:afs:other:l3",
+         "shown": 38000,
+         "value": 38000000.0
+        },
+        "total": {
+         "id": "C:prior:level_fv:afs:other:total",
+         "shown": 67100,
+         "value": 67100000.0
+        }
+       },
+       "indent": 2,
+       "label": "その他",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "l1": {
+         "id": "C:prior:level_fv:derivatives:a:l1",
+         "shown": 0,
+         "value": 0
+        },
+        "l2": {
+         "id": "C:prior:level_fv:derivatives:a:l2",
+         "shown": 2841,
+         "value": 2841200.0
+        },
+        "l3": {
+         "id": "C:prior:level_fv:derivatives:a:l3",
+         "shown": 0,
+         "value": 0
+        },
+        "total": {
+         "id": "C:prior:level_fv:derivatives:a:total",
+         "shown": 2841,
+         "value": 2841200.0
+        }
+       },
+       "indent": 0,
+       "label": "デリバティブ取引（資産）",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "l1": {
+         "id": "C:prior:level_fv:asset_total:l1",
+         "shown": 480213,
+         "value": 480213700.0
+        },
+        "l2": {
+         "id": "C:prior:level_fv:asset_total:l2",
+         "shown": 81741,
+         "value": 81741200.0
+        },
+        "l3": {
+         "id": "C:prior:level_fv:asset_total:l3",
+         "shown": 38000,
+         "value": 38000000.0
+        },
+        "total": {
+         "id": "C:prior:level_fv:asset_total:total",
+         "shown": 599954,
+         "value": 599954900.0
+        }
+       },
+       "indent": 0,
+       "label": "資産計",
+       "type": "sum"
+      },
+      {
+       "cells": {
+        "l1": {
+         "id": "C:prior:level_fv:derivatives:l:l1",
+         "shown": 0,
+         "value": 0
+        },
+        "l2": {
+         "id": "C:prior:level_fv:derivatives:l:l2",
+         "shown": 900,
+         "value": 900000.0
+        },
+        "l3": {
+         "id": "C:prior:level_fv:derivatives:l:l3",
+         "shown": 0,
+         "value": 0
+        },
+        "total": {
+         "id": "C:prior:level_fv:derivatives:l:total",
+         "shown": 900,
+         "value": 900000.0
+        }
+       },
+       "indent": 0,
+       "label": "デリバティブ取引（負債）",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "l1": {
+         "id": "C:prior:level_fv:liab_total:l1",
+         "shown": 0,
+         "value": 0
+        },
+        "l2": {
+         "id": "C:prior:level_fv:liab_total:l2",
+         "shown": 900,
+         "value": 900000.0
+        },
+        "l3": {
+         "id": "C:prior:level_fv:liab_total:l3",
+         "shown": 0,
+         "value": 0
+        },
+        "total": {
+         "id": "C:prior:level_fv:liab_total:total",
+         "shown": 900,
+         "value": 900000.0
+        }
+       },
+       "indent": 0,
+       "label": "負債計",
+       "type": "sum"
+      }
+     ],
+     "title": "時価をもって連結貸借対照表計上額とする金融資産及び金融負債"
+    },
+    {
+     "cols": [
+      [
+       "l1",
+       "レベル1"
+      ],
+      [
+       "l2",
+       "レベル2"
+      ],
+      [
+       "l3",
+       "レベル3"
+      ],
+      [
+       "total",
+       "合計"
+      ]
+     ],
+     "empty": false,
+     "key": "level_amort",
+     "notes": [],
+     "rows": [
+      {
+       "cells": {},
+       "indent": 0,
+       "label": "有価証券及び投資有価証券",
+       "type": "header"
+      },
+      {
+       "cells": {
+        "l1": {
+         "id": "C:prior:level_amort:securities:htm:l1",
+         "shown": 102300,
+         "value": 102300000.0
+        },
+        "l2": {
+         "id": "C:prior:level_amort:securities:htm:l2",
+         "shown": 0,
+         "value": 0
+        },
+        "l3": {
+         "id": "C:prior:level_amort:securities:htm:l3",
+         "shown": 0,
+         "value": 0
+        },
+        "total": {
+         "id": "C:prior:level_amort:securities:htm:total",
+         "shown": 102300,
+         "value": 102300000.0
+        }
+       },
+       "indent": 1,
+       "label": "満期保有目的の債券",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "l1": {
+         "id": "C:prior:level_amort:securities:affil:l1",
+         "shown": 231000,
+         "value": 231000000.0
+        },
+        "l2": {
+         "id": "C:prior:level_amort:securities:affil:l2",
+         "shown": 0,
+         "value": 0
+        },
+        "l3": {
+         "id": "C:prior:level_amort:securities:affil:l3",
+         "shown": 0,
+         "value": 0
+        },
+        "total": {
+         "id": "C:prior:level_amort:securities:affil:total",
+         "shown": 231000,
+         "value": 231000000.0
+        }
+       },
+       "indent": 1,
+       "label": "関連会社株式",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "l1": {
+         "id": "C:prior:level_amort:lt_loans:l1",
+         "shown": 0,
+         "value": 0
+        },
+        "l2": {
+         "id": "C:prior:level_amort:lt_loans:l2",
+         "shown": 23564,
+         "value": 23564316.069805
+        },
+        "l3": {
+         "id": "C:prior:level_amort:lt_loans:l3",
+         "shown": 0,
+         "value": 0
+        },
+        "total": {
+         "id": "C:prior:level_amort:lt_loans:total",
+         "shown": 23564,
+         "value": 23564316.069805
+        }
+       },
+       "indent": 0,
+       "label": "長期貸付金",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "l1": {
+         "id": "C:prior:level_amort:deposits:l1",
+         "shown": 0,
+         "value": 0
+        },
+        "l2": {
+         "id": "C:prior:level_amort:deposits:l2",
+         "shown": 77709,
+         "value": 77709708.731385
+        },
+        "l3": {
+         "id": "C:prior:level_amort:deposits:l3",
+         "shown": 0,
+         "value": 0
+        },
+        "total": {
+         "id": "C:prior:level_amort:deposits:total",
+         "shown": 77709,
+         "value": 77709708.731385
+        }
+       },
+       "indent": 0,
+       "label": "差入保証金",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "l1": {
+         "id": "C:prior:level_amort:asset_total:l1",
+         "shown": 333300,
+         "value": 333300000.0
+        },
+        "l2": {
+         "id": "C:prior:level_amort:asset_total:l2",
+         "shown": 101273,
+         "value": 101274024.80119
+        },
+        "l3": {
+         "id": "C:prior:level_amort:asset_total:l3",
+         "shown": 0,
+         "value": 0
+        },
+        "total": {
+         "id": "C:prior:level_amort:asset_total:total",
+         "shown": 434573,
+         "value": 434574024.80119
+        }
+       },
+       "indent": 0,
+       "label": "資産計",
+       "type": "sum"
+      },
+      {
+       "cells": {
+        "l1": {
+         "id": "C:prior:level_amort:bonds:l1",
+         "shown": 0,
+         "value": 0
+        },
+        "l2": {
+         "id": "C:prior:level_amort:bonds:l2",
+         "shown": 497800,
+         "value": 497800000.0
+        },
+        "l3": {
+         "id": "C:prior:level_amort:bonds:l3",
+         "shown": 0,
+         "value": 0
+        },
+        "total": {
+         "id": "C:prior:level_amort:bonds:total",
+         "shown": 497800,
+         "value": 497800000.0
+        }
+       },
+       "indent": 0,
+       "label": "社債",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "l1": {
+         "id": "C:prior:level_amort:lt_debt:l1",
+         "shown": 0,
+         "value": 0
+        },
+        "l2": {
+         "id": "C:prior:level_amort:lt_debt:l2",
+         "shown": 3743125,
+         "value": 3743125817.592819
+        },
+        "l3": {
+         "id": "C:prior:level_amort:lt_debt:l3",
+         "shown": 0,
+         "value": 0
+        },
+        "total": {
+         "id": "C:prior:level_amort:lt_debt:total",
+         "shown": 3743125,
+         "value": 3743125817.592819
+        }
+       },
+       "indent": 0,
+       "label": "長期借入金（1年内返済予定を含む）",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "l1": {
+         "id": "C:prior:level_amort:lease:l1",
+         "shown": 0,
+         "value": 0
+        },
+        "l2": {
+         "id": "C:prior:level_amort:lease:l2",
+         "shown": 92918,
+         "value": 92918916.720077
+        },
+        "l3": {
+         "id": "C:prior:level_amort:lease:l3",
+         "shown": 0,
+         "value": 0
+        },
+        "total": {
+         "id": "C:prior:level_amort:lease:total",
+         "shown": 92918,
+         "value": 92918916.720077
+        }
+       },
+       "indent": 0,
+       "label": "リース債務（流動・固定）",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "l1": {
+         "id": "C:prior:level_amort:liab_total:l1",
+         "shown": 0,
+         "value": 0
+        },
+        "l2": {
+         "id": "C:prior:level_amort:liab_total:l2",
+         "shown": 4333843,
+         "value": 4333844734.312896
+        },
+        "l3": {
+         "id": "C:prior:level_amort:liab_total:l3",
+         "shown": 0,
+         "value": 0
+        },
+        "total": {
+         "id": "C:prior:level_amort:liab_total:total",
+         "shown": 4333843,
+         "value": 4333844734.312896
+        }
+       },
+       "indent": 0,
+       "label": "負債計",
+       "type": "sum"
+      }
+     ],
+     "title": "時価をもって連結貸借対照表計上額としない金融資産及び金融負債"
+    },
+    {
+     "cols": [
+      [
+       "y1",
+       "1年以内"
+      ],
+      [
+       "y5",
+       "1年超5年以内"
+      ],
+      [
+       "y10",
+       "5年超10年以内"
+      ],
+      [
+       "over10",
+       "10年超"
+      ]
+     ],
+     "empty": false,
+     "key": "redeem",
+     "notes": [],
+     "rows": [
+      {
+       "cells": {
+        "over10": {
+         "id": "C:prior:redeem:cash:over10",
+         "shown": 0,
+         "value": 0
+        },
+        "y1": {
+         "id": "C:prior:redeem:cash:y1",
+         "shown": 1732035,
+         "value": 1732035283.0
+        },
+        "y10": {
+         "id": "C:prior:redeem:cash:y10",
+         "shown": 0,
+         "value": 0
+        },
+        "y5": {
+         "id": "C:prior:redeem:cash:y5",
+         "shown": 0,
+         "value": 0
+        }
+       },
+       "indent": 0,
+       "label": "現金及び預金",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "over10": {
+         "id": "C:prior:redeem:notes_ar:over10",
+         "shown": 0,
+         "value": 0
+        },
+        "y1": {
+         "id": "C:prior:redeem:notes_ar:y1",
+         "shown": 1482376,
+         "value": 1482376302.0
+        },
+        "y10": {
+         "id": "C:prior:redeem:notes_ar:y10",
+         "shown": 0,
+         "value": 0
+        },
+        "y5": {
+         "id": "C:prior:redeem:notes_ar:y5",
+         "shown": 0,
+         "value": 0
+        }
+       },
+       "indent": 0,
+       "label": "受取手形及び売掛金",
+       "type": "data"
+      },
+      {
+       "cells": {},
+       "indent": 0,
+       "label": "有価証券及び投資有価証券",
+       "type": "header"
+      },
+      {
+       "cells": {
+        "over10": {
+         "id": "C:prior:redeem:securities:htm:over10",
+         "shown": 0,
+         "value": 0
+        },
+        "y1": {
+         "id": "C:prior:redeem:securities:htm:y1",
+         "shown": 0,
+         "value": 0
+        },
+        "y10": {
+         "id": "C:prior:redeem:securities:htm:y10",
+         "shown": 0,
+         "value": 0
+        },
+        "y5": {
+         "id": "C:prior:redeem:securities:htm:y5",
+         "shown": 100000,
+         "value": 100000000.0
+        }
+       },
+       "indent": 1,
+       "label": "満期保有目的の債券",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "over10": {
+         "id": "C:prior:redeem:securities:afs:over10",
+         "shown": 0,
+         "value": 0
+        },
+        "y1": {
+         "id": "C:prior:redeem:securities:afs:y1",
+         "shown": 0,
+         "value": 0
+        },
+        "y10": {
+         "id": "C:prior:redeem:securities:afs:y10",
+         "shown": 0,
+         "value": 0
+        },
+        "y5": {
+         "id": "C:prior:redeem:securities:afs:y5",
+         "shown": 193013,
+         "value": 193013700.0
+        }
+       },
+       "indent": 1,
+       "label": "その他有価証券のうち満期があるもの",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "over10": {
+         "id": "C:prior:redeem:lt_loans:over10",
+         "shown": 0,
+         "value": 0
+        },
+        "y1": {
+         "id": "C:prior:redeem:lt_loans:y1",
+         "shown": 3937,
+         "value": 3937010.269555
+        },
+        "y10": {
+         "id": "C:prior:redeem:lt_loans:y10",
+         "shown": 4036,
+         "value": 4036655.140576
+        },
+        "y5": {
+         "id": "C:prior:redeem:lt_loans:y5",
+         "shown": 15946,
+         "value": 15946334.589869
+        }
+       },
+       "indent": 0,
+       "label": "長期貸付金",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "over10": {
+         "id": "C:prior:redeem:deposits:over10",
+         "shown": 0,
+         "value": 0
+        },
+        "y1": {
+         "id": "C:prior:redeem:deposits:y1",
+         "shown": 0,
+         "value": 0.0
+        },
+        "y10": {
+         "id": "C:prior:redeem:deposits:y10",
+         "shown": 85000,
+         "value": 85000000.0
+        },
+        "y5": {
+         "id": "C:prior:redeem:deposits:y5",
+         "shown": 0,
+         "value": 0.0
+        }
+       },
+       "indent": 0,
+       "label": "差入保証金",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "over10": {
+         "id": "C:prior:redeem:total:over10",
+         "shown": 0,
+         "value": 0
+        },
+        "y1": {
+         "id": "C:prior:redeem:total:y1",
+         "shown": 3218348,
+         "value": 3218348595.269555
+        },
+        "y10": {
+         "id": "C:prior:redeem:total:y10",
+         "shown": 89036,
+         "value": 89036655.140576
+        },
+        "y5": {
+         "id": "C:prior:redeem:total:y5",
+         "shown": 308959,
+         "value": 308960034.589869
+        }
+       },
+       "indent": 0,
+       "label": "合計",
+       "type": "sum"
+      }
+     ],
+     "title": "金銭債権及び満期がある有価証券の連結決算日後の償還予定額"
+    },
+    {
+     "cols": [
+      [
+       "y1",
+       "1年以内"
+      ],
+      [
+       "y2",
+       "1年超2年以内"
+      ],
+      [
+       "y3",
+       "2年超3年以内"
+      ],
+      [
+       "y4",
+       "3年超4年以内"
+      ],
+      [
+       "y5",
+       "4年超5年以内"
+      ],
+      [
+       "over5",
+       "5年超"
+      ]
+     ],
+     "empty": false,
+     "key": "repay",
+     "notes": [],
+     "rows": [
+      {
+       "cells": {
+        "over5": {
+         "id": "C:prior:repay:st_loans:over5",
+         "shown": 0,
+         "value": 0
+        },
+        "y1": {
+         "id": "C:prior:repay:st_loans:y1",
+         "shown": 500000,
+         "value": 500000000.0
+        },
+        "y2": {
+         "id": "C:prior:repay:st_loans:y2",
+         "shown": 0,
+         "value": 0
+        },
+        "y3": {
+         "id": "C:prior:repay:st_loans:y3",
+         "shown": 0,
+         "value": 0
+        },
+        "y4": {
+         "id": "C:prior:repay:st_loans:y4",
+         "shown": 0,
+         "value": 0
+        },
+        "y5": {
+         "id": "C:prior:repay:st_loans:y5",
+         "shown": 0,
+         "value": 0
+        }
+       },
+       "indent": 0,
+       "label": "短期借入金",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "over5": {
+         "id": "C:prior:repay:bonds:over5",
+         "shown": 0,
+         "value": 0
+        },
+        "y1": {
+         "id": "C:prior:repay:bonds:y1",
+         "shown": 0,
+         "value": 0.0
+        },
+        "y2": {
+         "id": "C:prior:repay:bonds:y2",
+         "shown": 0,
+         "value": 0.0
+        },
+        "y3": {
+         "id": "C:prior:repay:bonds:y3",
+         "shown": 0,
+         "value": 0.0
+        },
+        "y4": {
+         "id": "C:prior:repay:bonds:y4",
+         "shown": 0,
+         "value": 0.0
+        },
+        "y5": {
+         "id": "C:prior:repay:bonds:y5",
+         "shown": 500000,
+         "value": 500000000.0
+        }
+       },
+       "indent": 0,
+       "label": "社債",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "over5": {
+         "id": "C:prior:repay:lt_debt:over5",
+         "shown": 240000,
+         "value": 240000000.0
+        },
+        "y1": {
+         "id": "C:prior:repay:lt_debt:y1",
+         "shown": 643925,
+         "value": 643925000.0
+        },
+        "y2": {
+         "id": "C:prior:repay:lt_debt:y2",
+         "shown": 643925,
+         "value": 643925000.0
+        },
+        "y3": {
+         "id": "C:prior:repay:lt_debt:y3",
+         "shown": 893925,
+         "value": 893925000.0
+        },
+        "y4": {
+         "id": "C:prior:repay:lt_debt:y4",
+         "shown": 643925,
+         "value": 643925000.0
+        },
+        "y5": {
+         "id": "C:prior:repay:lt_debt:y5",
+         "shown": 643925,
+         "value": 643925000.0
+        }
+       },
+       "indent": 0,
+       "label": "長期借入金",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "over5": {
+         "id": "C:prior:repay:lease:over5",
+         "shown": 0,
+         "value": 0
+        },
+        "y1": {
+         "id": "C:prior:repay:lease:y1",
+         "shown": 24000,
+         "value": 24000000.0
+        },
+        "y2": {
+         "id": "C:prior:repay:lease:y2",
+         "shown": 24000,
+         "value": 24000000.0
+        },
+        "y3": {
+         "id": "C:prior:repay:lease:y3",
+         "shown": 24000,
+         "value": 24000000.0
+        },
+        "y4": {
+         "id": "C:prior:repay:lease:y4",
+         "shown": 24000,
+         "value": 24000000.0
+        },
+        "y5": {
+         "id": "C:prior:repay:lease:y5",
+         "shown": 0,
+         "value": 0
+        }
+       },
+       "indent": 0,
+       "label": "リース債務",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "over5": {
+         "id": "C:prior:repay:total:over5",
+         "shown": 240000,
+         "value": 240000000.0
+        },
+        "y1": {
+         "id": "C:prior:repay:total:y1",
+         "shown": 1167925,
+         "value": 1167925000.0
+        },
+        "y2": {
+         "id": "C:prior:repay:total:y2",
+         "shown": 667925,
+         "value": 667925000.0
+        },
+        "y3": {
+         "id": "C:prior:repay:total:y3",
+         "shown": 917925,
+         "value": 917925000.0
+        },
+        "y4": {
+         "id": "C:prior:repay:total:y4",
+         "shown": 667925,
+         "value": 667925000.0
+        },
+        "y5": {
+         "id": "C:prior:repay:total:y5",
+         "shown": 1143925,
+         "value": 1143925000.0
+        }
+       },
+       "indent": 0,
+       "label": "合計",
+       "type": "sum"
+      }
+     ],
+     "title": "社債、長期借入金、リース債務及びその他の有利子負債の連結決算日後の返済予定額"
+    },
+    {
+     "cols": [
+      [
+       "book",
+       "連結貸借対照表計上額"
+      ],
+      [
+       "cost",
+       "取得原価"
+      ],
+      [
+       "diff",
+       "差額"
+      ]
+     ],
+     "empty": false,
+     "key": "afs",
+     "notes": [
+      "市場価格のない株式等は含めておりません。"
+     ],
+     "rows": [
+      {
+       "cells": {},
+       "indent": 0,
+       "label": "連結貸借対照表計上額が取得原価を超えるもの",
+       "type": "header"
+      },
+      {
+       "cells": {
+        "book": {
+         "id": "C:prior:afs:gain:stock:book",
+         "shown": 285000,
+         "value": 285000000.0
+        },
+        "cost": {
+         "id": "C:prior:afs:gain:stock:cost",
+         "shown": 180000,
+         "value": 180000000.0
+        },
+        "diff": {
+         "id": "C:prior:afs:gain:stock:diff",
+         "shown": 105000,
+         "value": 105000000.0
+        }
+       },
+       "indent": 1,
+       "label": "株式",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "book": {
+         "id": "C:prior:afs:gain:bond:book",
+         "shown": 0,
+         "value": 0
+        },
+        "cost": {
+         "id": "C:prior:afs:gain:bond:cost",
+         "shown": 0,
+         "value": 0
+        },
+        "diff": {
+         "id": "C:prior:afs:gain:bond:diff",
+         "shown": 0,
+         "value": 0
+        }
+       },
+       "indent": 1,
+       "label": "債券",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "book": {
+         "id": "C:prior:afs:gain:other:book",
+         "shown": 67100,
+         "value": 67100000.0
+        },
+        "cost": {
+         "id": "C:prior:afs:gain:other:cost",
+         "shown": 63000,
+         "value": 63000000.0
+        },
+        "diff": {
+         "id": "C:prior:afs:gain:other:diff",
+         "shown": 4100,
+         "value": 4100000.0
+        }
+       },
+       "indent": 1,
+       "label": "その他",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "book": {
+         "id": "C:prior:afs:gain_sub:book",
+         "shown": 352100,
+         "value": 352100000.0
+        },
+        "cost": {
+         "id": "C:prior:afs:gain_sub:cost",
+         "shown": 243000,
+         "value": 243000000.0
+        },
+        "diff": {
+         "id": "C:prior:afs:gain_sub:diff",
+         "shown": 109100,
+         "value": 109100000.0
+        }
+       },
+       "indent": 0,
+       "label": "小計",
+       "type": "sum"
+      },
+      {
+       "cells": {},
+       "indent": 0,
+       "label": "連結貸借対照表計上額が取得原価を超えないもの",
+       "type": "header"
+      },
+      {
+       "cells": {
+        "book": {
+         "id": "C:prior:afs:loss:stock:book",
+         "shown": 52000,
+         "value": 52000000.0
+        },
+        "cost": {
+         "id": "C:prior:afs:loss:stock:cost",
+         "shown": 60000,
+         "value": 60000000.0
+        },
+        "diff": {
+         "id": "C:prior:afs:loss:stock:diff",
+         "shown": -8000,
+         "value": -8000000.0
+        }
+       },
+       "indent": 1,
+       "label": "株式",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "book": {
+         "id": "C:prior:afs:loss:bond:book",
+         "shown": 193013,
+         "value": 193013700.0
+        },
+        "cost": {
+         "id": "C:prior:afs:loss:bond:cost",
+         "shown": 198002,
+         "value": 198002000.0
+        },
+        "diff": {
+         "id": "C:prior:afs:loss:bond:diff",
+         "shown": -4989,
+         "value": -4988300.0
+        }
+       },
+       "indent": 1,
+       "label": "債券",
+       "type": "data"
+      },
+      {
+       "cells": {
+        "book": {
+         "id": "C:prior:afs:loss_sub:book",
+         "shown": 245013,
+         "value": 245013700.0
+        },
+        "cost": {
+         "id": "C:prior:afs:loss_sub:cost",
+         "shown": 258002,
+         "value": 258002000.0
+        },
+        "diff": {
+         "id": "C:prior:afs:loss_sub:diff",
+         "shown": -12989,
+         "value": -12988300.0
+        }
+       },
+       "indent": 0,
+       "label": "小計",
+       "type": "sum"
+      },
+      {
+       "cells": {
+        "book": {
+         "id": "C:prior:afs:total:book",
+         "shown": 597113,
+         "value": 597113700.0
+        },
+        "cost": {
+         "id": "C:prior:afs:total:cost",
+         "shown": 501002,
+         "value": 501002000.0
+        },
+        "diff": {
+         "id": "C:prior:afs:total:diff",
+         "shown": 96111,
+         "value": 96111700.0
+        }
+       },
+       "indent": 0,
+       "label": "合計",
+       "type": "sum"
+      }
+     ],
+     "title": "その他有価証券"
+    }
+   ],
+   "techniques": [
+    {
+     "label": "その他有価証券",
+     "levels": [
+      1,
+      2,
+      3
+     ],
+     "text": "US Treasury Note 2030、上場株式（ベータ工業株式会社）、上場株式（株式会社アルファ）、投資信託（国内債券ファンド）、社債（ガンマ株式会社 第5回）は、相場価格を用いて評価しております。レベル1・レベル2の時価に分類しております。未上場ファンド（ゼータ・パートナーズ）は、取引先金融機関等から提示された価格等に基づき算定しております。レベル3の時価に分類しております。"
+    },
+    {
+     "label": "満期保有目的の債券",
+     "levels": [
+      1
+     ],
+     "text": "相場価格を用いて評価しております。レベル1の時価に分類しております。"
+    },
+    {
+     "label": "関連会社株式",
+     "levels": [
+      1
+     ],
+     "text": "相場価格を用いて評価しております。レベル1の時価に分類しております。"
+    },
+    {
+     "label": "デリバティブ取引",
+     "levels": [
+      2
+     ],
+     "text": "取引先金融機関等から提示された価格等に基づき算定しております。レベル2の時価に分類しております。"
+    },
+    {
+     "label": "長期貸付金",
+     "levels": [
+      2
+     ],
+     "text": "元利金の合計額を同様の新規貸付を行った場合に想定される利率で割り引いた現在価値により算定しております。レベル2の時価に分類しております。"
+    },
+    {
+     "label": "差入保証金",
+     "levels": [
+      2
+     ],
+     "text": "元利金の合計額を国債の利回り等の適切な指標で割り引いた現在価値により算定しております。レベル2の時価に分類しております。"
+    },
+    {
+     "label": "社債",
+     "levels": [
+      2
+     ],
+     "text": "取引先金融機関等から提示された価格等に基づき算定しております。レベル2の時価に分類しております。"
+    },
+    {
+     "label": "長期借入金",
+     "levels": [
+      2
+     ],
+     "text": "Term loan（US Bank）、長期借入金（A銀行・固定金利）、長期借入金（C信用金庫）、長期借入金（E銀行・米ドル建て）は、元利金の合計額を同様の新規借入を行った場合に想定される利率、同様の新規借入を行った場合に想定される利率（米ドル）で割り引いた現在価値により算定しております。レベル2の時価に分類しております。長期借入金（B銀行・変動金利）は、短期間で市場金利を反映するため、時価は帳簿価額と近似していることから、当該帳簿価額によっております。レベル2の時価に分類しております。"
+    },
+    {
+     "label": "リース債務",
+     "levels": [
+      2
+     ],
+     "text": "元利金の合計額を同様の新規リース取引を行った場合に想定される利率で割り引いた現在価値により算定しております。レベル2の時価に分類しております。"
+    }
+   ],
+   "warnings": [
+    {
+     "company": "S01",
+     "item": null,
+     "tab": "tb",
+     "text": "受取手形及び売掛金：明細の合計と試算表残高の差 -1,000,000.00 JPY",
+     "year": "prior"
+    }
+   ]
+  }
+ }
+}

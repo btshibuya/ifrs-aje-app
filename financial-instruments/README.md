@@ -8,6 +8,7 @@
   - 入力したデータはその端末のブラウザにだけ保存されます。Excel出力・収集パッケージの出力などのダウンロードは PC版で
 - 起動のしかた（PC版）：[はじめての方へ（起動のしかた）.md](はじめての方へ（起動のしかた）.md)
 - VS Code で開く・直す：[VSコードでの開き方.md](VSコードでの開き方.md)
+- **開発を引き継ぐ方へ（必読）**：[docs/引き継ぎ書.md](docs/引き継ぎ書.md)（ご指示・仕様・デザイン・先祖返りを防ぐ決まり、正解データと画面の見本は [docs/引き継ぎ/](docs/引き継ぎ/)）
 - 暫定の扱いとご判断いただきたいこと：[docs/未決定事項.md](docs/未決定事項.md)
 - 確認したこと・直したこと：[docs/改善記録.md](docs/改善記録.md)
 
@@ -57,6 +58,7 @@ financial-instruments/
 - 組み立て：`python scripts/build_web.py`（`web/index.html` ができる）→ claude.ai のページとして公開
 
 開発者向け：`pip install -r requirements.txt` → `./run.sh`（http://127.0.0.1:8001）→ `python -m pytest -q` → `python scripts/check_excel.py`。
+先祖返りの検出：`tests/test_golden.py` がデモの入力を計算し、`docs/引き継ぎ/` の正解データ（全ノード・注記・確認事項）と照合します。計算を意図して変えたときだけ `python scripts/make_golden.py` で作り直します。
 データの保存先は環境変数 `FINNOTE_DATA`（起動ファイルでは `%LOCALAPPDATA%\FinNoteTool\data`）。
 
 ## 計算ノードの名前
