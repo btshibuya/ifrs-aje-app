@@ -56,6 +56,7 @@ const api = makeApi(store, {
 })
 
 let readyErr = null
+const FIRST_RUN_KEY = 'BT_TaxEffectTool_v1.firstRunDone'   // はじめて開いたしるし（下の firstRunDemo）
 export const READY = (async () => {
   if (VIEWER) {
     const d = window.VIEWER_DATA
@@ -64,8 +65,22 @@ export const READY = (async () => {
     await store.loadAll({ ...d.store, files })
   } else {
     await store.open()
+    await firstRunDemo()
   }
 })().catch((e) => { readyErr = e; console.error(e) })
+
+// はじめて開いたとき（このブラウザの中にデータが何もないとき）は、デモデータ（架空の4社・連結仕訳）を入れておく（2026年11月30日 依頼者の指示）。
+// 「すべて消す」で空にしたあとは入れない（はじめて開いたしるしを localStorage に残す。閲覧データを消すと、しるしも消えて最初に戻る）
+async function firstRunDemo() {
+  let done = false
+  try { done = localStorage.getItem(FIRST_RUN_KEY) === '1' } catch { /* 使えないときは、データが空なら毎回入れる */ }
+  const empty = !store.companies().length && !Object.keys(store.docsById).length && !store.auditRows.length
+  try { localStorage.setItem(FIRST_RUN_KEY, '1') } catch { /* noop */ }
+  if (done || !empty) return
+  const msg = document.querySelector('#main .muted')
+  if (msg) msg.textContent = 'はじめて開いたので、デモデータ（架空の4社・連結仕訳）を入れています…（数秒かかります）'
+  try { await api('POST', '/api/demo', {}) } catch (e) { console.error('デモデータを入れられませんでした', e) }
+}
 
 window.__localApi = async (method, url, body, file) => {
   await READY

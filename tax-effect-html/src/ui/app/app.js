@@ -97,6 +97,9 @@ function homePage() {
       h('div', { class: 'k' }, h('span', null, '取り込んだ申告書'), h('b', null, `${st.docs.filter((d) => d.kind === 'return').length}件`)),
       h('div', { class: 'k' }, h('span', null, '連結仕訳'), h('b', null, `${st.journal.count}行`)),
       h('a', { class: 'k', href: '#/checks', style: 'text-decoration:none' }, h('span', null, '確認事項（押すと一覧）'), h('b', { class: warnCount ? 'red' : '' }, `${allWarnings().length}件`))),
+    // 単一HTML版：はじめて開いたときはデモデータが入っているので、自社のデータで始める方法を知らせる
+    !STATIC && /（デモ）/.test(st.group.name || '') ? h('div', { class: 'alert alert-warn' }, 'いま入っているのはデモデータ（架空の4社・連結仕訳）です。自社のデータで始めるときは、右上の「すべて消す」を押してから、',
+      h('a', { href: '#/settings' }, '設定'), 'で会社を追加してください（消したあとは、もう一度開いてもデモデータは入りません。「デモデータを入れる」でいつでも戻せます）。') : null,
     STATIC ? null : h('div', { class: 'alert alert-info' }, 'データは、このパソコンのこのブラウザの中に保存されます（サーバーには送りません）。ブラウザの閲覧データを消すと消えるため、作業の区切りごとに ',
       h('a', { href: '#/backup' }, '「データの保存（バックアップ）」'), ' でファイルに書き出してください。'),
     h('h2', null, '作業の流れ'),

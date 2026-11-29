@@ -35,7 +35,13 @@ const fp = `(async () => { const c = await window.__localApi('GET', '/api/calc')
 const b = await launch({ browser: 'edge' })
 try {
   const p = await b.newPage(url, { downloadDir: dl })
-  await p.waitFor('document.querySelector("#main h1")', 30000)
+  await p.waitFor('document.querySelector("#main h1")', 60000)
+
+  // 0. はじめて開いたときは、デモデータ（架空の4社・連結仕訳）が入っている（ボタンを押さなくても）
+  const first = JSON.parse(await p.eval(`(async () => { const s = await window.__localApi('GET', '/api/state'); return JSON.stringify({ cos: s.companies.length, journal: s.journal.count, docs: s.docs.length, name: s.group.name, warn: [...document.querySelectorAll('#main .alert-warn')].some(a => a.textContent.includes('いま入っているのはデモデータ')) }) })()`))
+  const autoFp = await p.eval(fp)
+  ok('はじめて開いたときにデモデータ（連結仕訳も）が入っている', first.cos === 4 && first.journal > 0 && first.docs >= 7 && first.warn, `${first.name}・${first.cos}社・連結仕訳 ${first.journal}行・原資料 ${first.docs}件`)
+  await p.shot(path.join(out, 'flow_first_open.png'), false)
 
   // 1. 正解の数値との照合
   await p.eval(`location.hash = '#/settings'`); await sleep(800)
@@ -51,6 +57,7 @@ try {
   await p.eval(clickText('button', 'デモデータを入れる'))
   await p.waitFor(`[...document.querySelectorAll('.toast')].some(t => t.textContent.includes('デモデータを入れました'))`, 60000)
   const before = await p.eval(fp)
+  ok('はじめて開いたときのデモと「デモデータを入れる」の計算結果が同じ', autoFp === before)
   await p.eval(`location.hash = '#/backup'`); await sleep(700)
   await p.shot(path.join(out, 'flow_backup_page.png'), false)
   let t0 = Date.now()
@@ -60,6 +67,11 @@ try {
   await p.eval(`location.hash = '#/'`); await sleep(500)
   await p.eval(clickText('button', 'すべて消す'))
   await p.waitFor(`[...document.querySelectorAll('#main .alert-info')].some(a => a.textContent.includes('会社がありません'))`, 15000)
+  // 「すべて消す」のあとに開き直しても、デモデータは入らない（空のまま）
+  await p.eval(`location.reload(); true`); await sleep(1500)
+  await p.waitFor('document.querySelector("#main h1")', 60000)
+  const reopened = await p.eval(`(async () => (await window.__localApi('GET', '/api/state')).companies.length)()`)
+  ok('「すべて消す」のあとに開き直しても、デモデータは入らない', reopened === 0, `会社 ${reopened}社`)
   await p.eval(`location.hash = '#/backup'`); await sleep(700)
   await p.setFiles('#main input[type=file]', [bk])
   await p.waitFor(`location.hash === '#/' && document.querySelectorAll('#main table.tbl tbody tr').length === 4`, 30000)

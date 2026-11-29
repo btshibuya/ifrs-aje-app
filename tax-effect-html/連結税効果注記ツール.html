@@ -6888,6 +6888,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     }
   });
   var readyErr = null;
+  var FIRST_RUN_KEY = "BT_TaxEffectTool_v1.firstRunDone";
   var READY = (async () => {
     if (VIEWER) {
       const d = window.VIEWER_DATA;
@@ -6896,11 +6897,32 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       await store.loadAll({ ...d.store, files });
     } else {
       await store.open();
+      await firstRunDemo();
     }
   })().catch((e) => {
     readyErr = e;
     console.error(e);
   });
+  async function firstRunDemo() {
+    let done = false;
+    try {
+      done = localStorage.getItem(FIRST_RUN_KEY) === "1";
+    } catch {
+    }
+    const empty = !store.companies().length && !Object.keys(store.docsById).length && !store.auditRows.length;
+    try {
+      localStorage.setItem(FIRST_RUN_KEY, "1");
+    } catch {
+    }
+    if (done || !empty) return;
+    const msg = document.querySelector("#main .muted");
+    if (msg) msg.textContent = "はじめて開いたので、デモデータ（架空の4社・連結仕訳）を入れています…（数秒かかります）";
+    try {
+      await api("POST", "/api/demo", {});
+    } catch (e) {
+      console.error("デモデータを入れられませんでした", e);
+    }
+  }
   window.__localApi = async (method, url, body, file) => {
     await READY;
     if (readyErr) throw new Error("ブラウザの保存場所を開けませんでした（" + readyErr.message + "）。プライベートモードでないか、ブラウザの設定でサイトデータが禁止されていないか確かめてください");
@@ -10317,6 +10339,14 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         h("div", { class: "k" }, h("span", null, "連結仕訳"), h("b", null, `${st.journal.count}行`)),
         h("a", { class: "k", href: "#/checks", style: "text-decoration:none" }, h("span", null, "確認事項（押すと一覧）"), h("b", { class: warnCount ? "red" : "" }, `${allWarnings().length}件`))
       ),
+      // 単一HTML版：はじめて開いたときはデモデータが入っているので、自社のデータで始める方法を知らせる
+      !STATIC && /（デモ）/.test(st.group.name || "") ? h(
+        "div",
+        { class: "alert alert-warn" },
+        "いま入っているのはデモデータ（架空の4社・連結仕訳）です。自社のデータで始めるときは、右上の「すべて消す」を押してから、",
+        h("a", { href: "#/settings" }, "設定"),
+        "で会社を追加してください（消したあとは、もう一度開いてもデモデータは入りません。「デモデータを入れる」でいつでも戻せます）。"
+      ) : null,
       STATIC ? null : h(
         "div",
         { class: "alert alert-info" },
