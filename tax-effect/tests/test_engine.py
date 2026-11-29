@@ -135,6 +135,18 @@ def test_classify_row():
     assert classify_row("未納法人税", -100)["kind"] == "exclude"
 
 
+def test_classify_row_securities():
+    """A18：その他有価証券評価差額金の行は対象外、投資有価証券（△）の行は純資産直入の将来加算一時差異"""
+    assert classify_row("その他有価証券評価差額金", 78_691_200)["kind"] == "exclude"
+    g = classify_row("投資有価証券", -112_000_000)
+    assert (g["kind"], g["note_item"], g["side"]) == ("taxable", "その他有価証券評価差額金", "OCI")
+    assert classify_row("その他有価証券", -100)["side"] == "OCI"
+    # 期末がプラスの投資有価証券・評価損の行は、これまでどおり投資有価証券評価損（損益）
+    for label, amt in [("投資有価証券", 100), ("投資有価証券評価損", 60_000_000), ("投資有価証券評価損", -100)]:
+        g = classify_row(label, amt)
+        assert (g["note_item"], g["side"]) == ("投資有価証券評価損" if amt >= 0 else "その他", "PL"), (label, amt)
+
+
 # ---- 申告書の取込み ---------------------------------------------------------
 def test_pdf_roundtrip():
     co = {"name": "テスト株式会社"}

@@ -8,6 +8,7 @@ import { renderSidebar } from './nav.js'
 import { consolItemsPage, consolItemsUnsaved, discardConsolItems } from './consolitems.js'
 import { reviewsPage } from '../kit/review.js'
 import { backupPage, storageStrip, goldenCard, openApiLink } from '../../app/uiextra.js'   // 単一HTML版だけの画面と操作
+import { periodsOf } from '../../app/periods.js'
 
 const main = document.getElementById('main')
 
@@ -199,6 +200,8 @@ function settingsPage() {
   const f = (label, el) => [h('div', null, label), el]
   const inp = (obj, key) => h('input', { type: 'text', value: obj[key] ?? '', onchange: (e) => { obj[key] = e.target.value } })
   const newCo = { code: '', name: '', tsg: false, foreign: false, preset: 'tokyo_large', cur_end: '2027-03-31' }
+  const curEnds = Object.fromEntries(cos.map((c) => [c.code, S.state.cy_status?.[c.code]?.cur?.fy_end || '']))
+  const newEnds = {}
   main.replaceChildren(
     h('div', { class: 'page-head' }, h('h1', null, '設定')),
     h('div', { class: 'grid2' },
@@ -226,10 +229,20 @@ function settingsPage() {
     mastersCard(g),
     goldenCard(),
     h('h2', null, '会社'),
-    h('table', { class: 'tbl' }, h('thead', null, h('tr', null, ['コード', '会社名', '親会社', 'グループ通算', '欠損金の控除限度50%（大法人）', '在外子会社', ''].map((t) => h('th', null, t)))),
+    h('table', { class: 'tbl' }, h('thead', null, h('tr', null, ['コード', '会社名', '親会社', 'グループ通算', '欠損金の控除限度50%（大法人）', '在外子会社', '当期の期末日', ''].map((t) => h('th', null, t)))),
       h('tbody', null, cos.map((c) => h('tr', null, h('td', null, c.code), h('td', null, inp(c, 'name')),
         ['is_parent', 'tsg', 'large', 'foreign'].map((k) => h('td', { style: 'text-align:center' }, h('input', { type: k === 'is_parent' ? 'radio' : 'checkbox', name: k === 'is_parent' ? 'parent' : null, checked: !!c[k], onchange: (e) => { if (k === 'is_parent') cos.forEach((x) => { x.is_parent = x === c }); else c[k] = e.target.checked } }))),
-        h('td', null, h('button', { class: 'btn btn-sm', onclick: async () => { await api.put(`/api/companies/${c.code}`, c); await loadState(); await loadCalc(); toast('保存しました') } }, '保存'), ' ',
+        // 単一HTML版：当期の期末日を変えると、当期・前期・前々期の事業年度をまとめて変える（入力済みのデータは残す）
+        h('td', null, h('input', { type: 'date', value: curEnds[c.code] || '', disabled: !curEnds[c.code], title: curEnds[c.code] ? '' : '当期のデータがありません', onchange: (e) => { newEnds[c.code] = e.target.value } })),
+        h('td', null, h('button', { class: 'btn btn-sm', onclick: async () => {
+          const end = newEnds[c.code]
+          const p = end && end !== curEnds[c.code] ? periodsOf(end) : null
+          if (end && end !== curEnds[c.code] && !p) { alert('期末日の形が正しくありません'); return }
+          if (p && !confirm(`${c.code} の事業年度を次のように変えます。入力済みのデータ（申告書の値・取り込んだPDFなど）は残ります。\n\n当期　${p.cur[0]} 〜 ${p.cur[1]}\n前期　${p.prior[0]} 〜 ${p.prior[1]}\n前々期　${p.pp[0]} 〜 ${p.pp[1]}（データがある場合）\n\n税率・欠損金の期限は新しい事業年度で計算し直します。よろしいですか？`)) return
+          await api.put(`/api/companies/${c.code}`, c)
+          if (p) await api.put(`/api/companies/${c.code}/period`, { cur_end: end })
+          invalidateCompany(); await loadState(); await loadCalc(); toast(p ? '保存して、事業年度を変えました' : '保存しました'); if (p) settingsPage()
+        } }, '保存'), ' ',
           h('button', { class: 'btn btn-sm btn-danger', onclick: async () => { if (!confirm(`${c.code} を削除しますか？入力したデータも消えます`)) return; await api.del(`/api/companies/${c.code}`); await loadState(); await loadCalc(); settingsPage() } }, '削除')))))),
     h('div', { class: 'card', style: 'margin-top:12px' }, h('h3', null, '会社を追加'),
       h('div', { class: 'row' }, 'コード', inp(newCo, 'code'), '会社名', inp(newCo, 'name'),
@@ -240,17 +253,6 @@ function settingsPage() {
         '当期の期末日', h('input', { type: 'date', value: newCo.cur_end, onchange: (e) => { newCo.cur_end = e.target.value } }),
         h('button', { class: 'btn btn-primary', onclick: async () => { try { await api.post('/api/companies', { ...newCo, periods: periodsOf(newCo.cur_end) }); await loadState(); await loadCalc(); settingsPage(); toast('追加しました') } catch (e) { alert(e.message) } } }, '追加'))),
   )
-}
-
-// 当期の期末日から、当期・前期の事業年度（12か月）を決める（月末の期末日は月末のまま）
-function periodsOf(end) {
-  if (!/^\d{4}-\d{2}-\d{2}$/.test(end || '')) return undefined
-  const last = (y, m) => new Date(Date.UTC(y, m, 0)).getUTCDate()
-  const [y, m, d] = end.split('-').map(Number)
-  const back = (yy) => { const isLast = d === last(y, m); return `${yy}-${String(m).padStart(2, '0')}-${String(isLast ? last(yy, m) : Math.min(d, last(yy, m))).padStart(2, '0')}` }
-  const next = (iso) => { const t = new Date(iso + 'T00:00:00Z'); t.setUTCDate(t.getUTCDate() + 1); return t.toISOString().slice(0, 10) }
-  const curEnd = end, priorEnd = back(y - 1), ppEnd = back(y - 2)
-  return { cur: [next(priorEnd), curEnd], prior: [next(ppEnd), priorEnd] }
 }
 
 // 法令マスタ・地方税マスタ（税率の自動計算の根拠）

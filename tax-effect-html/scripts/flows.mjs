@@ -140,6 +140,30 @@ try {
     await p.eval(`document.querySelectorAll('.modal-bg').forEach(m => m.remove()); true`)
     await p.eval(`location.hash = '#/co/D01/temp?y=cur'`); await sleep(1200)
     await p.shot(path.join(out, 'fd_D01_temp.png'), true)
+
+    // 6. 自動判定（A18）：精機の投資有価証券（△）は純資産直入の将来加算、その他有価証券評価差額金の行は対象外
+    const d3 = JSON.parse(await p.eval(`(async () => JSON.stringify(await window.__localApi('GET', '/api/cy/D03/cur')))()`))
+    const inv = d3.temp.find((t) => t.label === '投資有価証券'), oci = d3.temp.find((t) => t.label === 'その他有価証券評価差額金')
+    ok('自動判定：投資有価証券（△）は純資産直入、評価差額金の行は対象外',
+      inv?._guess.kind === 'taxable' && inv?._guess.note_item === 'その他有価証券評価差額金' && inv?.side === 'OCI' && oci?._guess.kind === 'exclude',
+      `投資有価証券 ${inv?._guess.kind}・${inv?._guess.note_item}・${inv?.side}／評価差額金 ${oci?._guess.kind}`)
+    await p.eval(`location.hash = '#/co/D03/temp?y=cur'`); await sleep(1200)
+    await p.shot(path.join(out, 'fd_D03_temp.png'), true)
+
+    // 7. 会社の当期の期末日の変更（A20）：設定の会社の表で製菓を 2026-12-31 に → 当期・前期の事業年度が変わり、データは残る
+    const d4before = JSON.parse(await p.eval(`(async () => JSON.stringify(await window.__localApi('GET', '/api/cy/D04/cur')))()`))
+    await p.eval(`location.hash = '#/settings'`); await sleep(800)
+    await p.eval(`(() => { const tr = [...document.querySelectorAll('#main table.tbl tbody tr')].find(r => r.cells[0]?.textContent === 'D04'); const d = tr.querySelector('input[type=date]'); d.value = '2026-12-31'; d.dispatchEvent(new Event('change')); [...tr.querySelectorAll('button')].find(b => b.textContent === '保存').click(); return true })()`)
+    await p.waitFor(`[...document.querySelectorAll('.toast')].some(t => t.textContent.includes('事業年度を変えました'))`, 15000)
+    await sleep(500)
+    const d4 = JSON.parse(await p.eval(`(async () => JSON.stringify([await window.__localApi('GET', '/api/cy/D04/cur'), await window.__localApi('GET', '/api/cy/D04/prior')]))()`))
+    const shown = await p.eval(`[...document.querySelectorAll('#main table.tbl tbody tr')].find(r => r.cells[0]?.textContent === 'D04').querySelector('input[type=date]').value`)
+    ok('会社の当期の期末日の変更（事業年度が変わり、データは残る）',
+      d4[0].fy_start === '2026-01-01' && d4[0].fy_end === '2026-12-31' && d4[1].fy_start === '2025-01-01' && d4[1].fy_end === '2025-12-31' &&
+      d4[0].taxable_income === d4before.taxable_income && d4[0].temp.length === d4before.temp.length && shown === '2026-12-31',
+      `当期 ${d4[0].fy_start}〜${d4[0].fy_end}・前期 ${d4[1].fy_start}〜${d4[1].fy_end}・所得 ${d4[0].taxable_income}・一時差異 ${d4[0].temp.length}行`)
+    await p.eval(`[...document.querySelectorAll('#main h2')].find(h => h.textContent === '会社')?.scrollIntoView(); true`)
+    await p.shot(path.join(out, 'settings_period.png'), false)
   } else ok('FDデモデータ', false, 'フォルダが見つかりません：' + FD)
   ok('ツールの画面でエラーなし', p.errors.length === 0, p.errors.join(' / '))
 } finally { await b.close() }

@@ -63,8 +63,11 @@ def variants():
     s = copy.deepcopy(BASE)
     s["group"]["tsg_class"] = {"pp": None, "prior": None, "cur": None}
     for y in ("prior", "cur"):
-        s["cy"]["P00"][y]["temp"].append({"id": f"oci{y}", "label": "その他有価証券評価差額金", "opening": -30_000_000, "closing": -42_000_000,
-                                          "kind": "auto", "note_item": "", "side": "OCI", "reversal": "unschedulable", "sched": [0] * 5})
+        # 自動判定（A18）：投資有価証券（△）は純資産直入の将来加算、その他有価証券評価差額金の行は対象外
+        s["cy"]["P00"][y]["temp"].append({"id": f"oci{y}", "label": "投資有価証券", "opening": -30_000_000, "closing": -42_000_000,
+                                          "kind": "auto", "note_item": "", "side": "", "reversal": "", "sched": [0] * 5})
+        s["cy"]["P00"][y]["temp"].append({"id": f"ociex{y}", "label": "その他有価証券評価差額金", "opening": 20_000_000, "closing": 28_000_000,
+                                          "kind": "auto", "note_item": "", "side": "", "reversal": "", "sched": [0] * 5})
         s["cy"]["S01"][y]["temp"].append({"id": f"ocid{y}", "label": "その他有価証券評価差額金（評価損）", "opening": 5_000_000, "closing": 8_000_000,
                                           "kind": "deductible", "note_item": "その他", "side": "OCI", "reversal": "unschedulable", "sched": [0] * 5})
     v["08_通算の区分未設定と純資産直入"] = s

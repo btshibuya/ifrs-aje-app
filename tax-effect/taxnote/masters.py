@@ -25,16 +25,21 @@ DEFAULT_MAPPING: list[dict] = [
     {"pattern": "減価償却|償却超過", "dta": "減価償却超過額", "dtl": "その他", "reversal": "long"},
     {"pattern": "棚卸|商品評価|製品評価", "dta": "棚卸資産評価損", "dtl": "その他", "reversal": "short"},
     {"pattern": "貸倒", "dta": "貸倒引当金", "dtl": "その他", "reversal": "short"},
-    {"pattern": "有価証券評価損|株式評価損|投資有価証券", "dta": "投資有価証券評価損", "dtl": "その他", "reversal": "unschedulable"},
+    # 「投資有価証券」だけの行で期末が△（マイナス）：その他有価証券の時価評価（純資産直入）の将来加算一時差異
+    # （sign が minus の行は、期末がマイナスのときだけ使う。2026年11月の依頼者の判断 A18）
+    {"pattern": r"^(投資|その他)?有価証券([（(][^）)]*[）)])?$", "sign": "minus", "dta": "その他", "dtl": "その他有価証券評価差額金",
+     "reversal": "unschedulable", "side": "OCI"},
+    {"pattern": "有価証券評価損|株式評価損|投資有価証券","dta": "投資有価証券評価損", "dtl": "その他", "reversal": "unschedulable"},
     {"pattern": "評価差額", "dta": "その他", "dtl": "その他有価証券評価差額金", "reversal": "unschedulable", "side": "OCI"},
     {"pattern": "圧縮", "dta": "その他", "dtl": "固定資産圧縮積立金", "reversal": "long"},
     {"pattern": "特別償却", "dta": "その他", "dtl": "特別償却準備金", "reversal": "scheduled"},
 ]
 
 # 別表五（一）で一時差異ではない行（純資産の内訳・納税充当金など）
+# 「その他有価証券評価差額金」の行は純資産の内訳（一時差異は投資有価証券の行のほう）なので対象外（A18）
 EXCLUDE_PATTERNS = [
     r"^利益準備金", r"^繰越損益金", r"^納税充当金", r"未納", r"未収還付", r"差引合計", r"^繰延税金",
-    r"^資本金", r"^資本準備金", r"^自己株式",
+    r"^資本金", r"^資本準備金", r"^自己株式", r"有価証券評価差額金",
 ]
 RESERVE_PATTERN = re.compile(r"(積立金|準備金)$")
 
@@ -65,6 +70,8 @@ def classify_row(label: str, amount: float, mapping: list[dict] | None = None) -
         return {"kind": "exclude", "note_item": "", "reversal": "unschedulable", "side": "PL"}
     kind = "deductible" if amount >= 0 else "taxable"
     for m in mapping or DEFAULT_MAPPING:
+        if m.get("sign") == "minus" and amount >= 0:
+            continue
         if re.search(m["pattern"], s):
             return {"kind": kind, "note_item": m["dta"] if kind == "deductible" else m["dtl"],
                     "reversal": m.get("reversal", "unschedulable"), "side": m.get("side", "PL")}

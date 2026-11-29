@@ -18,6 +18,7 @@ import { readAll } from '../pdf/text.js'
 import { parseAmount } from '../pdf/pdfkit.js'
 import { readSheetRows } from './excelio.js'
 import { loadDemo } from './demo.js'
+import { periodsOf } from './periods.js'
 
 export class HttpError extends Error { constructor(status, msg) { super(msg); this.status = status } }
 
@@ -45,7 +46,7 @@ export function makeApi(store, opts = {}) {
         cyStatus[code] = {}
         for (const [y, cy] of Object.entries(v)) {
           cyStatus[code][y] = { exists: true, pdf: (cy.status || {}).pdf ?? null, reviewed: (cy.status || {}).reviewed ?? null,
-            temp: (cy.temp || []).length, nol: (cy.nol || []).length }
+            temp: (cy.temp || []).length, nol: (cy.nol || []).length, fy_start: cy.fy_start ?? null, fy_end: cy.fy_end ?? null }
         }
       }
       return {
@@ -88,6 +89,25 @@ export function makeApi(store, opts = {}) {
       }
       await store.setKv('companies', cos, who(body))
       return cos
+    }],
+    // 単一HTML版だけ：当期の期末日を変えて、当期・前期・前々期の事業年度をまとめて変える（入力済みのデータは残す）
+    ['PUT', /^\/api\/companies\/([^/]+)\/period$/, async (m, body) => {
+      const code = decodeURIComponent(m[1])
+      if (!store.companies().some((c) => c.code === code)) throw new HttpError(404, '会社がありません')
+      const p = periodsOf(String(body.cur_end || ''))
+      if (!p) throw new HttpError(400, '期末日の形が正しくありません（例：2027-03-31）')
+      const changed = []
+      for (const y of ['pp', 'prior', 'cur']) {
+        const cy = store.getCy(code, y)
+        if (!cy) continue
+        const [st, en] = p[y]
+        if (cy.fy_start === st && cy.fy_end === en) continue
+        changed.push(`${YEAR_LABELS[y]}：${cy.fy_start}〜${cy.fy_end} → ${st}〜${en}`)
+        cy.fy_start = st
+        cy.fy_end = en
+        await store.setCy(code, y, cy, who(body), 'period')
+      }
+      return { ok: true, changed }
     }],
     ['DELETE', /^\/api\/companies\/([^/]+)$/, async (m) => {
       const code = decodeURIComponent(m[1])

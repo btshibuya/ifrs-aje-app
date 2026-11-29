@@ -361,7 +361,7 @@ function tabTemp(y) {
   })
   const add = () => { cy.temp.push({ id: Math.random().toString(16).slice(2, 12), label: '', opening: null, closing: 0, kind: 'auto', note_item: '', side: 'PL', reversal: 'unschedulable', sched: [0, 0, 0, 0, 0] }); dirty(y); rerender() }
   return h('div', { class: 'stack' },
-    h('div', { class: 'alert alert-info' }, '別表五（一）の行です。正の金額は将来減算一時差異、△は将来加算一時差異として自動判定し、利益準備金・繰越損益金・納税充当金・未納税額・繰延税金資産負債などは「対象外」にします。',
+    h('div', { class: 'alert alert-info' }, '別表五（一）の行です。正の金額は将来減算一時差異、△は将来加算一時差異として自動判定し、利益準備金・繰越損益金・納税充当金・未納税額・繰延税金資産負債・その他有価証券評価差額金などは「対象外」にします（その他有価証券の時価評価は、△の投資有価証券の行を純資産直入の将来加算一時差異にします）。',
       '連結特有の一時差異（未実現利益など）は「連結仕訳」で取り込みます。在外子会社など申告書がない会社は「行を追加」で入れてください。'),
     h('div', { class: 'tbl-wrap' }, h('table', { class: 'tbl' },
       h('thead', null, h('tr', null, h('th', null, '項目（別表五（一））'), h('th', null, '期首①'), h('th', null, '期末④'),

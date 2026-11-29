@@ -36,7 +36,7 @@ npm run build      # → 連結税効果注記ツール.html
 
 | 確認 | コマンド | 内容 |
 |---|---|---|
-| 試験 | `npm test` | 正解の数値（`../tax-effect/docs/golden`）との照合・全ノードの式の再計算・デモの取込みの流れ・見本PDF 6つが Python 版と同じ読み取り・実物の配置のデモデータ5つ（フォルダがあるパソコンだけ） |
+| 試験 | `npm test` | 正解の数値（`../tax-effect/docs/golden`）との照合・全ノードの式の再計算・デモの取込みの流れ・見本PDF 6つが Python 版と同じ読み取り・実物の配置のデモデータ5つ（フォルダがあるパソコンだけ）・別表五（一）の行の自動判定・会社の期末日の変更 |
 | Python 版との全ノード照合 | `node scripts/compare_python.mjs <python>` | デモと境界条件の約20通り＋年度の繰越で、全ノード（ID・名前・値・式・参照先・出典）・会社別の結果・注記が Python 版と一致（Python 版の部品が入った Python が必要） |
 | Excel の照合 | `node scripts/check_excel.mjs` | Excel 出力をこのパソコンの **Microsoft Excel** で計算し直し、画面の値と一致（3つの設定）。Python 版の `check_excel.py`（LibreOffice）と同じ確認 |
 | 画面 | `node scripts/screens.mjs <画像の置き場所> [edge\|chrome]` | Edge（または Chrome）を画面なしで動かし、HTML を **file://** で開いて全画面を PC と iPhone の大きさで撮影。エラーがないこと |

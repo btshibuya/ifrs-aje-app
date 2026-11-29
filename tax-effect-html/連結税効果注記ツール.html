@@ -1983,6 +1983,9 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     { pattern: "減価償却|償却超過", dta: "減価償却超過額", dtl: "その他", reversal: "long" },
     { pattern: "棚卸|商品評価|製品評価", dta: "棚卸資産評価損", dtl: "その他", reversal: "short" },
     { pattern: "貸倒", dta: "貸倒引当金", dtl: "その他", reversal: "short" },
+    // 「投資有価証券」だけの行で期末が△（マイナス）：その他有価証券の時価評価（純資産直入）の将来加算一時差異
+    // （sign が minus の行は、期末がマイナスのときだけ使う。2026年11月の依頼者の判断 A18）
+    { pattern: "^(投資|その他)?有価証券([（(][^）)]*[）)])?$", sign: "minus", dta: "その他", dtl: "その他有価証券評価差額金", reversal: "unschedulable", side: "OCI" },
     { pattern: "有価証券評価損|株式評価損|投資有価証券", dta: "投資有価証券評価損", dtl: "その他", reversal: "unschedulable" },
     { pattern: "評価差額", dta: "その他", dtl: "その他有価証券評価差額金", reversal: "unschedulable", side: "OCI" },
     { pattern: "圧縮", dta: "その他", dtl: "固定資産圧縮積立金", reversal: "long" },
@@ -1998,7 +2001,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     "^繰延税金",
     "^資本金",
     "^資本準備金",
-    "^自己株式"
+    "^自己株式",
+    "有価証券評価差額金"
   ];
   var RESERVE_PATTERN = /(積立金|準備金)$/;
   var PERM_CATEGORIES = [
@@ -2023,6 +2027,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     if (excl) return { kind: "exclude", note_item: "", reversal: "unschedulable", side: "PL" };
     const kind = Number(amount) >= 0 ? "deductible" : "taxable";
     for (const m of mapping && mapping.length ? mapping : DEFAULT_MAPPING) {
+      if (m.sign === "minus" && Number(amount) >= 0) continue;
       if (new RegExp(m.pattern).test(s)) {
         return { kind, note_item: kind === "deductible" ? m.dta : m.dtl, reversal: m.reversal || "unschedulable", side: m.side || "PL" };
       }
@@ -6508,6 +6513,23 @@ https://github.com/nodeca/pako/blob/main/LICENSE
     return msgs;
   }
 
+  // src/app/periods.js
+  function periodsOf(end) {
+    if (!/^\d{4}-\d{2}-\d{2}$/.test(end || "")) return void 0;
+    const last = (y2, m2) => new Date(Date.UTC(y2, m2, 0)).getUTCDate();
+    const [y, m, d] = end.split("-").map(Number);
+    if (m < 1 || m > 12 || d < 1 || d > last(y, m)) return void 0;
+    const isLast = d === last(y, m);
+    const back = (yy) => `${yy}-${String(m).padStart(2, "0")}-${String(isLast ? last(yy, m) : Math.min(d, last(yy, m))).padStart(2, "0")}`;
+    const next = (iso2) => {
+      const t = /* @__PURE__ */ new Date(iso2 + "T00:00:00Z");
+      t.setUTCDate(t.getUTCDate() + 1);
+      return t.toISOString().slice(0, 10);
+    };
+    const priorEnd = back(y - 1), ppEnd = back(y - 2), pppEnd = back(y - 3);
+    return { cur: [next(priorEnd), end], prior: [next(ppEnd), priorEnd], pp: [next(pppEnd), ppEnd] };
+  }
+
   // src/app/localapi.js
   var HttpError = class extends Error {
     constructor(status, msg) {
@@ -6553,7 +6575,9 @@ https://github.com/nodeca/pako/blob/main/LICENSE
               pdf: (cy2.status || {}).pdf ?? null,
               reviewed: (cy2.status || {}).reviewed ?? null,
               temp: (cy2.temp || []).length,
-              nol: (cy2.nol || []).length
+              nol: (cy2.nol || []).length,
+              fy_start: cy2.fy_start ?? null,
+              fy_end: cy2.fy_end ?? null
             };
           }
         }
@@ -6601,6 +6625,25 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         }
         await store2.setKv("companies", cos, who(body));
         return cos;
+      }],
+      // 単一HTML版だけ：当期の期末日を変えて、当期・前期・前々期の事業年度をまとめて変える（入力済みのデータは残す）
+      ["PUT", /^\/api\/companies\/([^/]+)\/period$/, async (m, body) => {
+        const code = decodeURIComponent(m[1]);
+        if (!store2.companies().some((c) => c.code === code)) throw new HttpError(404, "会社がありません");
+        const p = periodsOf(String(body.cur_end || ""));
+        if (!p) throw new HttpError(400, "期末日の形が正しくありません（例：2027-03-31）");
+        const changed = [];
+        for (const y of ["pp", "prior", "cur"]) {
+          const cy2 = store2.getCy(code, y);
+          if (!cy2) continue;
+          const [st, en] = p[y];
+          if (cy2.fy_start === st && cy2.fy_end === en) continue;
+          changed.push(`${YEAR_LABELS[y]}：${cy2.fy_start}〜${cy2.fy_end} → ${st}〜${en}`);
+          cy2.fy_start = st;
+          cy2.fy_end = en;
+          await store2.setCy(code, y, cy2, who(body), "period");
+        }
+        return { ok: true, changed };
       }],
       ["DELETE", /^\/api\/companies\/([^/]+)$/, async (m) => {
         const code = decodeURIComponent(m[1]);
@@ -8858,7 +8901,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       h(
         "div",
         { class: "alert alert-info" },
-        "別表五（一）の行です。正の金額は将来減算一時差異、△は将来加算一時差異として自動判定し、利益準備金・繰越損益金・納税充当金・未納税額・繰延税金資産負債などは「対象外」にします。",
+        "別表五（一）の行です。正の金額は将来減算一時差異、△は将来加算一時差異として自動判定し、利益準備金・繰越損益金・納税充当金・未納税額・繰延税金資産負債・その他有価証券評価差額金などは「対象外」にします（その他有価証券の時価評価は、△の投資有価証券の行を純資産直入の将来加算一時差異にします）。",
         "連結特有の一時差異（未実現利益など）は「連結仕訳」で取り込みます。在外子会社など申告書がない会社は「行を追加」で入れてください。"
       ),
       h("div", { class: "tbl-wrap" }, h(
@@ -10446,6 +10489,8 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       obj[key] = e.target.value;
     } });
     const newCo = { code: "", name: "", tsg: false, foreign: false, preset: "tokyo_large", cur_end: "2027-03-31" };
+    const curEnds = Object.fromEntries(cos.map((c) => [c.code, S.state.cy_status?.[c.code]?.cur?.fy_end || ""]));
+    const newEnds = {};
     main.replaceChildren(
       h("div", { class: "page-head" }, h("h1", null, "設定")),
       h(
@@ -10528,7 +10573,7 @@ https://github.com/nodeca/pako/blob/main/LICENSE
       h(
         "table",
         { class: "tbl" },
-        h("thead", null, h("tr", null, ["コード", "会社名", "親会社", "グループ通算", "欠損金の控除限度50%（大法人）", "在外子会社", ""].map((t) => h("th", null, t)))),
+        h("thead", null, h("tr", null, ["コード", "会社名", "親会社", "グループ通算", "欠損金の控除限度50%（大法人）", "在外子会社", "当期の期末日", ""].map((t) => h("th", null, t)))),
         h("tbody", null, cos.map((c) => h(
           "tr",
           null,
@@ -10540,14 +10585,34 @@ https://github.com/nodeca/pako/blob/main/LICENSE
             });
             else c[k] = e.target.checked;
           } }))),
+          // 単一HTML版：当期の期末日を変えると、当期・前期・前々期の事業年度をまとめて変える（入力済みのデータは残す）
+          h("td", null, h("input", { type: "date", value: curEnds[c.code] || "", disabled: !curEnds[c.code], title: curEnds[c.code] ? "" : "当期のデータがありません", onchange: (e) => {
+            newEnds[c.code] = e.target.value;
+          } })),
           h(
             "td",
             null,
             h("button", { class: "btn btn-sm", onclick: async () => {
+              const end = newEnds[c.code];
+              const p = end && end !== curEnds[c.code] ? periodsOf(end) : null;
+              if (end && end !== curEnds[c.code] && !p) {
+                alert("期末日の形が正しくありません");
+                return;
+              }
+              if (p && !confirm(`${c.code} の事業年度を次のように変えます。入力済みのデータ（申告書の値・取り込んだPDFなど）は残ります。
+
+当期　${p.cur[0]} 〜 ${p.cur[1]}
+前期　${p.prior[0]} 〜 ${p.prior[1]}
+前々期　${p.pp[0]} 〜 ${p.pp[1]}（データがある場合）
+
+税率・欠損金の期限は新しい事業年度で計算し直します。よろしいですか？`)) return;
               await api2.put(`/api/companies/${c.code}`, c);
+              if (p) await api2.put(`/api/companies/${c.code}/period`, { cur_end: end });
+              invalidateCompany();
               await loadState();
               await loadCalc();
-              toast("保存しました");
+              toast(p ? "保存して、事業年度を変えました" : "保存しました");
+              if (p) settingsPage();
             } }, "保存"),
             " ",
             h("button", { class: "btn btn-sm btn-danger", onclick: async () => {
@@ -10600,22 +10665,6 @@ https://github.com/nodeca/pako/blob/main/LICENSE
         )
       )
     );
-  }
-  function periodsOf(end) {
-    if (!/^\d{4}-\d{2}-\d{2}$/.test(end || "")) return void 0;
-    const last = (y2, m2) => new Date(Date.UTC(y2, m2, 0)).getUTCDate();
-    const [y, m, d] = end.split("-").map(Number);
-    const back = (yy) => {
-      const isLast = d === last(y, m);
-      return `${yy}-${String(m).padStart(2, "0")}-${String(isLast ? last(yy, m) : Math.min(d, last(yy, m))).padStart(2, "0")}`;
-    };
-    const next = (iso2) => {
-      const t = /* @__PURE__ */ new Date(iso2 + "T00:00:00Z");
-      t.setUTCDate(t.getUTCDate() + 1);
-      return t.toISOString().slice(0, 10);
-    };
-    const curEnd = end, priorEnd = back(y - 1), ppEnd = back(y - 2);
-    return { cur: [next(priorEnd), curEnd], prior: [next(ppEnd), priorEnd] };
   }
   function mastersCard(g2) {
     const meta = S.meta;
