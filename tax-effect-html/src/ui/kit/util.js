@@ -1,0 +1,154 @@
+// 共通の部品：DOM の組立て、API、数値の表示、グローバルな状態
+
+export const S = { meta: null, state: null, calc: null, who: '', panelStack: [] }
+
+export function h(tag, attrs, ...kids) {
+  const el = document.createElement(tag)
+  if (attrs) {
+    for (const [k, v] of Object.entries(attrs)) {
+      if (v === undefined || v === null || v === false) continue
+      if (k === 'class') el.className = v
+      else if (k === 'style') el.setAttribute('style', v)
+      else if (k.startsWith('on')) el.addEventListener(k.slice(2), v)
+      else if (k === 'value') el.value = v
+      else if (k === 'checked') el.checked = !!v
+      else if (k === 'html') el.innerHTML = v
+      else el.setAttribute(k, v === true ? '' : v)
+    }
+  }
+  for (const c of kids.flat(Infinity)) {
+    if (c === null || c === undefined || c === false) continue
+    el.append(c instanceof Node ? c : document.createTextNode(String(c)))
+  }
+  return el
+}
+
+// 単一HTML版：サーバーはなく、ブラウザの中の処理（src/app/localapi.js の window.__localApi）が Python 版の API と同じ答えを返す。
+// 閲覧用HTML（window.VIEWER_MODE）：同じ画面で、データを見るだけ（保存・取込みはできない。確認・質疑はブラウザの中に書ける）
+export const STATIC = typeof window !== 'undefined' && !!window.VIEWER_MODE
+export const STATIC_MSG = '閲覧用のページのため、保存・取込み・変更はできません。ツール（連結税効果注記ツール.html）で開くと使えます。'
+export function staticPath(u) {
+  const p = u.split('?')[0]
+  const base = window.STATIC_FILES ? 'data/' : window.STATIC_DATA_BASE
+  let m
+  if ((m = p.match(/^\/api\/(meta|state|calc|journals|audit)$/))) return `${base}${m[1]}.json`
+  if ((m = p.match(/^\/api\/cy\/([^/]+)\/([^/]+)$/))) return `${base}cy/${m[1]}_${m[2]}.json`
+  if ((m = p.match(/^\/api\/docs\/(\d+)$/))) return `${base}docs/${m[1]}.json`
+  if ((m = p.match(/^\/api\/docs\/(\d+)\/verify$/))) return `${base}docs/${m[1]}_verify.json`
+  if ((m = p.match(/^\/api\/docs\/(\d+)\/page\/(\d+)\/words$/))) return `${base}docs/${m[1]}_p${m[2]}.json`
+  if ((m = p.match(/^\/api\/docs\/(\d+)\/page\/(\d+)\.png$/))) return `${base}docs/${m[1]}_p${m[2]}.png`
+  if ((m = p.match(/^\/api\/docs\/(\d+)\/file$/))) return `${base}docs/${m[1]}.pdf`
+  return null
+}
+// 画像・原本のURL（閲覧用では保存したファイル、単一HTMLでは埋め込んだ画像）
+export function fileUrl(u) {
+  if (!STATIC) return u
+  const sp = staticPath(u)
+  if (sp && window.STATIC_FILES) return window.STATIC_FILES[sp] || ''
+  return sp || u
+}
+
+async function req(method, url, body, file) {
+  if (STATIC && method !== 'GET') throw new Error(STATIC_MSG)
+  const b = body === undefined ? undefined : { ...body, _who: S.who }
+  // 答えは JSON にしてから戻す（Python 版の API と同じく、画面側で書き換えても保存されたデータは変わらない）
+  const r = await window.__localApi(method, url, b, file)
+  return r === undefined ? r : JSON.parse(JSON.stringify(r))
+}
+export const api = {
+  get: (u) => req('GET', u),
+  put: (u, b) => req('PUT', u, b),
+  post: (u, b) => req('POST', u, b ?? {}),
+  del: (u) => req('DELETE', u),
+  upload: (u, file) => req('POST', u, {}, file),
+}
+
+export function yen(v) {
+  if (v === null || v === undefined || v === '' || Number.isNaN(v)) return ''
+  const n = Math.round(Number(v))
+  return (n < 0 ? '△' : '') + Math.abs(n).toLocaleString('ja-JP')
+}
+export function pct(v, d = 2) {
+  if (v === null || v === undefined) return ''
+  return (Number(v) * 100).toFixed(d) + '%'
+}
+export function unitVal(v) {
+  const g = S.state?.group || {}
+  const u = g.unit === 'million' ? 1e6 : 1e3
+  // 浮動小数点の誤差（126,079,999.9999… など）で切り捨てがずれないよう、円未満6桁で丸めてから単位に直す
+  const x = Math.round(Number(v) * 1e6) / 1e6 / u
+  const r = g.rounding === 'round' ? Math.round(x) : (x < 0 ? -Math.floor(-x) : Math.floor(x))
+  return yen(r)
+}
+export function unitLabel() { return S.state?.group?.unit === 'million' ? '百万円' : '千円' }
+export function fmtNode(n) {
+  if (!n) return ''
+  if (n.unit === 'rate') return pct(n.value, Math.abs(n.value) < 0.1 ? 4 : 2)
+  if (n.unit === 'class') return '分類' + n.value
+  if (n.unit === 'ratio') return Number(n.value).toFixed(6)
+  if (n.unit === 'multiple') return pct(n.value, 1)
+  return yen(n.value) + '円'
+}
+export function parseNum(s) {
+  if (s === null || s === undefined) return null
+  let t = String(s).trim().replace(/[，,]/g, '').replace(/[０-９．－]/g, (c) => String.fromCharCode(c.charCodeAt(0) - 0xfee0))
+  if (t === '') return null
+  let neg = false
+  if (/^[△▲\-−]/.test(t)) { neg = true; t = t.slice(1) }
+  const n = Number(t)
+  return Number.isFinite(n) ? (neg ? -n : n) : null
+}
+
+export function toast(msg, ms = 2200) {
+  const t = h('div', { class: 'toast' }, msg)
+  document.body.append(t)
+  setTimeout(() => t.remove(), ms)
+}
+
+export async function loadState() { S.state = await api.get('/api/state') }
+export async function loadCalc() { S.calc = await api.get('/api/calc'); return S.calc }
+export function node(id) { return S.calc?.trace?.[id] }
+
+// 押すと検証パネルで計算過程を開く値
+export function V(id, text, opts = {}) {
+  const n = node(id)
+  const label = text ?? (n ? (opts.unit ? unitVal(n.value) : fmtNode(n)) : '—')
+  return h('span', { class: 'v ' + (window.reviewClass?.(id) || ''), 'data-node': id, title: n ? n.label + '（押すと計算過程）' : '', onclick: (e) => { e.stopPropagation(); window.openNode(id) } }, label)
+}
+// 表のセル全体を押せるようにする
+export function VC(id, text, cls = 'num') {
+  const n = node(id)
+  return h('td', { class: cls + ' vcell ' + (window.reviewClass?.(id) || ''), 'data-node': id, title: n ? n.label : '', onclick: () => n && window.openNode(id) }, text ?? (n ? yen(n.value) : ''))
+}
+
+export function srcBadge(src, onOpen) {
+  if (!src) return null
+  if (src.type === 'pdf') return h('span', { class: 'src', title: `${src.form || ''} ${src.row_label || ''} ${src.column || ''}`, onclick: (e) => { e.stopPropagation(); onOpen ? onOpen() : window.openPdf(src) } }, `PDF p.${src.page}`)
+  if (src.type === 'journal') return h('span', { class: 'src journal' }, `仕訳 ${src.row}行`)
+  if (src.type === 'carry') return h('span', { class: 'src carry', title: src.note || '前期から繰越' }, '繰越')
+  return h('span', { class: 'src manual', title: src.note || '手入力' }, '手入力')
+}
+
+export function seg(options, value, onChange) {
+  return h('div', { class: 'seg' }, options.map(([v, l]) => h('button', { class: v === value ? 'on' : '', onclick: () => onChange(v) }, l)))
+}
+
+export function modal(title, body, onClose) {
+  const bg = h('div', { class: 'modal-bg', onclick: (e) => { if (e.target === bg) close() } })
+  const close = () => { bg.remove(); onClose && onClose() }
+  bg.append(h('div', { class: 'modal' }, h('div', { class: 'modal-head' }, h('b', null, title), h('span', { class: 'spacer' }), h('button', { class: 'btn btn-sm', onclick: close }, '閉じる')), body))
+  document.body.append(bg)
+  const esc = (e) => { if (e.key === 'Escape') { close(); document.removeEventListener('keydown', esc) } }
+  document.addEventListener('keydown', esc)
+  return { close, el: bg }
+}
+
+export const companyName = (code) => S.state?.companies?.find((c) => c.code === code)?.name || code
+export const YEARS = [['cur', '当期'], ['prior', '前期']]
+export const yearLabel = (y) => ({ cur: '当期', prior: '前期', pp: '前々期' }[y] || y) + (S.state?.group?.period_names?.[y] ? `（${S.state.group.period_names[y]}）` : '')
+
+// replaceChildren / append に null・false が混ざっても文字にしない
+for (const name of ['replaceChildren', 'append']) {
+  const orig = Element.prototype[name]
+  Element.prototype[name] = function (...k) { return orig.apply(this, k.flat(Infinity).filter((x) => x !== null && x !== undefined && x !== false)) }
+}

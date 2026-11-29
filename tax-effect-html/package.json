@@ -1,0 +1,18 @@
+{
+  "name": "tax-effect-html",
+  "version": "1.0.0",
+  "private": true,
+  "description": "連結税効果注記ツール（単一HTML版）",
+  "type": "module",
+  "scripts": {
+    "build": "node build.mjs",
+    "test": "node --test tests/*.test.mjs"
+  },
+  "dependencies": {
+    "exceljs": "4.4.0",
+    "pdfjs-dist": "3.11.174"
+  },
+  "devDependencies": {
+    "esbuild": "0.24.0"
+  }
+}

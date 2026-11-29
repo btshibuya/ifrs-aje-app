@@ -1,0 +1,3 @@
+/* 単一HTML版で足した部品（デザインは note-common/DESIGN.md のまま。既存の alert・btn を使う） */
+.storage-strip { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 8px; margin-bottom: 12px; }
+.storage-strip .btn { margin-left: 4px; }

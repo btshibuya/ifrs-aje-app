@@ -5,6 +5,7 @@
 | アプリ | 場所 | 引き継ぎ書 |
 |---|---|---|
 | 注記アプリ（連結税効果注記ツール・共通部品 notekit・新しい注記アプリ） | `tax-effect/`・`note-common/`・`skills/` | **`docs/引き継ぎ書_注記アプリ.md`** |
+| 連結税効果注記ツールの単一HTML版（Python 版と同じ機能の1ファイル） | `tax-effect-html/` | `docs/引き継ぎ書_注記アプリ.md` の 6-2 と `tax-effect-html/README.md` |
 | IFRS 調整仕訳アプリ（React＋Supabase） | `src/`・`supabase/` など | `docs/HANDOVER.md` |
 
 ## 注記アプリ：先祖返り（以前の仕様・デザインに戻ること）を防ぐための必須事項

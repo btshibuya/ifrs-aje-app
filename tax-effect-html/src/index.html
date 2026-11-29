@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="ja">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>連結税効果注記ツール</title>
+<link rel="icon" href="__LOGO__">
+<style>
+__CSS__
+</style>
+</head>
+<body>
+<header class="app-header">
+  <a class="brand" href="#/"><img src="__LOGO__" alt="BUSINESS TRUST" class="brand-logo"><span class="brand-name">連結税効果注記ツール</span></a>
+  <div class="who">入力者 <input id="who" placeholder="名前"></div>
+</header>
+<div class="layout">
+  <nav class="sidebar" id="sidebar"></nav>
+  <main id="main"><div class="muted" style="padding:24px">読み込み中です…（初めて開くときは数秒かかります）</div></main>
+  <aside class="panel" id="panel"></aside>
+</div>
+<!-- 版：__VERSION__ ／ 部品：pdf.js 3.11.174・ExcelJS 4.4.0（このファイルに埋め込み。インターネットにはつなぎません） -->
+<script type="application/json" id="data-samples">__SAMPLES__</script>
+<script type="application/json" id="data-cmaps">__CMAPS__</script>
+<script type="application/json" id="data-golden">__GOLDEN__</script>
+<script>
+__PDFJS__
+</script>
+<script>
+__PDFWORKER__
+</script>
+<script>
+__EXCELJS__
+</script>
+<script>
+__APP__
+</script>
+</body>
+</html>
